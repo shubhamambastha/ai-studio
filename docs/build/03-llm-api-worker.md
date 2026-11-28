@@ -1,6 +1,10 @@
 # Part 3: LLM layer (LangChain.js chat models behind a provider layer)
 
-**Status:** not started
+**Status:** in progress (2026-11-29). Code is in `worker/src/llm/`, and 27 unit tests pass with mocked models (`cd worker && npm test`). Steps 1 to 5 and 8 to 12, 14, and 15 are covered by those tests. Still open:
+- **Steps 6, 7, 16:** need real provider keys. Run `npm run smoke` in `worker/` once they're set.
+- **Step 13:** `callModel` hands one record per attempt to a `sink`. Wiring the sink to `POST /internal/model-calls` waits for part 2 to add that endpoint. The "cost matches the dashboard" check waits for step 16.
+- **Step 5, endpoint half:** the "no key in any response" test belongs to the API, once agent endpoints exist. The worker side (keys read only from env or `*_FILE`, redacted from errors and logs) is tested.
+- **`models.json`:** prices were read from the three pricing pages on 2026-11-29. The pages don't list Anthropic API model IDs or most context sizes, so the IDs come from this project's model list and `contextTokens` is `null` where unknown. Check the IDs with the smoke test.
 **Location:** `worker/src/llm/`. A library module used by the LangGraph worker, not a separate service.
 **Features:** AG-06 and AG-07 (providers and model settings), AG-05 (tool allowlist), OB-03 (model calls), NF-03 (spend limits), NF-04 (untrusted input)
 **Decision:** [ADR 0001](../adr/0001-langchain-with-langgraph.md)
@@ -53,8 +57,13 @@ interface AgentModelConfig {
   providerOptions?: Record<string, unknown>;  // validated per provider
 }
 
-// Returns a LangChain chat model with tools and structured output applied.
+// Returns the plain LangChain chat model. Retries are off, so every attempt is recorded.
 function createChatModel(cfg: AgentModelConfig, creds: ProviderCredentials): BaseChatModel;
+
+// The call path: budget guard, timeout, retries, tools or structured output, usage and cost.
+// Use tools or outputSchema in one call, not both.
+function callModel(opts: CallOptions): Promise<CallResult>;
+function runWithTools(opts: CallOptions & { tools; maxTurns? }): Promise<ToolLoopResult>;
 ```
 
 Usage comes back on each model response, and the worker records it through part 2's `POST /internal/model-calls`. Use the usage field of the installed `@langchain/core` version, and check its name before you write step 13.
