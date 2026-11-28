@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { when } from "@/components/artifacts-list";
+import { when } from "@/lib/format";
 import type { Artifact } from "@/lib/mock-artifacts";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");

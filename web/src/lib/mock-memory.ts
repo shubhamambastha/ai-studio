@@ -19,5 +19,6 @@ export const memories: Memory[] = [
   { id: "m3", workspace: "YouTube", kind: "Feedback", text: "Rejected the first intro because it opened with a question.", daysAgo: 0, artifactId: "ar1" },
   { id: "m4", workspace: "YouTube", kind: "Decisions", text: "Videos stay under 10 minutes. Reason: retention drops after that.", daysAgo: 5 },
   { id: "m5", workspace: "Products", kind: "Decisions", text: "Next.js UI, NestJS API, Postgres. Reason: one language end to end.", daysAgo: 1, artifactId: "ar2" },
+  { id: "m7", workspace: "Products", kind: "Brand", text: "Plain product language. No jargon. Say what it does, then why it matters.", daysAgo: 40 },
   { id: "m6", workspace: "Products", kind: "Facts", text: "Single owner. Runs on a home server over Tailscale.", daysAgo: 20 },
 ];

@@ -6,17 +6,10 @@ import { Workflow } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { runStatuses, type RunRow, type RunStatus } from "@/lib/mock-runs";
+import { runTone as tone } from "@/lib/format";
+import { runStatuses, type RunRow } from "@/lib/mock-runs";
 
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
-const tone: Record<RunStatus, string> = {
-  Queued: "bg-muted text-muted-foreground",
-  Running: "bg-primary/15 text-primary",
-  "Needs your decision": "bg-accent text-accent-foreground",
-  Done: "bg-secondary text-secondary-foreground",
-  Failed: "bg-destructive/15 text-destructive",
-  Cancelled: "bg-muted text-muted-foreground",
-};
 
 // Cost chip: turns amber at 80 percent of the budget
 function Cost({ spent, budget }: { spent: number; budget: number }) {

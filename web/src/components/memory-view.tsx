@@ -10,7 +10,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { when } from "@/components/artifacts-list";
+import { when } from "@/lib/format";
 import { kindHelp, kinds, workspaces, type Kind, type Memory } from "@/lib/mock-memory";
 
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";

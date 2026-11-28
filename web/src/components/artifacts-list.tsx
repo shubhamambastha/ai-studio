@@ -5,9 +5,9 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { when } from "@/lib/format";
 import type { Artifact } from "@/lib/mock-artifacts";
 
-export const when = (d: number) => (d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`);
 const uniq = (xs: string[]) => [...new Set(xs)];
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
 
