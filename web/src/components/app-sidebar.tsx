@@ -18,10 +18,10 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="flex-row items-center gap-3 p-4">
-        <Layers className="size-8 text-primary" />
+        <Layers className="size-8 text-sidebar-primary" />
         <div className="leading-tight">
           <div className="text-lg font-semibold">AI Studio</div>
-          <div className="text-xs text-muted-foreground">Self-Hosted</div>
+          <div className="text-xs text-sidebar-foreground/70">Self-Hosted</div>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -53,10 +53,10 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-4">
         <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">AS</div>
+          <div className="grid size-9 place-items-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">AS</div>
           <div className="text-sm leading-tight">
             <div className="font-medium">AI Studio</div>
-            <div className="text-xs text-muted-foreground">Self-Hosted Workspace</div>
+            <div className="text-xs text-sidebar-foreground/70">Self-Hosted Workspace</div>
           </div>
         </div>
       </SidebarFooter>
