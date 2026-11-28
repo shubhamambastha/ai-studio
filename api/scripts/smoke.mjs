@@ -244,6 +244,44 @@ if (!token) {
   } catch (e) {
     console.log('skip cancel and retry job checks (docker compose not available here)', String(e).slice(0, 100));
   }
+
+  // --- Audit log: what the owner can read, and that nobody can change it ---
+  const sw = (await call('GET', '/agents')).body.find((a) => a.name === 'Scriptwriter');
+  const swFull = (await call('GET', `/agents/${sw.id}`)).body;
+  check('agent edit -> 200 (the same value, so nothing really changes)', (await call('PATCH', `/agents/${sw.id}`, { temperature: swFull.temperature })).status === 200);
+  const events = (await call('GET', '/audit-events?limit=200')).body.items;
+  const has = (action, target) => events.some((e) => e.action === action && (target === undefined || e.target === target));
+  check('the log shows logins, a decision, a cancel, a retry, a memory delete and an agent edit',
+    has('auth.login') && has('approval.decided', a1.id) && has('run.cancel_requested', c1) && has('run.step_retry_requested', st) && has('memory.deleted', memA.id) && has('agent.updated', sw.id),
+    events.map((e) => e.action).join());
+  const edit = events.find((e) => e.action === 'agent.updated' && e.target === sw.id);
+  check('an agent edit names the changed fields, not their values', JSON.stringify(edit.detail.changed) === '["temperature"]' && !JSON.stringify(edit).includes('systemPrompt'), JSON.stringify(edit));
+  check('items are newest first', events.every((e, i) => i === 0 || BigInt(events[i - 1].id) > BigInt(e.id)));
+
+  const byPrefix = (await call('GET', '/audit-events?action=approval&limit=200')).body.items;
+  check('action filter matches a whole prefix', byPrefix.length > 0 && byPrefix.every((e) => e.action.startsWith('approval.')) && byPrefix.some((e) => e.action === 'approval.decided'));
+  const exact = (await call('GET', '/audit-events?action=approval.decided&limit=200')).body.items;
+  check('action filter matches one exact action', exact.length > 0 && exact.every((e) => e.action === 'approval.decided'));
+  const page1 = (await call('GET', '/audit-events?limit=2')).body;
+  const page2 = (await call('GET', `/audit-events?limit=2&cursor=${page1.nextCursor}`)).body;
+  check('cursor paging goes back in time without overlap', page1.items.length === 2 && !!page1.nextCursor && page2.items.length === 2 && BigInt(page2.items[0].id) < BigInt(page1.items[1].id));
+  check('future start date -> nothing', (await call('GET', '/audit-events?from=2999-01-01')).body.items.length === 0);
+  check('old end date -> nothing', (await call('GET', '/audit-events?to=2000-01-01')).body.items.length === 0);
+  check('bad cursor -> 400', (await call('GET', '/audit-events?cursor=zzz')).status === 400);
+  check('limit over 200 -> 400', (await call('GET', '/audit-events?limit=500')).status === 400);
+  check('no route changes the log (POST, PATCH, DELETE -> 404)', (await call('POST', '/audit-events', {})).status === 404 && (await call('PATCH', '/audit-events/1', {})).status === 404 && (await call('DELETE', '/audit-events/1')).status === 404);
+
+  // The database itself refuses, whatever the API code does. This is the application's own role.
+  const psql = (sql) => execFileSync('docker', ['compose', 'exec', '-T', 'db', 'psql', '-U', 'aistudio', '-d', 'aistudio', '-v', 'ON_ERROR_STOP=1', '-c', `set role aistudio_app; ${sql}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const refused = (sql) => { try { psql(sql); return false; } catch (e) { return String(e.stderr).includes('permission denied'); } };
+  try {
+    check('database role aistudio_app cannot UPDATE audit events', refused("update audit_events set actor = 'x'"));
+    check('database role aistudio_app cannot DELETE audit events', refused('delete from audit_events'));
+    check('database role aistudio_app cannot TRUNCATE audit events', refused('truncate audit_events'));
+    check('database role aistudio_app can still add one', !refused("insert into audit_events (actor, action, outcome) select 'smoke', 'smoke.probe', 'ok' where false"));
+  } catch (e) {
+    console.log('skip database role checks (docker compose not available here)', String(e).slice(0, 100));
+  }
 }
 for (const m of [memA2, memB]) await call('DELETE', `/memories/${m.id}?workspaceId=${m.workspaceId}`); // leave no smoke memories behind
 console.log(failed ? `${failed} failed` : 'all passed');

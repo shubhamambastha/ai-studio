@@ -1,6 +1,7 @@
 import { HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { verify } from '@node-rs/argon2';
 import { Pool } from 'pg';
+import { writeAudit } from '../audit/audit.js';
 import { config } from '../config.js';
 import { InjectPool } from '../db/db.module.js';
 
@@ -31,6 +32,6 @@ export class AuthService {
   }
 
   private audit(actor: string, outcome: string) {
-    return this.pool.query(`insert into audit_events (actor, action, target, outcome) values ($1, 'auth.login', 'owner', $2)`, [actor, outcome]);
+    return writeAudit(this.pool, { actor, action: 'auth.login', target: 'owner', outcome });
   }
 }

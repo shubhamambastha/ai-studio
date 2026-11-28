@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
+import { withTransaction } from '../db/tx.js';
 import type { CreateMemory, ListMemoriesQuery, UpdateMemory } from './memories.schema.js';
 
 const COLUMNS = `id, workspace_id as "workspaceId", kind, content, source_artifact_id as "sourceArtifactId",
@@ -79,18 +80,7 @@ export class MemoriesRepository {
     });
   }
 
-  private async tx<T>(work: (db: PoolClient) => Promise<T>) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('begin');
-      const result = await work(client);
-      await client.query('commit');
-      return result;
-    } catch (err) {
-      await client.query('rollback').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
+  private tx<T>(work: (db: PoolClient) => Promise<T>) {
+    return withTransaction(this.pool, work);
   }
 }

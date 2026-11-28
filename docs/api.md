@@ -248,7 +248,28 @@ Create, edit and delete each write an audit event (`memory.created`, `memory.upd
 | `GET` | `/executions?runId=` | Agent executions (steps), with their tool calls and model calls |
 | `GET` | `/executions/:id` | One execution, with prompt metadata (hash and size, never the prompt) |
 | `GET` | `/model-calls?runId=` | Model calls with tokens, cost, and totals |
-| `GET` | `/audit-events?limit=&action=` | Audit log |
+| `GET` | `/audit-events?action=&from=&to=&limit=&cursor=` | Audit log, newest first. See below |
+
+### Audit log
+
+`GET /audit-events` returns `{ items, nextCursor }`. `limit` is 50 by default and 200 at most. Pass a returned `nextCursor` as `cursor` for the next, older page. `from` is inclusive and `to` is exclusive; both take a date or a date and time. `action` matches that action exactly, or every action under it: `approval` returns `approval.decided` and `approval.decision_reverted`.
+
+An item is `{ id, createdAt, actor, action, target, outcome, detail, correlationId }`. `id` is a string. `target` is the ID of what the action touched. `detail` holds facts such as the workspace and the names of changed fields. It never holds a prompt, a memory's text, a request body or a secret.
+
+There is no route that changes or deletes an event, and the application's database role has no `UPDATE`, `DELETE` or `TRUNCATE` on the table. Each event is written in the same transaction as the change it records, apart from login attempts and external actions, which are written right after.
+
+| Action | Written when | `outcome` |
+|---|---|---|
+| `auth.login` | A login attempt | `success`, `failure`, or `locked` after the fifth failure |
+| `approval.decided` | The owner decides a gate | `approved` or `rejected` |
+| `approval.decision_reverted` | The resume job could not be queued | `queue_unavailable` |
+| `run.cancel_requested`, `run.cancel_reverted` | A cancel, and its undo | `requested`, `queue_unavailable` |
+| `run.step_retry_requested`, `run.step_retry_reverted` | A step retry, and its undo | `requested`, `queue_unavailable` |
+| `agent.created`, `agent.updated` | An agent is created or edited. `detail.changed` lists the fields | `created`, `updated` |
+| `memory.created`, `memory.updated`, `memory.deleted` | A memory item changes. The delete event is the tombstone | `created`, `updated`, `deleted` |
+| `external_action.sent` | A call to the outside world finished. `detail` has the provider, action type and key | `succeeded` or `failed` |
+
+Policy changes will be audited when `PATCH /approval-policies/:id` is built.
 
 ## External actions
 

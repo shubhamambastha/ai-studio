@@ -1,5 +1,6 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Pool } from 'pg';
+import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
 
 export interface ActionRef {
@@ -62,19 +63,36 @@ export class ExternalActionsService {
     );
     if (!claimed) throw new ConflictException(`external action ${a.key} is ${row.status}`);
 
+    let out: SendOutcome;
     try {
-      const out = await send(claimed.response);
+      out = await send(claimed.response);
       await this.pool.query(
         `update external_actions set status = $2, response = $3, last_error = $4, updated_at = now() where id = $1`,
         [row.id, out.complete ? 'succeeded' : 'failed', JSON.stringify(out.response), out.error ?? null],
       );
-      return out;
     } catch (err) {
       await this.pool.query(
         `update external_actions set status = 'failed', last_error = $2, updated_at = now() where id = $1`,
         [row.id, String((err as Error).message).slice(0, 500)],
       );
+      await this.audit(row.id, a, 'failed');
       throw err;
+    }
+    await this.audit(row.id, a, out.complete ? 'succeeded' : 'failed');
+    return out;
+  }
+
+  // Every attempt that reached the outside world is in the audit log (docs/security.md). The event holds what
+  // and where, never the request or the error text. A failed audit write is logged: it must not turn a call
+  // that went through into an error, or hide the real error of one that did not.
+  private async audit(id: string, a: ActionRef, outcome: string) {
+    try {
+      await writeAudit(this.pool, {
+        actor: 'system', action: 'external_action.sent', target: id, outcome,
+        detail: { provider: a.provider, actionType: a.actionType, key: a.key, workspaceId: a.workspaceId ?? null, runId: a.runId ?? null },
+      });
+    } catch (err) {
+      new Logger('Audit').error(`external_action ${id} (${outcome}): ${(err as Error).message}`);
     }
   }
 }

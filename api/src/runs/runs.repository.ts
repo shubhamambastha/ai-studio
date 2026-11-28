@@ -3,6 +3,7 @@ import { ConflictException, NotFoundException, UnprocessableEntityException } fr
 import { Pool, type PoolClient } from 'pg';
 import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
+import { withTransaction } from '../db/tx.js';
 import { canCancel, whyNotRetryable } from './rules.js';
 import type { ListRunsQuery } from './runs.schema.js';
 
@@ -68,20 +69,8 @@ export class RunsRepository {
     return { ...run.rows[0], steps: steps.rows, approvals: approvals.rows, totals: totals.rows[0] };
   }
 
-  /** Runs `work` in a transaction on one connection. */
-  private async tx<T>(work: (db: PoolClient) => Promise<T>) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('begin');
-      const result = await work(client);
-      await client.query('commit');
-      return result;
-    } catch (err) {
-      await client.query('rollback').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
+  private tx<T>(work: (db: PoolClient) => Promise<T>) {
+    return withTransaction(this.pool, work);
   }
 
   /** Sets the cancel flag the worker reads between steps. `newly` is false when it was already set. */

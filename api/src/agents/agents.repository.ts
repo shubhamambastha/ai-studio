@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
+import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
+import { withTransaction } from '../db/tx.js';
 import type { CreateAgent, UpdateAgent } from './agents.schema.js';
 
 const SUMMARY = `id, workspace_id as "workspaceId", name, purpose, provider, model, enabled`;
@@ -65,20 +67,27 @@ export class AgentsRepository {
   }
 
   async insert(a: CreateAgent) {
-    const { rows } = await this.pool.query(
-      `insert into agents (workspace_id, name, purpose, system_prompt, provider, model, temperature, max_output_tokens,
-                           allowed_tools, memory_scope, output_schema, provider_options, execution_permissions, enabled)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11::jsonb, $12::jsonb, $13::jsonb, $14)
-       returning ${FULL}`,
-      [
-        a.workspaceId, a.name, a.purpose, a.systemPrompt, a.provider, a.model, a.temperature, a.maxOutputTokens,
-        a.allowedTools, a.memoryScope, encode('output_schema', a.outputSchema), JSON.stringify(a.providerOptions),
-        JSON.stringify(a.executionPermissions), a.enabled,
-      ],
-    );
-    return rows[0];
+    return withTransaction(this.pool, async (db) => {
+      const { rows } = await db.query(
+        `insert into agents (workspace_id, name, purpose, system_prompt, provider, model, temperature, max_output_tokens,
+                             allowed_tools, memory_scope, output_schema, provider_options, execution_permissions, enabled)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11::jsonb, $12::jsonb, $13::jsonb, $14)
+         returning ${FULL}`,
+        [
+          a.workspaceId, a.name, a.purpose, a.systemPrompt, a.provider, a.model, a.temperature, a.maxOutputTokens,
+          a.allowedTools, a.memoryScope, encode('output_schema', a.outputSchema), JSON.stringify(a.providerOptions),
+          JSON.stringify(a.executionPermissions), a.enabled,
+        ],
+      );
+      await writeAudit(db, {
+        actor: 'owner', action: 'agent.created', target: rows[0].id, outcome: 'created',
+        detail: { workspaceId: a.workspaceId, name: a.name, provider: a.provider, model: a.model, enabled: a.enabled },
+      });
+      return rows[0];
+    });
   }
 
+  /** The audit event names the fields that changed, never their values: a prompt is long and may be private. */
   async update(id: string, patch: UpdateAgent) {
     const entries = Object.entries(patch) as [keyof UpdateAgent, unknown][];
     if (!entries.length) return this.get(id);
@@ -86,10 +95,17 @@ export class AgentsRepository {
       const c = COLUMN[k];
       return `${c} = $${i + 2}${JSON_COLUMNS.has(c) ? '::jsonb' : ''}`;
     });
-    const { rows } = await this.pool.query(`update agents set ${sets.join(', ')} where id = $1 returning ${FULL}`, [
-      id,
-      ...entries.map(([k, v]) => encode(COLUMN[k], v)),
-    ]);
-    return rows[0] ?? null;
+    return withTransaction(this.pool, async (db) => {
+      const { rows } = await db.query(`update agents set ${sets.join(', ')} where id = $1 returning ${FULL}`, [
+        id,
+        ...entries.map(([k, v]) => encode(COLUMN[k], v)),
+      ]);
+      if (!rows[0]) return null;
+      await writeAudit(db, {
+        actor: 'owner', action: 'agent.updated', target: id, outcome: 'updated',
+        detail: { workspaceId: rows[0].workspaceId, changed: entries.map(([k]) => k) },
+      });
+      return rows[0];
+    });
   }
 }
