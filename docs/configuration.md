@@ -40,6 +40,8 @@ Required means the service won't start without it.
 | `PUBLIC_ORIGIN` | `api`, `web` | No | The address the owner uses, for example the Tailscale HTTPS name |
 | `SESSION_SECRET` | `api` | Yes | Signs session cookies. At least 32 random bytes |
 | `OWNER_PASSWORD_HASH` | `api` | Yes | Argon2 hash of the owner password. Set with the CLI command |
+| `CONFIGURED_PROVIDERS` | `api` | No | Providers that have a key, for example `anthropic,openai`. Docker Compose derives it from the worker's keys, so the API never holds them |
+| `MODELS_PATH` | `api` | No | Where the model registry (`worker/config/models.json`) is mounted. Defaults to the file in the repository |
 | `INTERNAL_SERVICE_TOKEN` | `api`, `worker`, `media-worker` | Yes | Shared token for internal endpoints |
 | `LOG_LEVEL` | all | No | `info` by default. `debug` may print more detail. Never enable it with prompts logged |
 

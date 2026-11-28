@@ -14,15 +14,22 @@ export interface WorkspaceSummary {
 export class WorkspacesRepository {
   constructor(@InjectPool() private readonly pool: Pool) {}
 
-  async list(): Promise<WorkspaceSummary[]> {
-    const { rows } = await this.pool.query(`
-      select w.id, w.kind, w.title,
+  async list(id?: string): Promise<WorkspaceSummary[]> {
+    const { rows } = await this.pool.query(
+      `select w.id, w.kind, w.title,
         (select count(*)::int from runs r
            where r.workspace_id = w.id and r.status = 'running') as "runningRuns",
         (select count(*)::int from approvals a join runs r on r.id = a.run_id
            where r.workspace_id = w.id and a.decision = 'pending') as "pendingApprovals"
       from workspaces w
-      order by w.created_at, w.title`);
+      where ($1::uuid is null or w.id = $1)
+      order by w.created_at, w.title`,
+      [id ?? null],
+    );
     return rows;
+  }
+
+  async get(id: string) {
+    return (await this.list(id))[0] ?? null;
   }
 }

@@ -100,7 +100,17 @@ Login is rate-limited. Repeated failures lock the login for a short period and w
 - `providerOptions` keys must be on the allowlist for that provider.
 - `systemPrompt` is at most 20,000 characters.
 
-Any failure returns `400` with one entry per field in `fields`.
+Any failure returns `400` with one entry per field in `fields`. A single failure keeps its own `code`; several together use `VALIDATION_FAILED`.
+
+| Code | Field | Cause |
+|---|---|---|
+| `AGENT_PROVIDER_NOT_CONFIGURED` | `provider` | No API key for that provider |
+| `AGENT_MODEL_NOT_ALLOWED` | `model` | Not in the registry for that provider |
+| `AGENT_TOOL_NOT_ALLOWED` | `allowedTools` | A tool is not on the server allowlist |
+| `AGENT_PROVIDER_OPTIONS_INVALID` | `providerOptions` | A key or value the provider doesn't allow |
+| `WORKSPACE_NOT_FOUND` | `workspaceId` | No such workspace |
+
+An agent name is unique inside its workspace: a clash returns `409` with `AGENT_NAME_TAKEN`. A `PATCH` checks only the fields it changes, so an agent can always be disabled.
 
 ## Pipelines
 
@@ -108,6 +118,8 @@ Any failure returns `400` with one entry per field in `fields`.
 |---|---|---|
 | `GET` | `/pipelines?workspaceId=` | Name, version, description, and input schema |
 | `GET` | `/pipelines/:id` | Full definition summary, including the input schema |
+
+A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema }`. `inputSchema` is a JSON Schema. The graph itself lives in the worker.
 
 ## Runs
 

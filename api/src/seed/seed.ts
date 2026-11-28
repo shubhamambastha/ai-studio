@@ -1,4 +1,4 @@
-// Creates the three workspaces and the predefined agents. Safe to run repeatedly:
+// Creates the three workspaces, the predefined agents and the pipeline records. Safe to run repeatedly:
 // anything that already exists is left alone, so the owner's edits survive a re-seed.
 // Run: node dist/seed/seed.js (needs DATABASE_URL).
 import { readdir, readFile } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import pg from 'pg';
 
 const WORKSPACES = { youtube: 'YouTube', instagram: 'Instagram', product: 'Product Studio' } as const;
 const AGENTS_DIR = new URL('../../seed/agents/', import.meta.url);
+const PIPELINES_DIR = new URL('../../seed/pipelines/', import.meta.url);
 const REQUIRED = ['workspace', 'name', 'purpose', 'status', 'provider', 'model', 'temperature', 'maxOutputTokens', 'allowedTools', 'outputSchema'];
 
 // Front matter is `key: value` lines. Values are JSON where they parse (numbers, arrays), else text.
@@ -30,6 +31,15 @@ if (!connectionString) throw new Error('DATABASE_URL is required');
 const rules = (await readFile(new URL('_rules.md', AGENTS_DIR), 'utf8')).trim();
 const files = (await readdir(AGENTS_DIR)).filter((f) => f.endsWith('.md') && !f.startsWith('_')).sort();
 const agents = await Promise.all(files.map(async (f) => parse(f, await readFile(new URL(f, AGENTS_DIR), 'utf8'))));
+
+const pipelines = await Promise.all(
+  (await readdir(PIPELINES_DIR)).filter((f) => f.endsWith('.json')).sort().map(async (f) => {
+    const p = JSON.parse(await readFile(new URL(f, PIPELINES_DIR), 'utf8'));
+    for (const key of ['workspace', 'name', 'title', 'version', 'description', 'inputSchema']) if (p[key] === undefined) throw new Error(`${f}: missing "${key}"`);
+    if (!(p.workspace in WORKSPACES)) throw new Error(`${f}: unknown workspace "${p.workspace}"`);
+    return p;
+  }),
+);
 
 const client = new pg.Client({ connectionString });
 await client.connect();
@@ -62,8 +72,19 @@ try {
     );
     newAgents += rowCount ?? 0;
   }
+  // A pipeline's version is part of its identity: a new version is a new row, and old runs keep pointing at theirs.
+  let newPipelines = 0;
+  for (const p of pipelines) {
+    const { rowCount } = await client.query(
+      `insert into pipelines (workspace_id, name, version, definition)
+       select $1::uuid, $2::text, $3::int, $4::jsonb
+       where not exists (select 1 from pipelines where workspace_id = $1::uuid and name = $2::text and version = $3::int)`,
+      [ids[p.workspace], p.name, p.version, JSON.stringify({ title: p.title, description: p.description, inputSchema: p.inputSchema })],
+    );
+    newPipelines += rowCount ?? 0;
+  }
   await client.query('commit');
-  console.log(`seed: ${newWorkspaces} workspaces and ${newAgents} agents created (${agents.length} agents defined)`);
+  console.log(`seed: created ${newWorkspaces} workspaces, ${newAgents} agents, ${newPipelines} pipelines (defined: ${agents.length} agents, ${pipelines.length} pipelines)`);
 } catch (err) {
   await client.query('rollback');
   throw err;

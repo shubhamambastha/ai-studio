@@ -57,6 +57,12 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-}
       OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:-}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      # Which providers have a key. The API checks agent settings against this list and never sees the keys.
+      CONFIGURED_PROVIDERS: ${ANTHROPIC_API_KEY:+anthropic,}${OPENAI_API_KEY:+openai,}${GOOGLE_API_KEY:+gemini,}${OPENAI_COMPAT_API_KEY:+${OPENAI_COMPAT_BASE_URL:+openai_compatible,}}
+      MODELS_PATH: /app/config/models.json
+    volumes:
+      # The model registry is shared with the worker, which prices calls from the same file.
+      - ./worker/config/models.json:/app/config/models.json:ro
     depends_on:
       db:
         condition: service_healthy
