@@ -8,7 +8,7 @@ import {
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { nav } from "@/lib/nav";
+import { isActive, nav } from "@/lib/nav";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -30,7 +30,7 @@ export function AppSidebar() {
             <SidebarMenuItem key={href}>
               <SidebarMenuButton
                 size="lg"
-                isActive={pathname === href}
+                isActive={isActive(pathname, href)}
                 render={<Link href={href} onClick={close} />}
               >
                 <Icon /> {title}
@@ -40,7 +40,7 @@ export function AppSidebar() {
                 <SidebarMenuSub>
                   {children.map((c) => (
                     <SidebarMenuSubItem key={c.href}>
-                      <SidebarMenuSubButton isActive={pathname === c.href} render={<Link href={c.href} onClick={close} />}>
+                      <SidebarMenuSubButton isActive={isActive(pathname, c.href)} render={<Link href={c.href} onClick={close} />}>
                         {c.title}
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
