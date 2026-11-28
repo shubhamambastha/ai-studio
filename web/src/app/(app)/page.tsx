@@ -88,7 +88,7 @@ export default function Dashboard() {
       {runs.length === 0 ? (
         <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
           <p>No runs yet. Start your first one from a pipeline.</p>
-          <Button nativeButton={false} render={<Link href="/pipelines" />}>Start a run</Button>
+          <div className="flex flex-wrap justify-center gap-2"><Button nativeButton={false} render={<Link href="/pipelines" />}>Start a run</Button><Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>Finish setup</Button></div>
         </CardContent></Card>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-2">
