@@ -13,11 +13,11 @@ export class RunsRepository {
   constructor(@InjectPool() private readonly pool: Pool) {}
 
   /** The run's id is also its LangGraph thread id. */
-  async insert(r: { id: string; pipelineId: string; workspaceId: string; input: unknown; budgetUsd: string }) {
+  async insert(r: { id: string; pipelineId: string; workspaceId: string; input: unknown; budgetUsd: string; agentSnapshot: unknown }) {
     await this.pool.query(
-      `insert into runs (id, pipeline_id, workspace_id, status, input, thread_id, budget_usd)
-       values ($1, $2, $3, 'queued', $4::jsonb, $6, $5)`,
-      [r.id, r.pipelineId, r.workspaceId, JSON.stringify(r.input), r.budgetUsd, r.id],
+      `insert into runs (id, pipeline_id, workspace_id, status, input, thread_id, budget_usd, agent_snapshot)
+       values ($1, $2, $3, 'queued', $4::jsonb, $6, $5, $7::jsonb)`,
+      [r.id, r.pipelineId, r.workspaceId, JSON.stringify(r.input), r.budgetUsd, r.id, JSON.stringify(r.agentSnapshot)],
     );
   }
 
@@ -47,7 +47,7 @@ export class RunsRepository {
     const [run, steps, approvals, totals] = await Promise.all([
       this.pool.query(`select ${RUN} from runs r join pipelines p on p.id = r.pipeline_id where r.id = $1`, [id]),
       this.pool.query(
-        `select id, position, agent_id as "agentId", status, attempts, provider, model,
+        `select id, position, name, agent_id as "agentId", status, attempts, provider, model,
                 input_tokens as "inputTokens", output_tokens as "outputTokens", cost_usd as "costUsd", error,
                 started_at as "startedAt", finished_at as "finishedAt"
          from steps where run_id = $1 order by position`, [id]),

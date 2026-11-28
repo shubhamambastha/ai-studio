@@ -3,6 +3,7 @@ import type { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { validationFailed } from '../errors/errors.js';
+import { AgentsRepository } from '../agents/agents.repository.js';
 import { PipelinesRepository } from '../pipelines/pipelines.repository.js';
 import { InjectRunsQueue } from '../queue/tokens.js';
 import { parseRunInput, toUnits } from './input.js';
@@ -14,6 +15,7 @@ export class RunsService {
   constructor(
     private readonly runs: RunsRepository,
     private readonly pipelines: PipelinesRepository,
+    private readonly agents: AgentsRepository,
     @InjectRunsQueue() private readonly queue: Queue,
   ) {}
 
@@ -36,7 +38,9 @@ export class RunsService {
     }
 
     const id = randomUUID();
-    await this.runs.insert({ id, pipelineId: pipeline.id, workspaceId: pipeline.workspaceId, input: parsed.value, budgetUsd });
+    // The agents as they are now stay with the run: later edits apply to new runs only.
+    const agentSnapshot = await this.agents.snapshot(pipeline.workspaceId);
+    await this.runs.insert({ id, pipelineId: pipeline.id, workspaceId: pipeline.workspaceId, input: parsed.value, budgetUsd, agentSnapshot });
     try {
       // jobId makes a repeated enqueue of the same run a no-op.
       await this.queue.add('start', { runId: id }, { jobId: `start-${id}` });

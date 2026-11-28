@@ -61,6 +61,7 @@ services:
       # Which providers have a key. The API checks agent settings against this list and never sees the keys.
       CONFIGURED_PROVIDERS: ${ANTHROPIC_API_KEY:+anthropic,}${OPENAI_API_KEY:+openai,}${GOOGLE_API_KEY:+gemini,}${OPENAI_COMPAT_API_KEY:+${OPENAI_COMPAT_BASE_URL:+openai_compatible,}}
       MODELS_PATH: /app/config/models.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
       REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379
       N8N_WEBHOOK_URL: http://n8n:5678/webhook
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?set N8N_WEBHOOK_SECRET in .env}

@@ -34,6 +34,18 @@ export class AgentsRepository {
     return rows;
   }
 
+  /** The enabled agents of a workspace in the shape the worker takes (worker/src/types.ts AgentConfig), keyed by name. */
+  async snapshot(workspaceId: string) {
+    const { rows } = await this.pool.query(
+      `select id, name, system_prompt as "systemPrompt", provider, model, temperature::float8 as temperature,
+              max_output_tokens as "maxOutputTokens", output_schema as "outputSchema",
+              provider_options as "providerOptions", allowed_tools as "allowedTools"
+       from agents where workspace_id = $1 and enabled order by name`,
+      [workspaceId],
+    );
+    return Object.fromEntries(rows.map((a) => [a.name, { ...a, outputSchema: a.outputSchema ?? undefined }]));
+  }
+
   async get(id: string) {
     const { rows } = await this.pool.query(`select ${FULL} from agents where id = $1`, [id]);
     return rows[0] ?? null;

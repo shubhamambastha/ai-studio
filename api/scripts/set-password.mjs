@@ -1,4 +1,5 @@
-// Sets the owner password. Writes OWNER_PASSWORD_HASH (and SESSION_SECRET, if missing) into the env file.
+// Sets the owner password. Writes OWNER_PASSWORD_HASH into the env file, and creates SESSION_SECRET and
+// INTERNAL_SERVICE_TOKEN (the worker's token) if they are missing.
 // Run from api/:  npm run set-password [path-to-env-file]   (default ../.env)
 import { hash } from '@node-rs/argon2';
 import { randomBytes } from 'node:crypto';
@@ -44,6 +45,8 @@ if (password !== (await ask('Repeat it: '))) throw new Error('Passwords do not m
 
 let text = await readFile(envFile, 'utf8').catch((e) => (e.code === 'ENOENT' ? '' : Promise.reject(e)));
 text = setKey(text, 'OWNER_PASSWORD_HASH', await hash(password));
-if (!/^SESSION_SECRET=.+$/m.test(text)) text = setKey(text, 'SESSION_SECRET', randomBytes(32).toString('hex'));
+for (const key of ['SESSION_SECRET', 'INTERNAL_SERVICE_TOKEN']) {
+  if (!new RegExp(`^${key}=.+$`, 'm').test(text)) text = setKey(text, key, randomBytes(32).toString('hex'));
+}
 await writeFile(envFile, text, { mode: 0o600 });
 console.log(`Saved to ${envFile}. Restart the API: docker compose up -d api`);

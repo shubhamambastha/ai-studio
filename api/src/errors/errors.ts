@@ -39,6 +39,16 @@ export function toErrorResponse(err: unknown, correlationId: string = randomUUID
     detail = { message: (err as Error).message };
   }
 
+  const pg = (err as { code?: unknown })?.code;
+  if (!detail && pg === '23503') {
+    // A foreign key points at a row that doesn't exist, for example a bad stepId from a client.
+    status = 400;
+    detail = { code: 'REFERENCE_NOT_FOUND', message: 'A referenced record does not exist.' };
+  } else if (!detail && pg === '22P02') {
+    status = 400;
+    detail = { message: 'A value has the wrong format.' };
+  }
+
   if (!detail) {
     return { status, body: { error: 'internal_error', code: 'INTERNAL_ERROR', message: 'Unexpected error.', correlationId } };
   }

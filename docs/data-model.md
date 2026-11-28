@@ -60,17 +60,17 @@ erDiagram
 
 ### Runs
 
-**`runs`:** one execution of a pipeline. Columns: `id`, `pipeline_id`, `workspace_id`, `status` (`queued`, `running`, `waiting_approval`, `done`, `failed`, `cancelled`), `input` (jsonb), `thread_id` (equals `id` in practice, kept for clarity), `error`, `budget_usd`, `spent_usd`, `cancel_requested`, `created_at`, `updated_at`.
+**`runs`:** one execution of a pipeline. Columns: `id`, `pipeline_id`, `workspace_id`, `status` (`queued`, `running`, `waiting_approval`, `done`, `failed`, `cancelled`), `input` (jsonb), `thread_id` (equals `id` in practice, kept for clarity), `error`, `budget_usd`, `spent_usd`, `cancel_requested`, `agent_snapshot` (jsonb: the enabled agents' settings when the run started), `created_at`, `updated_at`.
 
-**`steps`:** one agent execution or action inside a run. Columns: `id`, `run_id`, `position`, `agent_id` (optional), `status` (`queued`, `running`, `waiting_approval`, `done`, `failed`, `skipped`), `input` (jsonb), `output` (jsonb), `attempts`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `error`, `started_at`, `finished_at`. Unique on `(run_id, position)`.
+**`steps`:** one agent execution or action inside a run. Columns: `id`, `run_id`, `position`, `name` (the pipeline node), `agent_id` (optional), `status` (`queued`, `running`, `waiting_approval`, `done`, `failed`, `skipped`), `input` (jsonb), `output` (jsonb), `attempts`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `error`, `started_at`, `finished_at`. Unique on `(run_id, position)`.
 
-**`approvals`:** a gate waiting for a decision. Columns: `id`, `run_id`, `step_id`, `requested_action`, `preview` (jsonb), `decision` (`pending`, `approved`, `rejected`), `decided_by`, `decided_at`, `created_at`. Partial index on pending approvals.
+**`approvals`:** a gate waiting for a decision. Columns: `id`, `run_id`, `step_id`, `key` (unique: makes opening a gate idempotent), `requested_action`, `preview` (jsonb), `decision` (`pending`, `approved`, `rejected`), `decided_by`, `decided_at`, `created_at`. Partial index on pending approvals.
 
 **`external_actions`:** an outside change, tracked for safety. Columns: `id`, `idempotency_key` (unique), `workspace_id`, `run_id`, `step_id`, `provider`, `action_type`, `status` (`pending`, `awaiting_approval`, `approved`, `rejected`, `running`, `succeeded`, `failed`, `cancelled`), `approval_id`, `request` (jsonb), `response` (jsonb), `external_id`, `attempts`, `last_error`, `created_at`, `updated_at`.
 
 ### Outputs and memory
 
-**`artifacts`:** saved outputs. Columns: `id`, `run_id`, `step_id`, `kind` (for example `ideas`, `research`, `script`, `brief`, `market_research`, `stack_options`, `prd`, `user_stories`, `ticket_batch`, `shot_list`, `instagram_drafts`), `uri`, `checksum`, `metadata` (jsonb), `created_at`. Structures are in [output-schemas.md](output-schemas.md).
+**`artifacts`:** saved outputs. Columns: `id`, `run_id`, `step_id`, `workspace_id`, `kind` (for example `ideas`, `research`, `script`, `brief`, `market_research`, `stack_options`, `prd`, `user_stories`, `ticket_batch`, `shot_list`, `instagram_drafts`), `uri` (media only), `content` (jsonb: structured output; one of `uri` and `content` is set), `checksum`, `metadata` (jsonb), `approved`, `approved_at`, `created_at`. Structures are in [output-schemas.md](output-schemas.md).
 
 **`memories`:** what the workspace remembers. Columns: `id`, `workspace_id`, `kind` (`brand`, `fact`, `feedback`, `decision`), `content`, `source_artifact_id`, `confidence`, `expires_at`, `embedding` (vector 1536), `embedding_model`, `created_at`. Written only from approved artifacts, explicit user edits, or rejection notes.
 

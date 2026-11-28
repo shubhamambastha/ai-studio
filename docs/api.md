@@ -254,20 +254,28 @@ Creating or changing an external action happens inside a run. There is no public
 
 ## Internal endpoints
 
-These are for the worker and the media worker only. They require `X-Internal-Token`.
+These are for the worker and the media worker only. They require `X-Internal-Token` and take no cookie and no `Origin`. The owner's cookie doesn't open them, and the token doesn't open the owner's routes. While `INTERNAL_SERVICE_TOKEN` is unset they answer `401` to everyone. The reverse proxy must not route `/internal` (part 2, step 13). The worker's typed client is `worker/src/api.ts`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/internal/runs/:id/context` | Agent configuration snapshot and workspace memory slice |
-| `POST` | `/internal/steps` | Create a step |
-| `PATCH` | `/internal/steps/:id` | Update status, output, usage, or error |
-| `POST` | `/internal/artifacts` | Save an artifact |
-| `POST` | `/internal/approvals` | Open a gate |
-| `POST` | `/internal/runs/:id/status` | Update run status |
-| `POST` | `/internal/model-calls` | Record one model attempt |
-| `POST` | `/internal/tool-calls` | Record one tool call |
-| `POST` | `/internal/events` | Publish one event |
+| `GET` | `/internal/runs/:id/context` | The run, its pipeline, the budget, the agents as they were when the run started, and the workspace's memory slice |
+| `GET` | `/internal/runs/:id/flags` | `{ cancelRequested, spentUsd }`. `spentUsd` is the sum of the run's model calls |
+| `GET` | `/internal/runs?status=running` | `{ ids }`, for crash recovery |
+| `POST` | `/internal/runs/:id/status` | `{ status, error?, reason? }`. `done` and `cancelled` are final: a later update changes nothing and still answers `204`. `failed` is not final, because retrying a step runs the run again |
+| `POST` | `/internal/steps` | Create a step, or get the existing one: idempotent on `(runId, position)`. Returns `{ id }` |
+| `PATCH` | `/internal/steps/:id` | Update status, output, usage, or error. `startedAt` and `finishedAt` follow from the status |
+| `POST` | `/internal/artifacts` | Save an artifact (`runId`, `stepId?`, `kind`, `content`). Returns `{ id }`. Bodies up to 2 MB |
+| `GET` | `/internal/artifacts/:id` | `{ id, kind, content }` |
+| `PATCH` | `/internal/artifacts/:id` | `{ approved: true }`. Nothing else is accepted |
+| `POST` | `/internal/approvals` | Open a gate. Idempotent on `key`: returns `{ id, created }` |
+| `POST` | `/internal/model-calls` | Record one model attempt. Adds its cost to the run's spend |
+| `POST` | `/internal/tool-calls` | Record one tool call. Secret-looking keys in the input are masked again here |
+| `POST` | `/internal/events` | Publish one event: it gets a per-run sequence number, goes on a capped Redis list, and is published for live subscribers |
 | `POST` | `/internal/external-actions` | Create or update an external action record |
+
+Calls that return nothing answer `204`. A reference to a row that doesn't exist (a bad `runId` or `stepId`) returns `400` `REFERENCE_NOT_FOUND`. Model and tool calls aren't deduplicated: a retry after a lost response records the call twice.
+
+**Agent snapshot.** `POST /runs` stores the enabled agents' settings on the run. Editing an agent later changes new runs only.
 
 ## Health
 
