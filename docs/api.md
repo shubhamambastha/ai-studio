@@ -16,7 +16,7 @@
 - **Authentication (owner):** a session cookie, set by `POST /auth/login`. It is `HttpOnly`, `Secure`, and `SameSite=Strict`.
 - **CSRF:** writes require the request's `Origin` header to match the configured origin, and `SameSite` cookies do the rest.
 - **Authentication (internal):** the worker and media worker send `X-Internal-Token`. These endpoints are reachable only on the internal Docker network.
-- **Pagination:** list endpoints take `limit` (default 50, maximum 200) and `cursor`. The response includes `nextCursor`, or `null` at the end.
+- **Pagination:** `GET /runs` takes `limit` (default 50, maximum 200) and `cursor`, and returns `{ items, nextCursor }`, with `nextCursor` set to `null` at the end. Pass a returned `nextCursor` as `cursor` to get the next page. The short lists (workspaces, agents, pipelines) return a plain array.
 - **Idempotency:** `POST /runs` and `POST /approvals/:id/decision` accept an `Idempotency-Key` header. Repeating the request with the same key returns the first result.
 
 ### Errors
@@ -146,7 +146,18 @@ A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema
 }
 ```
 
-The `input` object must match the pipeline's input schema. `budgetUsd` is optional and defaults to the workspace default.
+The `input` object must match the pipeline's input schema, and the schema's defaults are filled in. `budgetUsd` is a decimal string, optional, and defaults to `DEFAULT_RUN_BUDGET_USD` (`2.00`). It must be above 0 and at most `MAX_RUN_BUDGET_USD` (`10.00`).
+
+The run is created as `queued` with its ID as the LangGraph thread ID, and a `start` job is put on the `runs` queue. The response is the run as `GET /runs/:id` returns it, with status `201`.
+
+| Failure | Status and code |
+|---|---|
+| No such pipeline | `400` `PIPELINE_NOT_FOUND`, field `pipelineId` |
+| Input doesn't match the schema | `400` `RUN_INPUT_INVALID`, one field per problem under `input.` |
+| Budget out of range | `400` `RUN_BUDGET_INVALID` |
+| Redis is down | `503` `QUEUE_UNAVAILABLE`. The run is saved as `failed`, so nothing waits on a job that was never queued |
+
+Repeating a request with the same `Idempotency-Key` within a day returns the first response and starts nothing. A repeat while the first is still running returns `409` `IDEMPOTENCY_IN_PROGRESS`.
 
 **Run response (abridged):**
 
@@ -263,6 +274,6 @@ These are for the worker and the media worker only. They require `X-Internal-Tok
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/health` | Liveness. Returns `200` if the process is up |
-| `GET` | `/health/ready` | Readiness. Checks the database and Redis |
+| `GET` | `/health/ready` | Readiness. Checks the database and Redis, and returns `503` if either is down |
 
 Health endpoints don't reveal configuration or versions beyond the service name and status.

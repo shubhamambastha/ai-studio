@@ -1,4 +1,5 @@
-const { CONFIGURED_PROVIDERS = '', SESSION_SECRET = '', OWNER_PASSWORD_HASH = '', PUBLIC_ORIGIN = 'http://localhost:3000' } = process.env;
+const { CONFIGURED_PROVIDERS = '', SESSION_SECRET = '', OWNER_PASSWORD_HASH = '', PUBLIC_ORIGIN = 'http://localhost:3000',
+  DEFAULT_RUN_BUDGET_USD = '2.00', MAX_RUN_BUDGET_USD = '10.00' } = process.env;
 
 if (SESSION_SECRET.length < 32) throw new Error('SESSION_SECRET is required (at least 32 characters)');
 if (OWNER_PASSWORD_HASH && !OWNER_PASSWORD_HASH.startsWith('$argon2id$')) {
@@ -11,5 +12,7 @@ export const config = {
   publicOrigin: PUBLIC_ORIGIN,
   // Names of providers whose API key is set, such as "anthropic,openai". The API never holds the keys:
   // they belong to the worker. Docker Compose derives this list from .env.
+  defaultRunBudgetUsd: DEFAULT_RUN_BUDGET_USD,
+  maxRunBudgetUsd: MAX_RUN_BUDGET_USD,
   configuredProviders: new Set(CONFIGURED_PROVIDERS.split(',').map((p) => p.trim()).filter(Boolean)),
 };

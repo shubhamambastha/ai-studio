@@ -5,10 +5,12 @@ import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { ErrorFilter } from './errors/errors.js';
 import { HealthController } from './health/health.controller.js';
+import { QueueModule } from './queue/queue.module.js';
+import { RunsModule } from './runs/runs.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule], controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

@@ -8,6 +8,7 @@
     "dev": "nest start --watch",
     "lint": "eslint src",
     "seed": "node dist/seed/seed.js",
+    "smoke": "node scripts/smoke.mjs",
     "set-password": "node scripts/set-password.mjs",
     "test": "node --test \"dist/**/*.test.js\""
   },
@@ -16,6 +17,8 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@node-rs/argon2": "^2.2.2",
+    "bullmq": "6.7.10",
+    "ioredis": "6.1.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

@@ -22,8 +22,8 @@ export function fieldsFromIssues(issues: readonly Issue[]) {
 }
 
 // Use as the validation pipe's exceptionFactory. Services use it too, for rules the schema can't see.
-export const validationFailed = (issues: readonly Issue[], code = 'VALIDATION_FAILED') =>
-  new BadRequestException({ code, message: 'The request is not valid.', fields: fieldsFromIssues(issues) });
+export const validationFailed = (issues: readonly Issue[], code = 'VALIDATION_FAILED', message = 'The request is not valid.') =>
+  new BadRequestException({ code, message, fields: fieldsFromIssues(issues) });
 
 export function toErrorResponse(err: unknown, correlationId: string = randomUUID()): { status: number; body: Record<string, unknown> } {
   let status = 500;
