@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Nightly backup (part 1, step 11): pg_dump -Fc, encrypted with age, 14 kept.
+# Needs: BACKUP_DIR (the NAS backups folder), AGE_RECIPIENT (public key). Run from cron at 03:00.
+# Add the n8n database here when part 6 creates it.
+set -euo pipefail
+: "${BACKUP_DIR:?set BACKUP_DIR}" "${AGE_RECIPIENT:?set AGE_RECIPIENT}"
+cd "$(dirname "$0")/.."
+
+out="$BACKUP_DIR/aistudio-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+# pipefail: a failed pg_dump or age fails the script, and the .tmp file is never promoted.
+docker compose exec -T db pg_dump -U aistudio -d aistudio -Fc | age -r "$AGE_RECIPIENT" > "$out.tmp"
+mv "$out.tmp" "$out"
+echo "wrote $out ($(wc -c < "$out") bytes)"
+
+# Keep the newest 14.
+ls -1t "$BACKUP_DIR"/aistudio-*.dump.age | tail -n +15 | while read -r old; do rm -- "$old"; done

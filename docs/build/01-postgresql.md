@@ -1,6 +1,6 @@
 # Part 1: PostgreSQL and Redis
 
-**Status:** migrations and grants written and tested on an embedded PostgreSQL with pgvector. Not yet run on the VM (Docker wasn't running on the build machine).
+**Status:** all 12 steps pass on real PostgreSQL 16 (pgvector 0.8.7) and Redis 7.4 in Docker, run on the build machine on 2026-11-29. Still to do: the same run on the VM, and a scheduled backup there.
 **Services:** `db` (pgvector/pgvector:pg16), `migrate` (one-off job), `redis` (Redis 7.4)
 **Features:** foundation for all; AP-04 and PL-05 (audit); NF-03 (spend limits); NF-05 (backups); OB-01 to OB-05 (observability); ME-06 (retrieval)
 
@@ -46,6 +46,9 @@ Use letters and digits only in `POSTGRES_PASSWORD`, so the connection string sta
 | `db/migrations/001_initial.sql` to `007_embeddings.sql` | Schema, applied in order |
 | `db/grants.sql` | Roles and privileges. Runs after every migration run. Idempotent |
 | `db/migrate.mjs` | Runner: creates the app roles, applies unapplied migrations, then runs `grants.sql` |
+| `db/verify.sql` | Checks for steps 3 and 5 to 10. Runs as the owner, rolls back, prints `part 1 checks passed` |
+| `db/backup.sh` | Nightly dump, encrypted with `age`, 14 kept (step 11) |
+| `db/restore-test.sh` | Restores a dump into a throwaway container and compares row counts (step 11) |
 | `db/package.json`, `db/package-lock.json` | The runner's only dependency, `pg` |
 
 ## Migration plan
@@ -60,7 +63,7 @@ Use letters and digits only in `POSTGRES_PASSWORD`, so the connection string sta
 | `006_external_actions` | `external_actions` (idempotency and approval tracking) and `approval_policies` with seeded defaults | 9 |
 | `007_embeddings` | `vector(1536)` columns on `memories`; `artifact_chunks` table; HNSW indexes | 10 |
 
-After all migrations, the database has 16 tables.
+After all migrations, the database has 16 product tables, plus `schema_migrations` (17 in `public`).
 
 ## Build steps
 
@@ -85,6 +88,8 @@ The owner role `aistudio` owns every object. It runs migrations, and no applicat
 - `audit_events`, `model_calls`, and `tool_calls` are append-only for `aistudio_app`. It can read and insert them, and it cannot update or delete them.
 
 `db/grants.sql` sets these, and the runner applies it after every run.
+
+Run `docker compose exec -T db psql -U aistudio -d aistudio -v ON_ERROR_STOP=1 -f - < db/verify.sql` to check this step and steps 5 to 10 in one go.
 
 **Done when:** connecting as `aistudio_app` and running `DROP TABLE runs` fails. Running `UPDATE audit_events` and `DELETE FROM model_calls` also fails. Connecting as `aistudio_worker` can't read `public.runs`.
 
@@ -157,6 +162,8 @@ Changing the embedding model means changing the dimension, and then re-indexing 
 - Encrypt each dump with `age` or GPG before it leaves the VM.
 - Keep 14 daily dumps.
 
+Run `db/backup.sh` from cron at 03:00, with `BACKUP_DIR` and `AGE_RECIPIENT` set. Keep the `age` identity (private key) in the password manager, not on the NAS. Test a restore with `db/restore-test.sh <dump> <identity>`. Roles live outside a dump, so a restore into a fresh cluster needs the migrate job (or the script's `create role` lines) first.
+
 **Done when:** a dump file appears on the NAS. Restoring it into a throwaway container gives matching row counts for every table.
 
 ### Step 12: Redis
@@ -170,8 +177,17 @@ Redis 7.4 runs with a password, no published ports, and append-only persistence.
 - Run the migration job twice. The second run must apply nothing.
 - Role checks from steps 3 and 9.
 - Row checks after steps 5 to 10.
-- Backup restore test after step 11.
+- Backup restore test after step 11: `db/restore-test.sh`.
 - Before production: run the migrations on a copy of real data, then run the workflow regression tests from parts 4 and 5.
+
+## Test record (2026-11-29, Docker on the build machine)
+
+- `docker compose up -d db redis`: `db` healthy, `000-extensions.sql` ran, `\dx` lists `vector` 0.8.7.
+- Migrate job: first run applied `001` to `007`. The second run applied nothing and succeeded. 16 product tables plus `schema_migrations`.
+- `db/verify.sql` passed: role refusals (step 3), defaults, constraints, seeded policies, 1536-dimension vectors and nearest-neighbour search (steps 5 to 10).
+- Backup: `db/backup.sh` wrote an encrypted dump, and kept 14 when 15 existed. `db/restore-test.sh` restored it into a throwaway container with matching row counts, including a row with an embedding.
+- Redis: `PONG` with the password from a throwaway container on the internal network, `NOAUTH` without it, `appendonly yes`, no published ports.
+- Not covered: the VM, a cron schedule, writing to the NAS, and a restore of real data.
 
 ## Test record (2026-11-28)
 
@@ -180,7 +196,7 @@ Redis 7.4 runs with a password, no published ports, and append-only persistence.
 - The provider check and the temperature check rejected invalid values.
 - `grants.sql` applied, and the `aistudio_app` privileges match step 3.
 
-The embedded engine isn't a real PostgreSQL 16 server, so the run on the VM (step 4) is still required.
+That run used an embedded engine, which isn't a real PostgreSQL 16 server. The 2026-11-29 run above replaces it.
 
 ## Risks and open questions
 

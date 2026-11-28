@@ -1,6 +1,6 @@
 # AI Studio: Build Guide
 
-**Status:** Final for parts 1 to 9. Part 1's migrations are written and were tested on an embedded engine. Parts 2 to 9 are not started.
+**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Parts 2 to 9 are not started.
 
 This guide breaks the build into parts. Each part has its own document with numbered steps. Every step ends with a **Done when** check, so you know it's finished before moving on.
 
