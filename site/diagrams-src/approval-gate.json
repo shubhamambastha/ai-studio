@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": { "title": "Approval Gate Sequence", "output": "../diagrams/approval-gate.html", "viewBox": [820, 820], "quality_profile": "showcase" },
+  "participants": [
+    { "id": "owner", "type": "external", "label": "Owner", "sublabel": "browser or phone" },
+    { "id": "api", "type": "backend", "label": "API", "sublabel": "NestJS" },
+    { "id": "db", "type": "database", "label": "Postgres", "sublabel": "approvals, runs" },
+    { "id": "queue", "type": "messagebus", "label": "Redis", "sublabel": "queues" },
+    { "id": "worker", "type": "backend", "label": "Worker", "sublabel": "LangGraph" },
+    { "id": "n8n", "type": "messagebus", "label": "n8n", "sublabel": "notify" }
+  ],
+  "segments": [
+    { "from": 150, "to": 330, "label": "Gate reached" },
+    { "from": 346, "to": 520, "label": "Owner decides" },
+    { "from": 536, "to": 740, "label": "Resume" }
+  ],
+  "messages": [
+    { "from": "worker", "to": "api", "y": 190, "label": "create approval (internal)", "variant": "emphasis" },
+    { "from": "api", "to": "db", "y": 232, "label": "insert pending, run waiting_approval", "variant": "emphasis" },
+    { "from": "worker", "to": "n8n", "y": 274, "label": "notify gate", "variant": "dashed" },
+    { "from": "n8n", "to": "owner", "y": 316, "label": "Telegram or email", "variant": "dashed" },
+    { "from": "owner", "to": "api", "y": 388, "label": "POST decision", "variant": "emphasis" },
+    { "from": "api", "to": "db", "y": 430, "label": "record approved or rejected", "variant": "default" },
+    { "from": "api", "to": "queue", "y": 472, "label": "enqueue resume", "variant": "emphasis" },
+    { "from": "queue", "to": "worker", "y": 560, "label": "deliver resume", "variant": "emphasis" },
+    { "from": "worker", "to": "api", "y": 602, "label": "run running", "variant": "default" },
+    { "from": "api", "to": "owner", "y": 650, "label": "live event", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "worker", "from": 184, "to": 280, "type": "backend" },
+    { "participant": "api", "from": 184, "to": 238, "type": "backend" },
+    { "participant": "api", "from": 382, "to": 478, "type": "backend" },
+    { "participant": "worker", "from": 554, "to": 608, "type": "backend" }
+  ],
+  "cards": [
+    { "dot": "amber", "title": "Gate", "items": ["The graph interrupts and stores state under thread_id", "A pending approval row carries the preview payload", "The owner is notified outside the app"] },
+    { "dot": "cyan", "title": "Decision", "items": ["Approve or reject is one API call", "The API writes the decision, then enqueues the resume", "Rework is capped at two rounds"] },
+    { "dot": "emerald", "title": "Resume", "items": ["The worker restarts from the checkpoint", "No external action runs before approval", "The UI gets a live event"] }
+  ]
+}

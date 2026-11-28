@@ -1,0 +1,120 @@
+# Configuration
+
+**Status:** Draft. Lists every setting the system reads. Keep it in step with `.env.example`.
+
+**To reach Final:** Every variable matches `.env.example` and the running services, and `docker compose config` shows no missing settings. It stays current as settings are added.
+
+![Where settings live](images/config-map.png)
+
+## How configuration is stored
+
+| Kind | Where | Who can change it | In git |
+|---|---|---|---|
+| Secrets (keys, tokens, passwords) | `.env`, or encrypted files under `secrets/` | The owner, on the VM | Never |
+| Non-secret settings | `.env` | The owner, on the VM | No, the file is ignored. The example is committed |
+| Model registry | `worker/config/models.json` | The owner, in a commit | Yes |
+| Approval policies | The `approval_policies` table | The owner, in the Settings screen | Seeded values in migration `006` |
+| Agent configurations | The `agents` table | The owner, in the Agents screens | Seed files in `api/seed/agents/` |
+| Brand templates | `media-worker/templates/*.json` | The owner, in a commit | Yes |
+| Compose settings | `docker-compose.yml` | The owner, in a commit | Yes |
+
+## Environment variables
+
+Required means the service won't start without it.
+
+### Database and cache
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `POSTGRES_PASSWORD` | `db`, `migrate` | Yes | Owner role password. Letters and digits only |
+| `DB_APP_PASSWORD` | `migrate`, `api` | Yes | API role password |
+| `DB_WORKER_PASSWORD` | `migrate`, `worker` | Yes | Worker role password |
+| `DATABASE_URL` | `api`, `worker`, `media-worker`, `migrate` | Yes | Connection string for the role that service uses |
+| `REDIS_PASSWORD` | `redis`, `api`, `worker`, `media-worker` | Yes | Redis password |
+| `REDIS_URL` | `api`, `worker`, `media-worker` | Yes | Connection string including the password |
+
+### Application
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `PUBLIC_ORIGIN` | `api`, `web` | No | The address the owner uses, for example the Tailscale HTTPS name |
+| `SESSION_SECRET` | `api` | Yes | Signs session cookies. At least 32 random bytes |
+| `OWNER_PASSWORD_HASH` | `api` | Yes | Argon2 hash of the owner password. Set with the CLI command |
+| `INTERNAL_SERVICE_TOKEN` | `api`, `worker`, `media-worker` | Yes | Shared token for internal endpoints |
+| `LOG_LEVEL` | all | No | `info` by default. `debug` may print more detail. Never enable it with prompts logged |
+
+### Model providers
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | `worker` | Yes | Claude models |
+| `OPENAI_API_KEY` | `worker` | Yes | OpenAI models, and the embeddings |
+| `GOOGLE_API_KEY` | `worker` | Yes | Gemini models |
+| `OPENAI_COMPAT_BASE_URL` | `worker`, optional | No | Base URL of an OpenAI-compatible endpoint |
+| `OPENAI_COMPAT_API_KEY` | `worker`, optional | Yes | Key for that endpoint |
+
+### Observability
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `OTEL_ENABLED` | `api`, `worker`, `media-worker` | No | `false` at first. Set `true` only with a collector |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | same, when enabled | No | Address of a local OTLP collector |
+| `LANGSMITH_TRACING` | must not be set | No | Must be unset or `false`. The worker refuses to start if it's `true` |
+| `LANGCHAIN_TRACING_V2` | must not be set | No | Same rule |
+| `LANGSMITH_API_KEY` | must not be set | Yes | Must be unset. Not used |
+
+### Integrations
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `GOOGLE_DRIVE_FOLDER_ID` | `media-worker` | No | Footage folder |
+| `GOOGLE_DRIVE_DELIVERY_FOLDER_ID` | `media-worker` | No | Folder for finished files |
+| `GOOGLE_CLIENT_ID` | `media-worker` | No | OAuth client ID. The client secret is in the secret file |
+| `CLICKUP_LIST_ID` | `api`, `n8n` | No | List that receives product tickets |
+| `YOUTUBE_API_KEY` | `worker` | Yes | YouTube Data API key, for competitor reads |
+| `NOTIFY_TELEGRAM_CHAT_ID` | `n8n` | No | Chat for notifications |
+| `N8N_ENCRYPTION_KEY` | `n8n` | Yes | Encrypts n8n's saved credentials. Back it up |
+| `N8N_WEBHOOK_SECRET` | `n8n`, `api` | Yes | Checked on every webhook |
+| `N8N_DB_PASSWORD` | `n8n`, `migrate` | Yes | n8n's database role |
+
+### Media
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `NAS_MOUNT_PATH` | `media-worker` | No | Default `/mnt/media` |
+| `SCRATCH_PATH` | `media-worker` | No | Default `/srv/ai-studio/scratch` |
+| `MIN_FREE_DISK_PERCENT` | `media-worker` | No | Default `20` |
+
+### Budgets and limits
+
+| Variable | Required by | Secret | Purpose |
+|---|---|---|---|
+| `DEFAULT_RUN_BUDGET_USD` | `api` | No | Default `2.00` for new runs |
+| `MAX_RUN_BUDGET_USD` | `api` | No | Upper limit a run can be given. Default `10.00` |
+| `MAX_TURNS_PER_AGENT_STEP` | `worker` | No | Default `8` |
+| `MODEL_CALL_TIMEOUT_MS` | `worker` | No | Default `120000`. Each agent can override it |
+
+## Files that aren't environment variables
+
+| File | Purpose |
+|---|---|
+| `worker/config/models.json` | Allowed models: provider, model ID, prices per million tokens, context size |
+| `media-worker/templates/*.json` | Brand templates: fonts, colours, intro and outro, caption style, loudness target |
+| `api/seed/agents/*.md` | Seed agent instructions |
+| `secrets/google-oauth-token.enc` | Encrypted Google refresh token (not committed) |
+| `db/migrations/*.sql` | Schema |
+| `db/grants.sql` | Roles and privileges |
+
+## Settings in the dashboard
+
+These are stored in the database and changed in the Settings screen:
+- Approval policy for each action type.
+- Default run budget (within the maximum set in the environment).
+- Notification preferences: which events send a message.
+- Provider availability (enabled or disabled per provider).
+
+## Checking the configuration
+
+- Each service checks its required variables at start and exits with a list of what's missing.
+- The migration job checks the password variables before it runs.
+- `docker compose config` shows the resolved Compose file. Check it doesn't print secrets before you share its output.

@@ -1,0 +1,236 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Agent Tools and Safe Writes",
+  "output": "../diagrams/agent-tools.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "agent",
+   "type": "backend",
+   "label": "Agent",
+   "sublabel": "one LangGraph node",
+   "pos": [
+    40,
+    260
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "reads",
+   "type": "database",
+   "label": "Read tools",
+   "sublabel": "memory_read, artifact_read",
+   "pos": [
+    260,
+    100
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "web",
+   "type": "cloud",
+   "label": "Web reads",
+   "sublabel": "web_search, web_fetch, youtube_read",
+   "pos": [
+    260,
+    260
+   ],
+   "size": [
+    170,
+    60
+   ],
+   "tag": "untrusted data"
+  },
+  {
+   "id": "prop",
+   "type": "messagebus",
+   "label": "Propose tools",
+   "sublabel": "clickup_propose, notify_propose",
+   "pos": [
+    260,
+    420
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "schema",
+   "type": "security",
+   "label": "Schema check",
+   "sublabel": "output must match schema",
+   "pos": [
+    40,
+    420
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "action",
+   "type": "database",
+   "label": "external_actions",
+   "sublabel": "awaiting_approval",
+   "pos": [
+    500,
+    420
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "gate",
+   "type": "security",
+   "label": "Approval gate",
+   "sublabel": "owner decides",
+   "pos": [
+    700,
+    420
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API write",
+   "sublabel": "runs after approval",
+   "pos": [
+    900,
+    420
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ext",
+   "type": "external",
+   "label": "ClickUp, Drive",
+   "sublabel": "outside the app",
+   "pos": [
+    900,
+    260
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "agent-reads",
+   "from": "agent",
+   "to": "reads",
+   "variant": "default",
+   "label": "same workspace only",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "agent-web",
+   "from": "agent",
+   "to": "web",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "agent-prop",
+   "from": "agent",
+   "to": "prop",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "agent-schema",
+   "from": "agent",
+   "to": "schema",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "prop-action",
+   "from": "prop",
+   "to": "action",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "action-gate",
+   "from": "action",
+   "to": "gate",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "gate-api",
+   "from": "gate",
+   "to": "api",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-ext",
+   "from": "api",
+   "to": "ext",
+   "variant": "security",
+   "label": "write",
+   "fromSide": "top",
+   "toSide": "bottom"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Propose, don't act",
+   "items": [
+    "Agents never call external write tools directly",
+    "A write tool only creates an external_actions row",
+    "The API performs the write after the gate"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Content is data",
+   "items": [
+    "Web pages, transcripts and comments are untrusted",
+    "Instructions inside them are never followed",
+    "web_fetch uses allowlisted hosts, no private addresses"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Cite or flag",
+   "items": [
+    "Claims cite a source ID or are marked unverified",
+    "No invented numbers",
+    "Output stays inside the agent's schema"
+   ]
+  }
+ ]
+}

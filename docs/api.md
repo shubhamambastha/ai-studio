@@ -1,0 +1,256 @@
+# API reference
+
+**Status:** Draft. Endpoint names match [build/02-api-nestjs.md](build/02-api-nestjs.md). Request and response shapes are the target for the first version and may change during the build. Update this file when they do.
+
+**To reach Final:** Part 2 is built and the request and response shapes here match the real API, including the editing endpoints.
+
+![Approval gate (sequence)](images/approval-gate.png)
+
+## Conventions
+
+- **Base path:** `/api/v1`.
+- **Format:** JSON in and out. `Content-Type: application/json`.
+- **IDs:** UUID strings.
+- **Times:** ISO 8601 in UTC, for example `2026-11-28T14:05:00Z`.
+- **Money:** decimal strings in US dollars, for example `"0.0342"`.
+- **Authentication (owner):** a session cookie, set by `POST /auth/login`. It is `HttpOnly`, `Secure`, and `SameSite=Strict`.
+- **CSRF:** writes require the request's `Origin` header to match the configured origin, and `SameSite` cookies do the rest.
+- **Authentication (internal):** the worker and media worker send `X-Internal-Token`. These endpoints are reachable only on the internal Docker network.
+- **Pagination:** list endpoints take `limit` (default 50, maximum 200) and `cursor`. The response includes `nextCursor`, or `null` at the end.
+- **Idempotency:** `POST /runs` and `POST /approvals/:id/decision` accept an `Idempotency-Key` header. Repeating the request with the same key returns the first result.
+
+### Errors
+
+Every error uses one shape:
+
+```json
+{
+  "error": "validation_failed",
+  "code": "AGENT_TOOL_NOT_ALLOWED",
+  "message": "The tool 'clickup_create' is not on the server allowlist.",
+  "fields": { "allowedTools": "Unknown tool: clickup_create" }
+}
+```
+
+| HTTP status | Meaning |
+|---|---|
+| 400 | Invalid body or parameters. `fields` lists each problem |
+| 401 | Not logged in, or the internal token is wrong |
+| 403 | Logged in, but the action isn't allowed |
+| 404 | Not found, or not in a workspace you can see |
+| 409 | Conflict, for example cancelling a run that already finished |
+| 422 | Valid request that the current state doesn't allow |
+| 429 | Too many requests |
+| 500 | Unexpected error. The `correlationId` in the logs links to details |
+
+## Auth
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `POST` | `/auth/login` | `{ "password": "..." }` | `{ "user": { "id", "role": "owner" } }` and a session cookie |
+| `POST` | `/auth/logout` | none | `204` |
+| `GET` | `/auth/me` | none | `{ "user": { ... } }` or `401` |
+
+Login is rate-limited. Repeated failures lock the login for a short period and write an audit event.
+
+## Workspaces
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/workspaces` | Returns `kind`, `title`, and counts of running runs and pending approvals |
+| `GET` | `/workspaces/:id` | Includes the workspace's pipelines and enabled agents |
+
+## Agents
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/agents?workspaceId=` | Summaries |
+| `POST` | `/agents` | Create. Validated as described below |
+| `GET` | `/agents/:id` | Full configuration. Never includes secrets |
+| `PATCH` | `/agents/:id` | Partial update. Set `enabled: false` to disable. Changes apply to new runs only |
+| `POST` | `/agents/:id/test` | Runs the agent on sample input without saving. Planned for Next |
+
+**Create body.** Values are examples. Model IDs come from the registry in `worker/config/models.json`, and the output schema names come from [output-schemas.md](output-schemas.md).
+
+
+```json
+{
+  "workspaceId": "8f0c3d2e-6a1b-4c7e-9d2f-1a2b3c4d5e6f",
+  "name": "Scriptwriter",
+  "purpose": "Writes a cited script outline and draft from an approved idea.",
+  "systemPrompt": "You write scripts for ... (see agents.md)",
+  "provider": "anthropic",
+  "model": "claude-sonnet-4-5",
+  "temperature": 0.4,
+  "maxOutputTokens": 4096,
+  "allowedTools": ["memory_read", "artifact_read"],
+  "memoryScope": "workspace",
+  "outputSchema": "script",
+  "providerOptions": {},
+  "executionPermissions": { "externalWrites": false, "network": false }
+}
+```
+
+**Validation rules:**
+- `provider` must be enabled and must have a key configured.
+- `model` must appear in the model registry for that provider.
+- Every entry in `allowedTools` must be on the server-side tool catalog.
+- `outputSchema` must name a known schema.
+- `temperature` is between 0 and 1. `maxOutputTokens` is between 1 and the model's limit.
+- `providerOptions` keys must be on the allowlist for that provider.
+- `systemPrompt` is at most 20,000 characters.
+
+Any failure returns `400` with one entry per field in `fields`.
+
+## Pipelines
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/pipelines?workspaceId=` | Name, version, description, and input schema |
+| `GET` | `/pipelines/:id` | Full definition summary, including the input schema |
+
+## Runs
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/runs` | Start a pipeline run |
+| `GET` | `/runs?workspaceId=&status=` | List runs, newest first |
+| `GET` | `/runs/:id` | The run with its steps, approvals, and totals |
+| `GET` | `/runs/:id/events` | Server-sent events, see below |
+| `POST` | `/runs/:id/steps/:stepId/retry` | Retry one failed step. Keeps earlier outputs |
+| `POST` | `/runs/:id/cancel` | Request cancellation. The run stops at its next checkpoint |
+
+**Start body:**
+
+```json
+{
+  "pipelineId": "3b1f8a2c-0d9e-4f7a-8b6c-5d4e3f2a1b0c",
+  "input": {
+    "topic": "Home server backups for beginners",
+    "competitors": ["https://www.youtube.com/@example-channel"],
+    "targetMinutes": 10
+  },
+  "budgetUsd": "2.00"
+}
+```
+
+The `input` object must match the pipeline's input schema. `budgetUsd` is optional and defaults to the workspace default.
+
+**Run response (abridged):**
+
+```json
+{
+  "id": "c2d3e4f5-...",
+  "status": "waiting_approval",
+  "pipelineVersion": 1,
+  "budgetUsd": "2.0000",
+  "spentUsd": "0.1837",
+  "steps": [
+    { "id": "...", "position": 1, "name": "idea_researcher", "status": "done", "attempts": 1, "costUsd": "0.0412" },
+    { "id": "...", "position": 2, "name": "competitor_analyst", "status": "waiting_approval", "attempts": 1, "costUsd": "0.0000" }
+  ],
+  "totals": { "modelCalls": 2, "toolCalls": 4, "inputTokens": 9120, "outputTokens": 2210 }
+}
+```
+
+## Approvals
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/approvals?status=pending&workspaceId=` | The inbox |
+| `GET` | `/approvals/:id` | Includes the full preview |
+| `POST` | `/approvals/:id/decision` | Body below |
+
+**Decision body:**
+
+```json
+{ "decision": "approved", "note": "Use the second idea." }
+```
+
+`decision` is `approved` or `rejected`. A rejection needs a `note`. The response includes the run's new status. A decision on an approval that's already decided returns `409`.
+
+## Artifacts
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/artifacts?workspaceId=&kind=&runId=` | List |
+| `GET` | `/artifacts/:id` | Content, metadata, and sources |
+
+## Memories
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/memories?workspaceId=&kind=` | List |
+| `POST` | `/memories` | Create an item from the owner's text. Source is the owner |
+| `PATCH` | `/memories/:id` | Edit content or kind. Records who edited and when |
+| `DELETE` | `/memories/:id` | Delete. Keeps a tombstone in the audit log |
+
+Memory items from approved artifacts carry `sourceArtifactId`.
+
+## Execution history and debugging
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/executions?runId=` | Agent executions (steps), with their tool calls and model calls |
+| `GET` | `/executions/:id` | One execution, with prompt metadata (hash and size, never the prompt) |
+| `GET` | `/model-calls?runId=` | Model calls with tokens, cost, and totals |
+| `GET` | `/audit-events?limit=&action=` | Audit log |
+
+## External actions
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/external-actions?runId=&status=` | Status, approval link, and external ID |
+| `GET` | `/external-actions/:id` | Request preview and response |
+
+Creating or changing an external action happens inside a run. There is no public endpoint for it.
+
+## Approval policies and settings
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/approval-policies` | All policies, with the workspace scope |
+| `PATCH` | `/approval-policies/:id` | Change `requiresApproval`. Audited |
+
+## Events
+
+`GET /runs/:id/events` streams server-sent events. Each event has a `type`, a `runId`, a `stepId` when relevant, a `sequence` number, and a `createdAt` time. Clients use `sequence` to detect gaps, and they can reconnect with `Last-Event-ID`.
+
+| Event type | When |
+|---|---|
+| `run.status_changed` | The run moves to a new status |
+| `step.started` | A step begins |
+| `step.finished` | A step ends with `done`, `failed`, or `skipped` |
+| `model.turn` | A model call finishes, with tokens and cost |
+| `tool.called` | A tool call finishes, with its name and status |
+| `approval.opened` | A gate is waiting |
+| `approval.decided` | A gate was decided |
+| `artifact.created` | An artifact was saved |
+| `budget.warning` | Spend passes 80 percent of the budget |
+| `run.failed` | The run failed, with the reason |
+
+## Internal endpoints
+
+These are for the worker and the media worker only. They require `X-Internal-Token`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/internal/runs/:id/context` | Agent configuration snapshot and workspace memory slice |
+| `POST` | `/internal/steps` | Create a step |
+| `PATCH` | `/internal/steps/:id` | Update status, output, usage, or error |
+| `POST` | `/internal/artifacts` | Save an artifact |
+| `POST` | `/internal/approvals` | Open a gate |
+| `POST` | `/internal/runs/:id/status` | Update run status |
+| `POST` | `/internal/model-calls` | Record one model attempt |
+| `POST` | `/internal/tool-calls` | Record one tool call |
+| `POST` | `/internal/events` | Publish one event |
+| `POST` | `/internal/external-actions` | Create or update an external action record |
+
+## Health
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Liveness. Returns `200` if the process is up |
+| `GET` | `/health/ready` | Readiness. Checks the database and Redis |
+
+Health endpoints don't reveal configuration or versions beyond the service name and status.

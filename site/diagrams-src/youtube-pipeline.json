@@ -1,0 +1,237 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "YouTube Pipeline",
+  "output": "../diagrams/youtube-pipeline.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "ctx",
+   "type": "backend",
+   "label": "load_context",
+   "sublabel": "loads brand memory",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "idea",
+   "type": "backend",
+   "label": "Idea Researcher",
+   "sublabel": "finds video ideas",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g1",
+   "type": "security",
+   "label": "Gate 1",
+   "sublabel": "pick idea",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ],
+   "tag": "interrupt"
+  },
+  {
+   "id": "comp",
+   "type": "backend",
+   "label": "Competitor Analyst",
+   "sublabel": "scans competitors",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "script",
+   "type": "backend",
+   "label": "Scriptwriter",
+   "sublabel": "writes the script",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g2",
+   "type": "security",
+   "label": "Gate 2",
+   "sublabel": "approve script",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ],
+   "tag": "interrupt"
+  },
+  {
+   "id": "final",
+   "type": "database",
+   "label": "persist_final",
+   "sublabel": "saves final script",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "notify",
+   "type": "messagebus",
+   "label": "notify",
+   "sublabel": "log and continue",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "cancel",
+   "type": "external",
+   "label": "Cancelled",
+   "sublabel": "owner cancels",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ctx-idea",
+   "from": "ctx",
+   "to": "idea",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "idea-g1",
+   "from": "idea",
+   "to": "g1",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "g1-comp",
+   "from": "g1",
+   "to": "comp",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "comp-script",
+   "from": "comp",
+   "to": "script",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "script-g2",
+   "from": "script",
+   "to": "g2",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "g2-final",
+   "from": "g2",
+   "to": "final",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "final-notify",
+   "from": "final",
+   "to": "notify",
+   "variant": "default",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "g2-cancel",
+   "from": "g2",
+   "to": "cancel",
+   "variant": "dashed",
+   "label": "rework = 2",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Main path",
+   "items": [
+    "Context, ideas, competitors, script, persist, notify",
+    "Every node checks cancelRequested and the budget"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Two gates",
+   "items": [
+    "Gate 1 picks the idea, gate 2 approves the script",
+    "Reject reruns the previous agent, up to two reworks",
+    "Then the owner approves latest or cancels"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Failures",
+   "items": [
+    "Agent nodes retry up to 3 times",
+    "Unreadable competitor items are marked, not fatal",
+    "notify failure is logged, the run stays done"
+   ]
+  }
+ ]
+}

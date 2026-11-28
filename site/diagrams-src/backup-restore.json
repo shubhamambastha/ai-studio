@@ -1,0 +1,199 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Backup and Restore",
+  "output": "../diagrams/backup-restore.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "aidb",
+   "type": "database",
+   "label": "aistudio DB",
+   "sublabel": "PostgreSQL",
+   "pos": [
+    40,
+    180
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "n8ndb",
+   "type": "database",
+   "label": "n8n DB",
+   "sublabel": "PostgreSQL",
+   "pos": [
+    40,
+    340
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "dump",
+   "type": "backend",
+   "label": "pg_dump",
+   "sublabel": "custom format, 03:00",
+   "pos": [
+    260,
+    260
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "age",
+   "type": "security",
+   "label": "age",
+   "sublabel": "encrypt",
+   "pos": [
+    470,
+    260
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS backups",
+   "sublabel": "14 daily dumps",
+   "pos": [
+    680,
+    260
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "pm",
+   "type": "external",
+   "label": "Password manager",
+   "sublabel": ".env + n8n key",
+   "pos": [
+    470,
+    100
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "restore",
+   "type": "backend",
+   "label": "pg_restore",
+   "sublabel": "into a fresh DB",
+   "pos": [
+    680,
+    420
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "check",
+   "type": "frontend",
+   "label": "Row count check",
+   "sublabel": "then run migrate",
+   "pos": [
+    470,
+    420
+   ],
+   "size": [
+    130,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ai-dump",
+   "from": "aidb",
+   "to": "dump",
+   "fromSide": "right",
+   "toSide": "left",
+   "variant": "emphasis"
+  },
+  {
+   "id": "n8n-dump",
+   "from": "n8ndb",
+   "to": "dump",
+   "fromSide": "right",
+   "toSide": "left",
+   "variant": "emphasis"
+  },
+  {
+   "id": "dump-age",
+   "from": "dump",
+   "to": "age",
+   "variant": "emphasis"
+  },
+  {
+   "id": "age-nas",
+   "from": "age",
+   "to": "nas",
+   "label": "store",
+   "variant": "emphasis"
+  },
+  {
+   "id": "nas-restore",
+   "from": "nas",
+   "to": "restore",
+   "label": "decrypt, restore",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "restore-check",
+   "from": "restore",
+   "to": "check",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Backup",
+   "items": [
+    "Nightly at 03:00 for both databases",
+    "pg_dump output is piped through age",
+    "Keep 14 daily dumps on the NAS"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Restore",
+   "items": [
+    "Stop api, worker, media-worker and n8n first",
+    "Restore into a fresh database",
+    "Compare row counts, run the migration job"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Keys",
+   "items": [
+    ".env and the n8n key live in the password manager",
+    "Not on the NAS",
+    "Test the restore monthly in a throwaway container"
+   ]
+  }
+ ]
+}

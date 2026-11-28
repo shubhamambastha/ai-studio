@@ -1,0 +1,163 @@
+{
+ "schema_version": 1,
+ "diagram_type": "lifecycle",
+ "meta": {
+  "title": "Edit Version Lifecycle",
+  "output": "../diagrams/video-editing-lifecycle.html",
+  "viewBox": [
+   980,
+   660
+  ],
+  "quality_profile": "showcase"
+ },
+ "lanes": [
+  {
+   "id": "main",
+   "label": "Version path"
+  },
+  {
+   "id": "exits",
+   "label": "Exits"
+  }
+ ],
+ "states": [
+  {
+   "id": "proposed",
+   "type": "start",
+   "label": "proposed",
+   "sublabel": "operations drafted",
+   "lane": "main",
+   "col": 0,
+   "step": "01",
+   "tag": "agent"
+  },
+  {
+   "id": "confirmed",
+   "type": "active",
+   "label": "confirmed",
+   "sublabel": "owner said yes",
+   "lane": "main",
+   "col": 1,
+   "step": "02",
+   "tag": "gate"
+  },
+  {
+   "id": "rendering",
+   "type": "active",
+   "label": "rendering",
+   "sublabel": "Video Worker",
+   "lane": "main",
+   "col": 2,
+   "step": "03",
+   "tag": "job"
+  },
+  {
+   "id": "preview",
+   "type": "waiting",
+   "label": "preview_ready",
+   "sublabel": "review and compare",
+   "lane": "main",
+   "col": 3,
+   "step": "04",
+   "tag": "review"
+  },
+  {
+   "id": "approved",
+   "type": "success",
+   "label": "approved",
+   "sublabel": "final render allowed",
+   "lane": "main",
+   "col": 4,
+   "step": "05",
+   "tag": "final"
+  },
+  {
+   "id": "failed",
+   "type": "failure",
+   "label": "failed",
+   "sublabel": "render error",
+   "lane": "exits",
+   "col": 0,
+   "tag": "retry"
+  },
+  {
+   "id": "cancelled",
+   "type": "failure",
+   "label": "cancelled",
+   "sublabel": "owner or system",
+   "lane": "exits",
+   "col": 1,
+   "tag": "terminal"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "t1",
+   "from": "proposed",
+   "to": "confirmed",
+   "variant": "emphasis"
+  },
+  {
+   "id": "t2",
+   "from": "confirmed",
+   "to": "rendering",
+   "variant": "emphasis"
+  },
+  {
+   "id": "t3",
+   "from": "rendering",
+   "to": "preview",
+   "variant": "emphasis"
+  },
+  {
+   "id": "t4",
+   "from": "preview",
+   "to": "approved",
+   "variant": "emphasis"
+  },
+  {
+   "id": "t5",
+   "from": "rendering",
+   "to": "failed",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "route": "straight"
+  },
+  {
+   "id": "t6",
+   "from": "preview",
+   "to": "cancelled",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "route": "straight"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Path",
+   "items": [
+    "proposed, confirmed, rendering, preview_ready, approved",
+    "Approval allows the final render only"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Exits",
+   "items": [
+    "A failed render can be retried",
+    "Cancelled versions are kept, not deleted"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "History",
+   "items": [
+    "A new request creates a new version",
+    "Restore copies an old version forward"
+   ]
+  }
+ ]
+}

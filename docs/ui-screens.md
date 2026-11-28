@@ -1,0 +1,185 @@
+# UI screens
+
+**Status:** Draft. Describes each screen the owner uses, what it shows, what it can do, and its empty, loading, and error states. The API endpoints are in [api.md](api.md). Visual design is a separate step: a component library and a theme, chosen in part 5.
+
+**To reach Final:** The component library and theme are chosen in part 5, and each screen is built and checked, including the editing workspace.
+
+![UI screens and navigation](images/ui-navigation.png)
+
+## Principles
+
+1. **Decisions first.** Anything waiting for the owner is visible from every screen, with a count.
+2. **Plain words.** Labels say what happens: "Approve cut" rather than "Gate 1". Technical terms appear only in the detail views.
+3. **Show what will happen.** Any action that changes something outside the app shows its exact preview before it runs.
+4. **Works on a phone.** The approval flow must work with one hand on a phone.
+5. **Never lose work.** Typed notes and edits are kept when a request fails.
+
+## Navigation
+
+**Desktop:** a left sidebar with Dashboard, the three workspaces (YouTube, Instagram, Products), Approvals with a count badge, Artifacts, Memory, Audit log, and Settings. A top bar shows the current workspace and a bell for new approvals and failures.
+
+**Phone:** a bottom bar with Home, Approvals (with a badge), Runs, and More. More holds Artifacts, Memory, Audit log, and Settings.
+
+## Status labels
+
+| Status | Label | Colour role |
+|---|---|---|
+| `queued` | Queued | Neutral |
+| `running` | Running | Information |
+| `waiting_approval` | Needs your decision | Attention |
+| `done` | Done | Success |
+| `failed` | Failed | Danger |
+| `cancelled` | Cancelled | Neutral |
+
+The label is always shown with the colour, so the status doesn't depend on colour alone.
+
+## Screens
+
+### 1. Login
+
+- **Purpose:** the owner signs in.
+- **Shows:** a password field and a sign-in button.
+- **Actions:** sign in.
+- **States:** wrong password (generic message, no hint); locked out (time remaining); session expired (returns the owner to where they were after sign-in).
+- **Phone:** one field, one button.
+
+### 2. Dashboard
+
+- **Purpose:** what needs attention now.
+- **Shows:** "Needs your decision" cards for each waiting approval, with the workspace and the step name. Running runs with progress. Recent runs. Spend this month against the budget. Integration warnings.
+- **Actions:** open an approval, open a run, start a new run from a pipeline.
+- **States:** empty (a short message and a button to start a first run); loading (skeleton cards); error (the cause and a retry button).
+- **Phone:** approvals first, then running runs.
+
+### 3. Workspace home (YouTube, Instagram, Products)
+
+- **Purpose:** everything for one workspace.
+- **Shows:** the pipelines it can run, recent runs, its artifacts, and its brand summary (name and first lines of the brand memory).
+- **Actions:** start a pipeline, open the brand memory, open the artifacts.
+- **States:** a workspace with no runs shows the pipelines and a hint about the first step.
+
+### 4. Agents
+
+- **Purpose:** see and manage the agents.
+- **Shows:** a table of name, workspace, provider and model, status (enabled or disabled), and last used.
+- **Actions:** create, open, enable or disable.
+- **Filters:** workspace, status, provider.
+- **States:** empty (a button to create an agent, and a link to the seeded agents).
+- **Phone:** a list of cards.
+
+### 5. Agent editor
+
+- **Purpose:** create or change one agent.
+- **Shows:** sections in this order: Identity (name, purpose, workspace), Model (provider, model, temperature, output limit), Instructions (a text area with a character count), Tools (checkboxes, with the side effect of each shown), Memory (scope), Permissions (external writes, network), Output (the schema, shown as a plain description), and Advanced (provider options).
+- **Actions:** save, cancel, disable. Saving shows the field errors from the API next to each field.
+- **Rules shown to the owner:** changes apply to new runs only. Past runs keep the settings they used.
+- **States:** unsaved changes warn before leaving. A failed save keeps what was typed.
+
+### 6. Pipelines and the start form
+
+- **Purpose:** choose a pipeline and give it input.
+- **Shows:** a card per pipeline, with its description and the steps in plain language (for example "Ideas, then your pick, then research, then the script, then your approval").
+- **Start form:** built from the pipeline's input schema. Each field has help text. The budget field shows the default and the maximum.
+- **Actions:** start the run. Starting goes straight to the run's page.
+- **States:** a pipeline that needs a key the owner hasn't set shows a clear message and a link to Settings.
+
+### 7. Run detail
+
+This is the main screen for a run.
+
+- **Purpose:** follow one run, decide at its gates, and recover from failures.
+- **Shows:**
+  - A header with the run's name, status, spend against budget, and start time.
+  - A timeline of steps, each with its status, duration, and cost.
+  - A gate panel, when the run is waiting: the preview, the decision buttons, and a note field. Rejection requires a note.
+  - A detail drawer for the selected step: its output, its tool calls, its model calls, its errors, and its retry count.
+- **Actions:** approve, reject with a note, retry a failed step, cancel the run, open the execution history.
+- **Live updates:** the timeline updates as events arrive. If the connection drops, a small notice says so and the page keeps polling.
+- **States:**
+  - Running: progress on the current step.
+  - Waiting: the gate panel is open and pinned to the top.
+  - Failed: the error in plain words, the step that failed, and the retry button.
+  - Cancelled: a note on what was saved before cancelling.
+  - Done: links to the artifacts produced.
+- **Phone:** the gate panel comes first. The timeline is collapsed under it. The detail drawer becomes a full screen.
+
+### 8. Approvals inbox
+
+- **Purpose:** every decision waiting for the owner, in one list.
+- **Shows:** each approval with its workspace, the run's name, the step, when it was requested, and a short preview.
+- **Actions:** open the approval (which opens the run's gate panel), or decide in place for simple previews.
+- **Sorting:** oldest first by default.
+- **States:** empty ("Nothing needs you right now"). Each item shows whether it's a gate or an external action.
+
+### 9. Artifacts library
+
+- **Purpose:** find and read what the pipelines produced.
+- **Shows:** a list with kind, title, workspace, run, and date. Filters: kind, workspace, date.
+- **Viewer:** rendered markdown, with the sources listed at the bottom and a link to each. Copy button. For scripts, a view that shows the outline and the script side by side.
+- **States:** empty (a short message that artifacts appear after a run). Loading and error states as usual.
+- **Phone:** the list and the viewer are separate screens.
+
+### 10. Memory
+
+- **Purpose:** see, correct, and delete what the workspace remembers.
+- **Shows:** grouped by kind: Brand, Facts, Feedback, Decisions. Each item shows its text, its source (a link to the artifact or "you wrote this"), and its date.
+- **Actions:** edit text, change kind, delete (with a confirmation that says it can't be undone), add a note.
+- **Rule shown:** memories from other workspaces are never used here.
+- **States:** empty per group, with a sentence on what goes there.
+
+### 11. Execution history
+
+- **Purpose:** debug a run, or check cost.
+- **Shows:** each agent execution in order. Expanding one shows its model calls (provider, model, tokens, cost, latency, status), its tool calls (name, redacted input, output summary, duration), its errors, and its retries. Prompt metadata shows as a hash and a size, never the text.
+- **Totals:** tokens and cost for the run, by step and by provider.
+- **Actions:** copy the run ID, open the related artifact.
+- **States:** a run with no executions yet (queued) shows that.
+
+### 12. Audit log
+
+- **Purpose:** the record of significant actions.
+- **Shows:** time, action, target, outcome. Filter by action type and date.
+- **Actions:** none, except filter and export as CSV.
+- **States:** empty, and a note that the log can't be edited.
+
+### 13. Settings
+
+- **Purpose:** the owner's preferences and the health of the connections.
+- **Sections:**
+  - **Providers:** each provider, whether its key is set (never the key itself), and its status.
+  - **Approval policy:** one switch per action type, with the reason shown. Turning off an approval asks for confirmation.
+  - **Budgets:** the default run budget, and the maximum.
+  - **Notifications:** which events send a message.
+  - **Integrations:** Drive, ClickUp, Telegram, and YouTube, each with health and a reauthorise action where needed.
+- **States:** a setting that's invalid shows the reason next to it.
+
+## Shared components
+
+| Component | Used on | Behaviour |
+|---|---|---|
+| Gate panel | Run detail, Approvals | Shows the preview, the decision buttons, and the note field. Keeps typed notes on a failed request |
+| Step timeline | Run detail | One row per step, with its status label, duration, and cost |
+| Status label | Everywhere | Text and colour together |
+| Cost chip | Run detail, Dashboard, Execution history | Shows spend and budget, and turns amber at 80 percent |
+| Markdown viewer | Artifacts, Gate panel | Sanitised. Shows sources at the bottom |
+| Confirm dialog | Delete, cancel, disable approval | States the consequence in one sentence |
+| Empty state | Every list | One sentence and one action |
+| Error banner | Every screen | The cause in plain words and a retry |
+
+## Accessibility
+
+- Every control works with the keyboard. Focus is visible.
+- Every field has a label. Errors are linked to their fields.
+- Text and background meet contrast requirements in both light and dark themes.
+- Motion is reduced when the system asks for it. The timeline doesn't animate by default.
+- Live updates are announced politely, not on every event.
+
+## Content rules
+
+- Button labels are verbs: "Approve cut", "Reject with note", "Cancel run".
+- Error messages say what happened and what to do next.
+- Nothing shows raw JSON or a stack trace. Those are available only in the execution history, behind a "show details" control.
+
+## Responsive behaviour
+
+The layout changes at two points: below 768 pixels, the sidebar becomes the bottom bar; below 480 pixels, tables become cards. Screens don't scroll sideways at any width.

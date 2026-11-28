@@ -1,0 +1,128 @@
+{
+ "schema_version": 1,
+ "diagram_type": "lifecycle",
+ "meta": {
+  "title": "ADR Lifecycle",
+  "output": "../diagrams/adr-lifecycle.html",
+  "viewBox": [
+   980,
+   660
+  ],
+  "quality_profile": "showcase"
+ },
+ "lanes": [
+  {
+   "id": "main",
+   "label": "Decision path"
+  },
+  {
+   "id": "exits",
+   "label": "Not adopted"
+  }
+ ],
+ "states": [
+  {
+   "id": "write",
+   "type": "start",
+   "label": "write",
+   "sublabel": "next number, slug",
+   "lane": "main",
+   "col": 1,
+   "step": "01",
+   "tag": "author"
+  },
+  {
+   "id": "proposed",
+   "type": "waiting",
+   "label": "proposed",
+   "sublabel": "under discussion",
+   "lane": "main",
+   "col": 2,
+   "step": "02",
+   "tag": "review"
+  },
+  {
+   "id": "accepted",
+   "type": "success",
+   "label": "accepted",
+   "sublabel": "in effect",
+   "lane": "main",
+   "col": 3,
+   "step": "03",
+   "tag": "decided"
+  },
+  {
+   "id": "superseded",
+   "type": "neutral",
+   "label": "superseded",
+   "sublabel": "replaced by a new ADR",
+   "lane": "main",
+   "col": 4,
+   "step": "04",
+   "tag": "kept"
+  },
+  {
+   "id": "rejected",
+   "type": "failure",
+   "label": "rejected",
+   "sublabel": "kept, with the reason",
+   "lane": "exits",
+   "col": 0,
+   "tag": "terminal"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "a",
+   "from": "write",
+   "to": "proposed",
+   "variant": "emphasis"
+  },
+  {
+   "id": "b",
+   "from": "proposed",
+   "to": "accepted",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c",
+   "from": "accepted",
+   "to": "superseded",
+   "variant": "default"
+  },
+  {
+   "id": "d",
+   "from": "proposed",
+   "to": "rejected",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "route": "straight"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Writing",
+   "items": [
+    "Context, Decision, Consequences, Alternatives, Related",
+    "Add it to the index and update affected docs"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Rule",
+   "items": [
+    "Never edit an accepted decision",
+    "Supersede it with a new ADR and link both"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Records stay",
+   "items": [
+    "Rejected and superseded ADRs are kept"
+   ]
+  }
+ ]
+}

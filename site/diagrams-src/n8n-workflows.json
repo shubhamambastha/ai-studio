@@ -1,0 +1,191 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "n8n Workflows",
+  "output": "../diagrams/n8n-workflows.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "approval events",
+   "pos": [
+    40,
+    200
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "hook",
+   "type": "security",
+   "label": "webhook",
+   "sublabel": "shared secret",
+   "pos": [
+    230,
+    200
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "notify",
+   "type": "messagebus",
+   "label": "notify workflow",
+   "sublabel": "approval needed, done, failed",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "cu",
+   "type": "messagebus",
+   "label": "clickup-create",
+   "sublabel": "idempotent",
+   "pos": [
+    420,
+    290
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "tg",
+   "type": "external",
+   "label": "Telegram or email",
+   "sublabel": "notification",
+   "pos": [
+    640,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "clickup",
+   "type": "external",
+   "label": "ClickUp",
+   "sublabel": "one list",
+   "pos": [
+    640,
+    290
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "repo",
+   "type": "database",
+   "label": "n8n/workflows",
+   "sublabel": "exported JSON, no credentials",
+   "pos": [
+    230,
+    420
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "key",
+   "type": "security",
+   "label": "N8N_ENCRYPTION_KEY",
+   "sublabel": "back it up",
+   "pos": [
+    460,
+    420
+   ],
+   "size": [
+    190,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "api-hook",
+   "from": "api",
+   "to": "hook",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "hook-notify",
+   "from": "hook",
+   "to": "notify",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "hook-cu",
+   "from": "hook",
+   "to": "cu",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "notify-tg",
+   "from": "notify",
+   "to": "tg",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "cu-clickup",
+   "from": "cu",
+   "to": "clickup",
+   "variant": "security",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Scope",
+   "items": [
+    "Notifications and ClickUp task creation only",
+    "n8n is not the source of workflow truth"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Safety",
+   "items": [
+    "Editor behind Tailscale, webhooks need a secret",
+    "Large files never go through n8n"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Repeatable",
+   "items": [
+    "Workflows exported to the repo, credentials relinked by hand",
+    "A retry never creates duplicate tickets"
+   ]
+  }
+ ]
+}

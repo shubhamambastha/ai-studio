@@ -1,0 +1,210 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "API Structure",
+  "output": "../diagrams/api-modules.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "web",
+   "sublabel": "Next.js",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "proxy",
+   "type": "security",
+   "label": "proxy",
+   "sublabel": "Tailscale HTTPS",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "NestJS modules",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "messagebus",
+   "label": "redis",
+   "sublabel": "BullMQ queues",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "wk",
+   "type": "backend",
+   "label": "worker",
+   "sublabel": "LangGraph",
+   "pos": [
+    800,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "sse",
+   "type": "messagebus",
+   "label": "live events",
+   "sublabel": "server-sent events",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "only the API writes",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "int",
+   "type": "security",
+   "label": "internal endpoints",
+   "sublabel": "service token",
+   "pos": [
+    800,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ui-proxy",
+   "from": "ui",
+   "to": "proxy",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "proxy-api",
+   "from": "proxy",
+   "to": "api",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-redis",
+   "from": "api",
+   "to": "redis",
+   "variant": "emphasis",
+   "label": "jobs",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "redis-wk",
+   "from": "redis",
+   "to": "wk",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-pg",
+   "from": "api",
+   "to": "pg",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "wk-int",
+   "from": "wk",
+   "to": "int",
+   "variant": "dashed",
+   "label": "results, events",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "api-sse",
+   "from": "api",
+   "to": "sse",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Modules",
+   "items": [
+    "Auth, workspaces, agents, pipelines, runs",
+    "Approvals, artifacts, memories, audit, health"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Workers",
+   "items": [
+    "Jobs go through BullMQ",
+    "Workers report through internal endpoints with a token"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Live status",
+   "items": [
+    "Events stream to the UI as server-sent events",
+    "Execution history is read from the database"
+   ]
+  }
+ ]
+}

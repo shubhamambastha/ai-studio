@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": { "title": "Run Data Model", "output": "../diagrams/data-model.html", "quality_profile": "showcase" },
+  "components": [
+    { "id": "pipelines", "type": "database", "label": "pipelines", "sublabel": "definition", "pos": [40, 200], "size": [130, 60] },
+    { "id": "runs", "type": "database", "label": "runs", "sublabel": "status, budget, thread_id", "pos": [260, 200], "size": [130, 60], "tag": "one execution" },
+    { "id": "steps", "type": "database", "label": "steps", "sublabel": "agent execution", "pos": [480, 200], "size": [130, 60] },
+    { "id": "approvals", "type": "security", "label": "approvals", "sublabel": "pending, approved, rejected", "pos": [260, 60], "size": [130, 60] },
+    { "id": "artifacts", "type": "database", "label": "artifacts", "sublabel": "outputs, memory", "pos": [260, 340], "size": [130, 60] },
+    { "id": "ext", "type": "cloud", "label": "external_actions", "sublabel": "idempotency_key", "pos": [480, 60], "size": [130, 60] },
+    { "id": "model", "type": "database", "label": "model_calls", "sublabel": "append-only", "pos": [700, 160], "size": [130, 60] },
+    { "id": "tool", "type": "database", "label": "tool_calls", "sublabel": "append-only", "pos": [700, 270], "size": [130, 60] }
+  ],
+  "connections": [
+    { "id": "p-r", "from": "pipelines", "to": "runs", "variant": "emphasis" },
+    { "id": "r-s", "from": "runs", "to": "steps", "label": "position", "variant": "emphasis" },
+    { "id": "r-a", "from": "runs", "to": "approvals", "fromSide": "top", "toSide": "bottom", "variant": "security" },
+    { "id": "s-e", "from": "steps", "to": "ext", "fromSide": "top", "toSide": "bottom", "variant": "dashed" },
+    { "id": "r-art", "from": "runs", "to": "artifacts", "fromSide": "bottom", "toSide": "top", "variant": "default" },
+    { "id": "s-m", "from": "steps", "to": "model", "variant": "default" },
+    { "id": "s-t", "from": "steps", "to": "tool", "fromSide": "bottom", "toSide": "left", "variant": "default" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Runs and steps", "items": ["A run is one pipeline execution", "Steps are unique on run_id and position", "Statuses are check constraints"] },
+    { "dot": "amber", "title": "Safety rows", "items": ["approvals hold the gate preview and decision", "external_actions track outside changes with an idempotency key"] },
+    { "dot": "cyan", "title": "Observability", "items": ["model_calls and tool_calls are append-only", "Prompts are not stored, only a hash", "Runs are cancelled, never deleted"] }
+  ]
+}

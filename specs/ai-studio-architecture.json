@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI Studio: Proxmox Architecture",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [1240, 660],
+    "views": [
+      { "id": "request", "label": "Request path", "focus": ["proxy", "ui", "api", "graph"], "note": "Desktop traffic enters only through the Tailscale HTTPS proxy." },
+      { "id": "state", "label": "State and approvals", "focus": ["api", "pg", "graph", "n8n"], "note": "Postgres rows are the source of truth; checkpoints are operational state." },
+      { "id": "media", "label": "Media pipeline", "focus": ["graph", "video", "nas", "drive", "resolve"], "note": "Fixed FFmpeg templates; Resolve is a manual handoff." }
+    ]
+  },
+  "components": [
+    { "id": "proxy", "type": "security", "label": "HTTPS proxy", "sublabel": "Tailscale-only ingress", "pos": [40, 240], "size": [150, 64] },
+    { "id": "ui", "type": "frontend", "label": "Next.js UI", "sublabel": "workspaces · approvals", "pos": [270, 240], "size": [150, 64] },
+    { "id": "api", "type": "backend", "label": "NestJS API", "sublabel": "auth · RBAC · audit", "pos": [500, 240], "size": [160, 64] },
+    { "id": "graph", "type": "backend", "label": "LangGraph worker", "sublabel": "checkpoints in Postgres", "pos": [760, 240], "size": [170, 64] },
+    { "id": "pg", "type": "database", "label": "PostgreSQL", "sublabel": "pgvector · source of truth", "pos": [500, 420], "size": [160, 64] },
+    { "id": "n8n", "type": "messagebus", "label": "n8n", "sublabel": "webhooks · OAuth", "pos": [760, 60], "size": [170, 64] },
+    { "id": "llm", "type": "external", "label": "Cloud LLM APIs", "sublabel": "behind backend adapters", "pos": [1000, 310], "size": [170, 64] },
+    { "id": "video", "type": "backend", "label": "Video worker", "sublabel": "FFmpeg · template renders", "pos": [760, 420], "size": [170, 64] },
+    { "id": "nas", "type": "database", "label": "NAS media share", "sublabel": "footage · renders", "pos": [1000, 420], "size": [170, 64] },
+    { "id": "drive", "type": "external", "label": "Google Drive", "sublabel": "optional connector", "pos": [760, 560], "size": [170, 64] },
+    { "id": "resolve", "type": "external", "label": "DaVinci Resolve", "sublabel": "manual finishing", "pos": [1000, 560], "size": [170, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Ubuntu VM · Docker Compose on Proxmox", "wraps": ["proxy", "ui", "api", "graph", "pg", "n8n", "video"], "pad": 20 },
+    { "kind": "security-group", "label": "restricted VLAN", "wraps": ["nas"], "pad": 14 }
+  ],
+  "connections": [
+    { "from": "proxy", "to": "ui", "label": "HTTPS", "variant": "emphasis" },
+    { "from": "ui", "to": "api", "label": "REST" },
+    { "from": "api", "to": "pg", "label": "SQL", "labelAt": [580, 362] },
+    { "from": "api", "to": "graph", "label": "start runs" },
+    { "from": "graph", "to": "n8n", "label": "notify", "fromSide": "top", "toSide": "bottom" },
+    { "from": "n8n", "to": "api", "label": "webhooks", "variant": "dashed", "fromSide": "left", "toSide": "top" },
+    { "from": "graph", "to": "llm", "label": "LLM adapters" },
+    { "from": "graph", "to": "video", "label": "job queue", "fromSide": "bottom", "toSide": "top", "labelAt": [845, 362] },
+    { "from": "video", "to": "nas", "label": "media I/O" },
+    { "from": "video", "to": "drive", "label": "Drive API", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [845, 522] },
+    { "from": "nas", "to": "resolve", "label": "XML handoff", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [1085, 522] }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Private Access", "items": ["Tailscale is the only ingress", "No DB or n8n editor port is public", "Single-owner login, MFA where available"] },
+    { "dot": "emerald", "title": "Human Gates", "items": ["Approval before public posts and tickets", "Approval before deleting source files", "Every approval and external action is audited"] },
+    { "dot": "amber", "title": "Media Boundary", "items": ["FFmpeg runs fixed templates only", "Footage and renders stay on NAS", "Resolve finishing is manual, not automated"] }
+  ]
+}

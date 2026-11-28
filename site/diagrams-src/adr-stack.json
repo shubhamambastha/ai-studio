@@ -1,0 +1,232 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "LangChain and LangGraph Decision",
+  "output": "../diagrams/adr-stack.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "lg",
+   "type": "backend",
+   "label": "LangGraph.js",
+   "sublabel": "runtime: state, checkpoints, gates",
+   "pos": [
+    40,
+    150
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "prov",
+   "type": "security",
+   "label": "Provider layer",
+   "sublabel": "our thin layer, secrets from backend",
+   "pos": [
+    270,
+    150
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "lc",
+   "type": "backend",
+   "label": "LangChain.js",
+   "sublabel": "chat models, tools, parsing, loaders",
+   "pos": [
+    500,
+    150
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "anth",
+   "type": "cloud",
+   "label": "Anthropic",
+   "sublabel": "Claude models",
+   "pos": [
+    750,
+    60
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "oai",
+   "type": "cloud",
+   "label": "OpenAI",
+   "sublabel": "also embeddings",
+   "pos": [
+    750,
+    150
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "gem",
+   "type": "cloud",
+   "label": "Google Gemini",
+   "sublabel": "Gemini models",
+   "pos": [
+    750,
+    240
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "compat",
+   "type": "cloud",
+   "label": "OpenAI-compatible",
+   "sublabel": "base URL + key",
+   "pos": [
+    750,
+    330
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "observability, cost, checkpoints",
+   "pos": [
+    270,
+    330
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "ls",
+   "type": "external",
+   "label": "LangSmith",
+   "sublabel": "not used, worker refuses to start if tracing is set",
+   "pos": [
+    40,
+    330
+   ],
+   "size": [
+    200,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "lg-prov",
+   "from": "lg",
+   "to": "prov",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "prov-lc",
+   "from": "prov",
+   "to": "lc",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lc-anth",
+   "from": "lc",
+   "to": "anth",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lc-oai",
+   "from": "lc",
+   "to": "oai",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lc-gem",
+   "from": "lc",
+   "to": "gem",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lc-compat",
+   "from": "lc",
+   "to": "compat",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "prov-pg",
+   "from": "prov",
+   "to": "pg",
+   "variant": "default",
+   "label": "cost, calls",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "ls-pg",
+   "from": "ls",
+   "to": "pg",
+   "variant": "security",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Decision",
+   "items": [
+    "LangGraph.js runs agents and workflows",
+    "LangChain.js used selectively behind our provider layer"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "No LangSmith",
+   "items": [
+    "Tracing env vars must be unset or false",
+    "Checked at worker startup"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Observability",
+   "items": [
+    "Application-owned in PostgreSQL",
+    "Prompts stored as hash and size",
+    "OpenTelemetry optional, off at first"
+   ]
+  }
+ ]
+}

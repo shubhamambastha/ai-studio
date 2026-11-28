@@ -1,0 +1,285 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Test Levels and Triggers",
+  "output": "../diagrams/testing-levels.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "t_c",
+   "type": "external",
+   "label": "Every commit",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    90
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_c",
+   "type": "backend",
+   "label": "unit tests",
+   "sublabel": "pure logic, budget guard, schemas",
+   "pos": [
+    330,
+    90
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "t_d",
+   "type": "external",
+   "label": "Change to db/",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    185
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_d",
+   "type": "backend",
+   "label": "migration tests",
+   "sublabel": "apply in order, grants match",
+   "pos": [
+    330,
+    185
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "t_p",
+   "type": "external",
+   "label": "Every pull request",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    280
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_p",
+   "type": "backend",
+   "label": "integration + worker scenarios",
+   "sublabel": "real API and DB, graphs with a fake model",
+   "pos": [
+    330,
+    280
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "t_b",
+   "type": "external",
+   "label": "Before every deploy",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    375
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_b",
+   "type": "backend",
+   "label": "regression, media, UI end to end",
+   "sublabel": "fixed inputs, FFmpeg fixtures, Playwright",
+   "pos": [
+    330,
+    375
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "t_m",
+   "type": "external",
+   "label": "Monthly or host change",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    470
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_m",
+   "type": "backend",
+   "label": "infrastructure tests",
+   "sublabel": "mounts, retention, backup restore",
+   "pos": [
+    330,
+    470
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "t_a",
+   "type": "external",
+   "label": "Model change",
+   "sublabel": "trigger",
+   "pos": [
+    40,
+    565
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "r_a",
+   "type": "backend",
+   "label": "agent evaluation",
+   "sublabel": "scored examples before a model switch",
+   "pos": [
+    330,
+    565
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "done",
+   "type": "security",
+   "label": "Definition of done",
+   "sublabel": "tests, docs, logs clean, used once by hand",
+   "pos": [
+    700,
+    300
+   ],
+   "size": [
+    200,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "t_c-r_c",
+   "from": "t_c",
+   "to": "r_c",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "t_d-r_d",
+   "from": "t_d",
+   "to": "r_d",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "t_p-r_p",
+   "from": "t_p",
+   "to": "r_p",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "t_b-r_b",
+   "from": "t_b",
+   "to": "r_b",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "t_m-r_m",
+   "from": "t_m",
+   "to": "r_m",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "t_a-r_a",
+   "from": "t_a",
+   "to": "r_a",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "r_p-done",
+   "from": "r_p",
+   "to": "done",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "r_b-done",
+   "from": "r_b",
+   "to": "done",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Fast",
+   "items": [
+    "Unit tests on every commit",
+    "Worker scenarios use scripted model responses"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Before deploy",
+   "items": [
+    "Regression suite on fixed inputs",
+    "Media fixtures and Playwright UI paths"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Slow",
+   "items": [
+    "Backup restore and mounts checked monthly",
+    "Agent evaluation before switching a model"
+   ]
+  }
+ ]
+}

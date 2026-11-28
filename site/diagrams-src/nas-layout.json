@@ -1,0 +1,329 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "NAS Layout and Access",
+  "output": "../diagrams/nas-layout.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "w0",
+   "type": "backend",
+   "label": "Intake step",
+   "sublabel": "writes",
+   "pos": [
+    40,
+    90
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "f0",
+   "type": "database",
+   "label": "footage/",
+   "sublabel": "Original files, kept",
+   "pos": [
+    300,
+    90
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "r0",
+   "type": "frontend",
+   "label": "Workers, read-only",
+   "sublabel": "reads",
+   "pos": [
+    560,
+    90
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "w1",
+   "type": "backend",
+   "label": "Intake downloads",
+   "sublabel": "writes",
+   "pos": [
+    40,
+    185
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "f1",
+   "type": "database",
+   "label": "staging/",
+   "sublabel": "deleted after 7 days",
+   "pos": [
+    300,
+    185
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "r1",
+   "type": "frontend",
+   "label": "Storage module",
+   "sublabel": "reads",
+   "pos": [
+    560,
+    185
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "w2",
+   "type": "backend",
+   "label": "Scan failures",
+   "sublabel": "writes",
+   "pos": [
+    40,
+    280
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "f2",
+   "type": "database",
+   "label": "quarantine/",
+   "sublabel": "kept until you delete",
+   "pos": [
+    300,
+    280
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "r2",
+   "type": "security",
+   "label": "Nobody, not mounted",
+   "sublabel": "reads",
+   "pos": [
+    560,
+    280
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "w3",
+   "type": "backend",
+   "label": "Render worker",
+   "sublabel": "writes",
+   "pos": [
+    40,
+    375
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "f3",
+   "type": "database",
+   "label": "renders/",
+   "sublabel": "finished outputs, kept",
+   "pos": [
+    300,
+    375
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "r3",
+   "type": "frontend",
+   "label": "Workers and you",
+   "sublabel": "reads",
+   "pos": [
+    560,
+    375
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "w4",
+   "type": "backend",
+   "label": "Backup job",
+   "sublabel": "writes",
+   "pos": [
+    40,
+    470
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "f4",
+   "type": "database",
+   "label": "backups/",
+   "sublabel": "14 daily copies",
+   "pos": [
+    300,
+    470
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "r4",
+   "type": "frontend",
+   "label": "Restore only",
+   "sublabel": "reads",
+   "pos": [
+    560,
+    470
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "w0-f0",
+   "from": "w0",
+   "to": "f0",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "f0-r0",
+   "from": "f0",
+   "to": "r0",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "w1-f1",
+   "from": "w1",
+   "to": "f1",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "f1-r1",
+   "from": "f1",
+   "to": "r1",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "w2-f2",
+   "from": "w2",
+   "to": "f2",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "f2-r2",
+   "from": "f2",
+   "to": "r2",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "w3-f3",
+   "from": "w3",
+   "to": "f3",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "f3-r3",
+   "from": "f3",
+   "to": "r3",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "w4-f4",
+   "from": "w4",
+   "to": "f4",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "f4-r4",
+   "from": "f4",
+   "to": "r4",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Footage",
+   "items": [
+    "Written by intake only, read-only for workers",
+    "Deleting footage needs approval"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Quarantine",
+   "items": [
+    "Failed scans go here",
+    "No worker can read it"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Retention",
+   "items": [
+    "Staging 7 days, scratch 24 hours",
+    "Backups 14 daily, nightly dry-run first"
+   ]
+  }
+ ]
+}

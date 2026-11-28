@@ -1,0 +1,234 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "UI Structure",
+  "output": "../diagrams/ui-structure.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "login",
+   "type": "frontend",
+   "label": "Login",
+   "sublabel": "owner session",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "agents",
+   "type": "frontend",
+   "label": "Agents",
+   "sublabel": "list and editor",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "pipes",
+   "type": "frontend",
+   "label": "Pipelines",
+   "sublabel": "start a run",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "live",
+   "type": "frontend",
+   "label": "Live run",
+   "sublabel": "SSE, poll 3 s",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "appr",
+   "type": "frontend",
+   "label": "Approvals",
+   "sublabel": "approve, rework",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "art",
+   "type": "frontend",
+   "label": "Artifacts",
+   "sublabel": "library",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mem",
+   "type": "frontend",
+   "label": "Memory",
+   "sublabel": "view, edit",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "audit",
+   "type": "frontend",
+   "label": "Audit log",
+   "sublabel": "filters",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "hist",
+   "type": "frontend",
+   "label": "History",
+   "sublabel": "model, tool calls",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "client",
+   "type": "backend",
+   "label": "API client",
+   "sublabel": "one module",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API",
+   "sublabel": "only backend",
+   "pos": [
+    800,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "pipes-client",
+   "from": "pipes",
+   "to": "client",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "art-client",
+   "from": "art",
+   "to": "client",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "client-api",
+   "from": "client",
+   "to": "api",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Pattern",
+   "items": [
+    "Server components for lists",
+    "Client components for live run views"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Live",
+   "items": [
+    "Subscribe to the event stream",
+    "Fall back to polling every 3 seconds"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Quality",
+   "items": [
+    "Responsive and accessible pass in step 13",
+    "The UI calls the API only"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Screens",
+   "wraps": [
+    "login",
+    "agents",
+    "pipes",
+    "live",
+    "appr",
+    "art",
+    "mem",
+    "audit",
+    "hist"
+   ]
+  }
+ ]
+}

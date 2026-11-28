@@ -1,0 +1,304 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Integrations Map",
+  "output": "../diagrams/integrations-map.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "worker",
+   "sublabel": "runs agents, holds keys",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "models",
+   "type": "cloud",
+   "label": "Model providers",
+   "sublabel": "MVP, Claude, OpenAI, Gemini",
+   "pos": [
+    330,
+    40
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "yt",
+   "type": "cloud",
+   "label": "YouTube Data API",
+   "sublabel": "MVP, competitor reads",
+   "pos": [
+    330,
+    130
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "search",
+   "type": "cloud",
+   "label": "Web search",
+   "sublabel": "MVP, provider search first",
+   "pos": [
+    330,
+    220
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "sends webhooks",
+   "pos": [
+    40,
+    370
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "n8n",
+   "type": "messagebus",
+   "label": "n8n",
+   "sublabel": "MVP, connector hub",
+   "pos": [
+    330,
+    370
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "clickup",
+   "type": "external",
+   "label": "ClickUp",
+   "sublabel": "MVP, tickets after approval",
+   "pos": [
+    640,
+    300
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "tg",
+   "type": "external",
+   "label": "Telegram",
+   "sublabel": "MVP, approval alerts",
+   "pos": [
+    640,
+    390
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "mail",
+   "type": "external",
+   "label": "Email (SMTP)",
+   "sublabel": "MVP, alternative",
+   "pos": [
+    640,
+    480
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "media",
+   "type": "backend",
+   "label": "media-worker",
+   "sublabel": "MVP, renders video",
+   "pos": [
+    40,
+    600
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "drive",
+   "type": "cloud",
+   "label": "Google Drive",
+   "sublabel": "MVP, OAuth direct",
+   "pos": [
+    330,
+    600
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS",
+   "sublabel": "MVP, SMB or NFS",
+   "pos": [
+    330,
+    690
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "resolve",
+   "type": "external",
+   "label": "DaVinci Resolve",
+   "sublabel": "manual handoff",
+   "pos": [
+    640,
+    690
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "worker-models",
+   "from": "worker",
+   "to": "models",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "worker-yt",
+   "from": "worker",
+   "to": "yt",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "worker-search",
+   "from": "worker",
+   "to": "search",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-n8n",
+   "from": "api",
+   "to": "n8n",
+   "variant": "dashed",
+   "label": "webhooks",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "n8n-clickup",
+   "from": "n8n",
+   "to": "clickup",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "n8n-tg",
+   "from": "n8n",
+   "to": "tg",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "n8n-mail",
+   "from": "n8n",
+   "to": "mail",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "media-drive",
+   "from": "media",
+   "to": "drive",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "media-nas",
+   "from": "media",
+   "to": "nas",
+   "variant": "emphasis",
+   "label": "mounts",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "nas-resolve",
+   "from": "nas",
+   "to": "resolve",
+   "variant": "dashed",
+   "label": "files by hand",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Worker side",
+   "items": [
+    "Model providers, YouTube Data API, web search",
+    "All called by the worker with keys from .env"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Through n8n",
+   "items": [
+    "ClickUp, Telegram and email go through n8n",
+    "API sends webhooks, ClickUp writes need approval"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Media side",
+   "items": [
+    "Drive and NAS are used by the media worker",
+    "Resolve is not connected, files are handed over by hand"
+   ]
+  }
+ ]
+}

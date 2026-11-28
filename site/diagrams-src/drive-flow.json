@@ -1,0 +1,213 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Google Drive Flow",
+  "output": "../diagrams/drive-flow.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "drive",
+   "type": "external",
+   "label": "Footage folder",
+   "sublabel": "Google Drive",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "list",
+   "type": "backend",
+   "label": "list folder",
+   "sublabel": "read-only scope",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "intake",
+   "type": "backend",
+   "label": "intake",
+   "sublabel": "copy files to NAS",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "stage",
+   "type": "database",
+   "label": "NAS staging",
+   "sublabel": "then validate",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "rend",
+   "type": "database",
+   "label": "NAS renders",
+   "sublabel": "approved output",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "up",
+   "type": "backend",
+   "label": "delivery upload",
+   "sublabel": "needs approval",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "dest",
+   "type": "external",
+   "label": "Delivery folder",
+   "sublabel": "Google Drive",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tok",
+   "type": "security",
+   "label": "refresh token",
+   "sublabel": "encrypted on the VM",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ea",
+   "type": "database",
+   "label": "external_actions",
+   "sublabel": "idempotency key",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "drive-list",
+   "from": "drive",
+   "to": "list",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "list-intake",
+   "from": "list",
+   "to": "intake",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "intake-stage",
+   "from": "intake",
+   "to": "stage",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "rend-up",
+   "from": "rend",
+   "to": "up",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "up-dest",
+   "from": "up",
+   "to": "dest",
+   "variant": "security",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "up-ea",
+   "from": "up",
+   "to": "ea",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Intake",
+   "items": [
+    "List the chosen folder, copy to NAS staging",
+    "Validation and scanning follow in part 7"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Delivery",
+   "items": [
+    "Upload happens only after approval",
+    "Retries use the idempotency key"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Auth",
+   "items": [
+    "Scopes: drive.readonly and drive.file",
+    "Reauthorize when the token expires (runbook R4)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Documentation Map",
+  "output": "../diagrams/docs-map.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "start",
+   "type": "frontend",
+   "label": "README",
+   "sublabel": "start here",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g1",
+   "type": "database",
+   "label": "What to build",
+   "sublabel": "build guide, FEATURES, FLOWS, plan",
+   "pos": [
+    300,
+    70
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "g2",
+   "type": "database",
+   "label": "How it works",
+   "sublabel": "architecture, data, API, agents, pipelines",
+   "pos": [
+    300,
+    160
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "g3",
+   "type": "database",
+   "label": "Running it",
+   "sublabel": "config, integrations, media, ops, security, testing",
+   "pos": [
+    300,
+    250
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "g4",
+   "type": "database",
+   "label": "Interface and content",
+   "sublabel": "UI screens, brand profile",
+   "pos": [
+    300,
+    340
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "g5",
+   "type": "database",
+   "label": "Before you start",
+   "sublabel": "checklists, glossary",
+   "pos": [
+    300,
+    430
+   ],
+   "size": [
+    260,
+    60
+   ]
+  },
+  {
+   "id": "g6",
+   "type": "database",
+   "label": "Decisions",
+   "sublabel": "ADRs",
+   "pos": [
+    300,
+    520
+   ],
+   "size": [
+    260,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "start-g1",
+   "from": "start",
+   "to": "g1",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-g2",
+   "from": "start",
+   "to": "g2",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-g3",
+   "from": "start",
+   "to": "g3",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-g4",
+   "from": "start",
+   "to": "g4",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-g5",
+   "from": "start",
+   "to": "g5",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-g6",
+   "from": "start",
+   "to": "g6",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Read first",
+   "items": [
+    "README, then the plan",
+    "FEATURES and FLOWS say what to build",
+    "The build guide says in what order"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Status",
+   "items": [
+    "Final: agreed, build from it",
+    "Draft: written, open to change",
+    "Proposal: needs your decision"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Keep current",
+   "items": [
+    "Change an ADR first, then dependent docs",
+    "Update the build doc with each code change"
+   ]
+  }
+ ]
+}

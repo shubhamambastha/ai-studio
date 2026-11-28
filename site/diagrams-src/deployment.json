@@ -1,0 +1,308 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Deployment and Trust Boundaries",
+  "output": "../diagrams/deployment.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "owner",
+   "type": "external",
+   "label": "Owner",
+   "sublabel": "browser or phone",
+   "pos": [
+    40,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "proxy",
+   "type": "security",
+   "label": "proxy",
+   "sublabel": "Tailscale address",
+   "pos": [
+    230,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ],
+   "tag": "only published port"
+  },
+  {
+   "id": "web",
+   "type": "frontend",
+   "label": "web",
+   "sublabel": "Next.js",
+   "pos": [
+    430,
+    150
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "NestJS",
+   "pos": [
+    430,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "db",
+   "sublabel": "PostgreSQL + pgvector",
+   "pos": [
+    640,
+    150
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "messagebus",
+   "label": "redis",
+   "sublabel": "queues",
+   "pos": [
+    640,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "worker",
+   "sublabel": "LangGraph",
+   "pos": [
+    850,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "media",
+   "type": "backend",
+   "label": "media-worker",
+   "sublabel": "FFmpeg",
+   "pos": [
+    850,
+    450
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "n8n",
+   "type": "messagebus",
+   "label": "n8n",
+   "sublabel": "notify, ClickUp",
+   "pos": [
+    430,
+    450
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "models",
+   "type": "cloud",
+   "label": "Model providers",
+   "sublabel": "Claude, OpenAI, Gemini",
+   "pos": [
+    1060,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS",
+   "sublabel": "footage, renders",
+   "pos": [
+    1060,
+    450
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "ext",
+   "type": "external",
+   "label": "Telegram / ClickUp",
+   "sublabel": "outbound only",
+   "pos": [
+    230,
+    450
+   ],
+   "size": [
+    130,
+    60
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Internal Docker network (no published ports)",
+   "wraps": [
+    "web",
+    "api",
+    "db",
+    "redis",
+    "worker",
+    "media",
+    "n8n"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "owner-proxy",
+   "from": "owner",
+   "to": "proxy",
+   "label": "Tailscale",
+   "variant": "emphasis"
+  },
+  {
+   "id": "proxy-api",
+   "from": "proxy",
+   "to": "api",
+   "variant": "emphasis"
+  },
+  {
+   "id": "proxy-web",
+   "from": "proxy",
+   "to": "web",
+   "fromSide": "top",
+   "toSide": "left",
+   "variant": "default"
+  },
+  {
+   "id": "api-db",
+   "from": "api",
+   "to": "db",
+   "label": "SQL",
+   "fromSide": "right",
+   "toSide": "bottom"
+  },
+  {
+   "id": "api-redis",
+   "from": "api",
+   "to": "redis",
+   "label": "enqueue",
+   "variant": "dashed",
+   "labelDy": 24
+  },
+  {
+   "id": "redis-worker",
+   "from": "redis",
+   "to": "worker",
+   "label": "jobs"
+  },
+  {
+   "id": "worker-models",
+   "from": "worker",
+   "to": "models",
+   "label": "LLM calls",
+   "variant": "security"
+  },
+  {
+   "id": "worker-media",
+   "from": "worker",
+   "to": "media",
+   "label": "media jobs",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "media-nas",
+   "from": "media",
+   "to": "nas",
+   "label": "mount",
+   "variant": "emphasis"
+  },
+  {
+   "id": "api-n8n",
+   "from": "api",
+   "to": "n8n",
+   "label": "webhooks",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "n8n-ext",
+   "from": "n8n",
+   "to": "ext",
+   "variant": "security"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Boundaries",
+   "items": [
+    "Nothing is on the public internet",
+    "Only proxy is published, bound to Tailscale",
+    "db and redis publish no ports"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Single writer",
+   "items": [
+    "Only the API writes to the database",
+    "Worker and media-worker call internal endpoints"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Outbound only",
+   "items": [
+    "Model providers, Drive, ClickUp, Telegram",
+    "Keys live in backend secret storage",
+    "NAS is reached only from media-worker"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,285 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Artifact Kinds",
+  "output": "../diagrams/artifact-kinds.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "ideas",
+   "type": "database",
+   "label": "ideas",
+   "sublabel": "idea list, MVP",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "research",
+   "type": "database",
+   "label": "research",
+   "sublabel": "competitor scan, MVP",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "script",
+   "type": "database",
+   "label": "script",
+   "sublabel": "spoken script, MVP",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "shot",
+   "type": "database",
+   "label": "shot_list",
+   "sublabel": "shots to film, Next",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "brief",
+   "type": "database",
+   "label": "brief",
+   "sublabel": "product intake, MVP",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mkt",
+   "type": "database",
+   "label": "market_research",
+   "sublabel": "market review, MVP",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "stack",
+   "type": "database",
+   "label": "stack_options",
+   "sublabel": "stack choices, MVP",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "prd",
+   "type": "database",
+   "label": "prd",
+   "sublabel": "requirements, MVP",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tick",
+   "type": "database",
+   "label": "ticket_batch",
+   "sublabel": "tickets, MVP",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "story",
+   "type": "database",
+   "label": "user_stories",
+   "sublabel": "stories, MVP",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "cut",
+   "type": "database",
+   "label": "cut_plan",
+   "sublabel": "edit plan, MVP",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ig",
+   "type": "database",
+   "label": "instagram_drafts",
+   "sublabel": "captions, Next",
+   "pos": [
+    40,
+    530
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "fact",
+   "type": "database",
+   "label": "fact_check",
+   "sublabel": "claim verdicts, Next",
+   "pos": [
+    230,
+    530
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ideas-research",
+   "from": "ideas",
+   "to": "research",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "research-script",
+   "from": "research",
+   "to": "script",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "script-shot",
+   "from": "script",
+   "to": "shot",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "brief-mkt",
+   "from": "brief",
+   "to": "mkt",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "mkt-stack",
+   "from": "mkt",
+   "to": "stack",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "stack-prd",
+   "from": "stack",
+   "to": "prd",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "prd-story",
+   "from": "prd",
+   "to": "story",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "story-tick",
+   "from": "story",
+   "to": "tick",
+   "variant": "default",
+   "fromSide": "left",
+   "toSide": "right"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "YouTube",
+   "items": [
+    "ideas, research, script",
+    "shot_list, fact_check, instagram_drafts are Next"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Products",
+   "items": [
+    "brief, market_research, stack_options",
+    "prd, user_stories, ticket_batch"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Rules",
+   "items": [
+    "The worker validates every output against its schema",
+    "Footage uses cut_plan"
+   ]
+  }
+ ]
+}

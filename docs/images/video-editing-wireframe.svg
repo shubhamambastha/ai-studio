@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" font-family="-apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif">
+  <title>Editing workspace wireframe</title>
+  <desc>Layout of the AI-first editing workspace: central video preview, storyboard scene cards, transcript, assistant, and version history. No timeline.</desc>
+  <rect width="1280" height="820" fill="#f7f8fa"/>
+  <!-- top bar -->
+  <rect x="20" y="16" width="1240" height="48" rx="10" fill="#ffffff" stroke="#d9dde5"/>
+  <text x="40" y="46" font-size="16" font-weight="700" fill="#1d2330">Video: "Proxmox home server" — Editing workspace</text>
+  <rect x="860" y="26" width="150" height="28" rx="14" fill="#eef0ff" stroke="#8b93ff"/>
+  <text x="935" y="45" font-size="13" text-anchor="middle" fill="#3b3fc0">Version V3 (viewing)</text>
+  <rect x="1030" y="26" width="110" height="28" rx="8" fill="#ffffff" stroke="#b8beca"/>
+  <text x="1085" y="45" font-size="13" text-anchor="middle" fill="#1d2330">Compare</text>
+  <rect x="1150" y="26" width="96" height="28" rx="8" fill="#12b76a"/>
+  <text x="1198" y="45" font-size="13" text-anchor="middle" fill="#ffffff">Approve</text>
+
+  <!-- video preview (central) -->
+  <rect x="20" y="80" width="760" height="430" rx="12" fill="#ffffff" stroke="#d9dde5"/>
+  <rect x="36" y="96" width="728" height="360" rx="8" fill="#10131a"/>
+  <polygon points="380,236 380,316 444,276" fill="#ffffff" opacity="0.85"/>
+  <text x="400" y="440" font-size="12" fill="#9aa3b5" text-anchor="middle">Preview of the selected version, rendered by the Video Worker</text>
+  <rect x="52" y="414" width="696" height="6" rx="3" fill="#3a4152"/>
+  <rect x="52" y="414" width="290" height="6" rx="3" fill="#8b93ff"/>
+  <circle cx="342" cy="417" r="7" fill="#ffffff"/>
+  <rect x="52" y="470" width="72" height="26" rx="8" fill="#eef0ff" stroke="#8b93ff"/>
+  <text x="88" y="488" font-size="12" text-anchor="middle" fill="#3b3fc0">Play</text>
+  <text x="140" y="488" font-size="12" fill="#667085">02:14 / 08:40</text>
+  <text x="764" y="488" font-size="12" text-anchor="end" fill="#667085">Click a scene or a transcript line to jump here</text>
+
+  <!-- storyboard -->
+  <text x="20" y="540" font-size="14" font-weight="700" fill="#1d2330">Storyboard — the main editing surface (no timeline)</text>
+  <g>
+    <rect x="20" y="552" width="180" height="170" rx="10" fill="#ffffff" stroke="#d9dde5"/>
+    <rect x="30" y="562" width="160" height="62" rx="6" fill="#dfe3ec"/>
+    <text x="36" y="640" font-size="12" font-weight="700" fill="#1d2330">Scene 1 · 00:00–00:32</text>
+    <text x="36" y="658" font-size="11" fill="#667085">Intro: why run a home server</text>
+    <text x="36" y="676" font-size="11" fill="#667085">Cut: pauses kept</text>
+    <rect x="36" y="690" width="88" height="20" rx="10" fill="#e7f6ee" stroke="#12b76a"/>
+    <text x="80" y="704" font-size="10" text-anchor="middle" fill="#0b7a45">approved</text>
+  </g>
+  <g>
+    <rect x="212" y="552" width="180" height="170" rx="10" fill="#ffffff" stroke="#8b93ff" stroke-width="2"/>
+    <rect x="222" y="562" width="160" height="62" rx="6" fill="#dfe3ec"/>
+    <text x="228" y="640" font-size="12" font-weight="700" fill="#1d2330">Scene 2 · 00:32–01:48</text>
+    <text x="228" y="658" font-size="11" fill="#667085">What a virtual machine is</text>
+    <text x="228" y="676" font-size="11" fill="#667085">Zoom 1.1x on "Proxmox"</text>
+    <rect x="228" y="690" width="104" height="20" rx="10" fill="#fff4e0" stroke="#f79009"/>
+    <text x="280" y="704" font-size="10" text-anchor="middle" fill="#a35a00">pending review</text>
+  </g>
+  <g>
+    <rect x="404" y="552" width="180" height="170" rx="10" fill="#ffffff" stroke="#d9dde5"/>
+    <rect x="414" y="562" width="160" height="62" rx="6" fill="#dfe3ec"/>
+    <text x="420" y="640" font-size="12" font-weight="700" fill="#1d2330">Scene 3 · 01:48–03:10</text>
+    <text x="420" y="658" font-size="11" fill="#667085">Architecture overview</text>
+    <text x="420" y="676" font-size="11" fill="#667085">Graphic: diagram · B-roll: rack</text>
+    <rect x="420" y="690" width="78" height="20" rx="10" fill="#eef0ff" stroke="#8b93ff"/>
+    <text x="459" y="704" font-size="10" text-anchor="middle" fill="#3b3fc0">modified</text>
+  </g>
+  <g>
+    <rect x="596" y="552" width="184" height="170" rx="10" fill="#ffffff" stroke="#d9dde5"/>
+    <rect x="606" y="562" width="164" height="62" rx="6" fill="#dfe3ec"/>
+    <text x="612" y="640" font-size="12" font-weight="700" fill="#1d2330">Scene 4 · 03:10–05:02</text>
+    <text x="612" y="658" font-size="11" fill="#667085">Storage and backups</text>
+    <text x="612" y="676" font-size="11" fill="#667085">No changes yet</text>
+    <rect x="612" y="690" width="84" height="20" rx="10" fill="#f2f4f7" stroke="#b8beca"/>
+    <text x="654" y="704" font-size="10" text-anchor="middle" fill="#475467">unchanged</text>
+  </g>
+  <text x="20" y="742" font-size="12" fill="#667085">Select a card, then describe the change in plain language. Cards show status, effects, graphics and B-roll.</text>
+
+  <!-- transcript -->
+  <rect x="800" y="80" width="460" height="300" rx="12" fill="#ffffff" stroke="#d9dde5"/>
+  <text x="820" y="106" font-size="14" font-weight="700" fill="#1d2330">Transcript</text>
+  <text x="820" y="134" font-size="12" fill="#98a2b3">00:32</text>
+  <text x="868" y="134" font-size="13" fill="#1d2330">A virtual machine is a computer inside</text>
+  <text x="868" y="152" font-size="13" fill="#1d2330">a computer.</text>
+  <rect x="812" y="166" width="436" height="50" rx="6" fill="#eef0ff"/>
+  <text x="820" y="188" font-size="12" fill="#98a2b3">01:05</text>
+  <text x="868" y="188" font-size="13" fill="#1d2330">Proxmox lets you run many of them on</text>
+  <text x="868" y="206" font-size="13" fill="#1d2330">one server.  (selected)</text>
+  <text x="820" y="240" font-size="12" fill="#98a2b3">01:20</text>
+  <text x="868" y="240" font-size="13" fill="#1d2330">Like I said, a virtual machine, again,</text>
+  <text x="868" y="258" font-size="13" fill="#1d2330">is a computer inside a computer.</text>
+  <rect x="820" y="284" width="408" height="26" rx="13" fill="#f2f4f7"/>
+  <text x="1024" y="302" font-size="11" text-anchor="middle" fill="#475467">Shorten · Remove · Zoom · Add B-roll · Highlight · Animate</text>
+  <text x="820" y="344" font-size="11" fill="#667085">Each line maps to source footage and edit-plan segments.</text>
+
+  <!-- assistant -->
+  <rect x="800" y="396" width="460" height="326" rx="12" fill="#ffffff" stroke="#d9dde5"/>
+  <text x="820" y="422" font-size="14" font-weight="700" fill="#1d2330">Editing assistant</text>
+  <rect x="860" y="436" width="380" height="44" rx="10" fill="#eef0ff"/>
+  <text x="872" y="454" font-size="12" fill="#1d2330">Make this section shorter and add a subtle</text>
+  <text x="872" y="470" font-size="12" fill="#1d2330">zoom when I mention Proxmox.</text>
+  <rect x="820" y="492" width="400" height="150" rx="10" fill="#f7f8fa" stroke="#d9dde5"/>
+  <text x="832" y="512" font-size="12" font-weight="700" fill="#1d2330">Proposed changes (scene 2)</text>
+  <text x="832" y="532" font-size="12" fill="#344054">1. trim repeated sentence 01:20–01:34</text>
+  <text x="832" y="550" font-size="12" fill="#344054">2. zoom 1.0 → 1.1 at 01:05, 1.5 s</text>
+  <text x="832" y="568" font-size="12" fill="#344054">Result: scene 2 is 14 s shorter. Creates V4.</text>
+  <rect x="832" y="584" width="98" height="30" rx="8" fill="#12b76a"/>
+  <text x="881" y="604" font-size="12" text-anchor="middle" fill="#ffffff">Confirm</text>
+  <rect x="940" y="584" width="86" height="30" rx="8" fill="#ffffff" stroke="#b8beca"/>
+  <text x="983" y="604" font-size="12" text-anchor="middle" fill="#1d2330">Adjust</text>
+  <rect x="820" y="656" width="400" height="34" rx="8" fill="#ffffff" stroke="#b8beca"/>
+  <text x="834" y="678" font-size="12" fill="#98a2b3">Ask for an edit…</text>
+  <text x="820" y="710" font-size="11" fill="#667085">Nothing is applied before Confirm. The agent never touches media files.</text>
+
+  <!-- version history -->
+  <rect x="20" y="756" width="1240" height="48" rx="10" fill="#ffffff" stroke="#d9dde5"/>
+  <text x="40" y="785" font-size="13" font-weight="700" fill="#1d2330">Versions</text>
+  <rect x="120" y="766" width="150" height="28" rx="14" fill="#f2f4f7" stroke="#b8beca"/><text x="195" y="785" font-size="12" text-anchor="middle" fill="#344054">V1 initial AI edit</text>
+  <rect x="284" y="766" width="170" height="28" rx="14" fill="#f2f4f7" stroke="#b8beca"/><text x="369" y="785" font-size="12" text-anchor="middle" fill="#344054">V2 pauses tidied</text>
+  <rect x="468" y="766" width="170" height="28" rx="14" fill="#eef0ff" stroke="#8b93ff" stroke-width="2"/><text x="553" y="785" font-size="12" text-anchor="middle" fill="#3b3fc0">V3 diagram added</text>
+  <rect x="652" y="766" width="170" height="28" rx="14" fill="#fff4e0" stroke="#f79009" stroke-dasharray="4 3"/><text x="737" y="785" font-size="12" text-anchor="middle" fill="#a35a00">V4 proposed</text>
+  <text x="850" y="785" font-size="12" fill="#667085">Compare · Restore (creates a new version) · nothing is deleted</text>
+</svg>

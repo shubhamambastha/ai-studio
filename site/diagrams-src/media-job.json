@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": { "title": "Media Job Protocol", "output": "../diagrams/media-job.html", "viewBox": [820, 820], "quality_profile": "showcase" },
+  "participants": [
+    { "id": "worker", "type": "backend", "label": "Worker", "sublabel": "LangGraph" },
+    { "id": "queue", "type": "messagebus", "label": "Redis", "sublabel": "media queue" },
+    { "id": "media", "type": "backend", "label": "Media worker", "sublabel": "FFmpeg" },
+    { "id": "nas", "type": "database", "label": "NAS", "sublabel": "footage, renders" },
+    { "id": "api", "type": "backend", "label": "API", "sublabel": "internal endpoints" }
+  ],
+  "segments": [
+    { "from": 150, "to": 290, "label": "Enqueue" },
+    { "from": 306, "to": 520, "label": "Process" },
+    { "from": 536, "to": 740, "label": "Report" }
+  ],
+  "messages": [
+    { "from": "worker", "to": "queue", "y": 190, "label": "media job message", "variant": "emphasis" },
+    { "from": "queue", "to": "media", "y": 250, "label": "deliver job", "variant": "emphasis" },
+    { "from": "media", "to": "nas", "y": 330, "label": "read inputs", "variant": "default" },
+    { "from": "nas", "to": "media", "y": 372, "label": "footage", "variant": "return" },
+    { "from": "media", "to": "nas", "y": 414, "label": "write output", "variant": "default" },
+    { "from": "media", "to": "api", "y": 480, "label": "progress", "variant": "dashed" },
+    { "from": "media", "to": "api", "y": 580, "label": "result or failure", "variant": "emphasis" },
+    { "from": "api", "to": "worker", "y": 640, "label": "job completed event", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "media", "from": 244, "to": 586, "type": "backend" },
+    { "participant": "nas", "from": 324, "to": 420, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Job message", "items": ["jobId, runId, type, inputs, template, limits", "Limits: timeoutSeconds, cpus, memoryMb", "Footage is referenced by asset id, not path"] },
+    { "dot": "orange", "title": "Guardrails", "items": ["A job over its timeout is killed", "Its scratch folder is removed", "The media worker only talks to the API internal endpoints"] },
+    { "dot": "emerald", "title": "Outcome", "items": ["Progress is reported while the job runs", "The result lands in the API, not in the queue", "QC runs before delivery"] }
+  ]
+}

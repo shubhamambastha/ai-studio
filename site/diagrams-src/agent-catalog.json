@@ -1,0 +1,344 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "MVP Agents and Their Outputs",
+  "output": "../diagrams/agent-catalog.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "idea",
+   "type": "backend",
+   "label": "Idea Researcher",
+   "sublabel": "finds video ideas",
+   "pos": [
+    40,
+    90
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_idea",
+   "type": "database",
+   "label": "ideas",
+   "sublabel": "video idea list",
+   "pos": [
+    360,
+    90
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "comp",
+   "type": "backend",
+   "label": "Competitor Analyst",
+   "sublabel": "scans competitors",
+   "pos": [
+    40,
+    185
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_comp",
+   "type": "database",
+   "label": "research",
+   "sublabel": "competitor findings",
+   "pos": [
+    360,
+    185
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "script",
+   "type": "backend",
+   "label": "Scriptwriter",
+   "sublabel": "writes the script",
+   "pos": [
+    40,
+    280
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_script",
+   "type": "database",
+   "label": "script",
+   "sublabel": "spoken script",
+   "pos": [
+    360,
+    280
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mkt",
+   "type": "backend",
+   "label": "Market Researcher",
+   "sublabel": "finds market gaps",
+   "pos": [
+    40,
+    405
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_mkt",
+   "type": "database",
+   "label": "market_research",
+   "sublabel": "market review",
+   "pos": [
+    360,
+    405
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "stack",
+   "type": "backend",
+   "label": "Stack Advisor",
+   "sublabel": "recommends a stack",
+   "pos": [
+    40,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_stack",
+   "type": "database",
+   "label": "stack_options",
+   "sublabel": "stack choices",
+   "pos": [
+    360,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "pm",
+   "type": "backend",
+   "label": "Product Manager",
+   "sublabel": "writes the PRD",
+   "pos": [
+    40,
+    595
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_pm",
+   "type": "database",
+   "label": "prd",
+   "sublabel": "requirements doc",
+   "pos": [
+    360,
+    595
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "story",
+   "type": "backend",
+   "label": "Story Writer",
+   "sublabel": "writes user stories",
+   "pos": [
+    40,
+    690
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_story",
+   "type": "database",
+   "label": "user_stories",
+   "sublabel": "stories by epic",
+   "pos": [
+    360,
+    690
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tick",
+   "type": "backend",
+   "label": "Ticket Planner",
+   "sublabel": "plans the tickets",
+   "pos": [
+    40,
+    785
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a_tick",
+   "type": "database",
+   "label": "ticket_plan",
+   "sublabel": "tickets, estimates",
+   "pos": [
+    360,
+    785
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "idea-a_idea",
+   "from": "idea",
+   "to": "a_idea",
+   "variant": "emphasis"
+  },
+  {
+   "id": "comp-a_comp",
+   "from": "comp",
+   "to": "a_comp",
+   "variant": "emphasis"
+  },
+  {
+   "id": "script-a_script",
+   "from": "script",
+   "to": "a_script",
+   "variant": "emphasis"
+  },
+  {
+   "id": "mkt-a_mkt",
+   "from": "mkt",
+   "to": "a_mkt",
+   "variant": "emphasis"
+  },
+  {
+   "id": "stack-a_stack",
+   "from": "stack",
+   "to": "a_stack",
+   "variant": "emphasis"
+  },
+  {
+   "id": "pm-a_pm",
+   "from": "pm",
+   "to": "a_pm",
+   "variant": "emphasis"
+  },
+  {
+   "id": "story-a_story",
+   "from": "story",
+   "to": "a_story",
+   "variant": "emphasis"
+  },
+  {
+   "id": "tick-a_tick",
+   "from": "tick",
+   "to": "a_tick",
+   "variant": "emphasis"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "YouTube workspace",
+   "items": [
+    "Idea Researcher: memory_read, web_search",
+    "Competitor Analyst: youtube_read, web_fetch, memory_read",
+    "Scriptwriter: artifact_read, memory_read"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Products workspace",
+   "items": [
+    "Market Researcher: web_search, web_fetch, memory_read",
+    "Stack Advisor and Product Manager read artifacts and memory",
+    "Story Writer and Ticket Planner read artifacts only"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Models",
+   "items": [
+    "Each agent row stores provider and model",
+    "Writing and reasoning agents get the strongest model",
+    "Switching a model is a data change"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "YouTube workspace",
+   "wraps": [
+    "idea",
+    "comp",
+    "script",
+    "a_idea",
+    "a_comp",
+    "a_script"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Products workspace",
+   "wraps": [
+    "mkt",
+    "stack",
+    "pm",
+    "story",
+    "tick",
+    "a_mkt",
+    "a_stack",
+    "a_pm",
+    "a_story",
+    "a_tick"
+   ]
+  }
+ ]
+}

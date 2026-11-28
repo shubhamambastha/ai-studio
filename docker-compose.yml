@@ -1,0 +1,56 @@
+services:
+  db:
+    # Pinned to a major version. Bump deliberately, after a backup and a test restore.
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aistudio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: aistudio
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Extensions only. Runs once, on an empty data volume. Tables come from db/migrations.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aistudio -d aistudio"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+    # No "ports:" section. The database is reachable only on the internal network.
+
+  # One-off job: applies migrations and creates the app roles. Run with:
+  #   docker compose --profile tools run --rm migrate
+  migrate:
+    image: node:22.23.2-alpine
+    profiles: ["tools"]
+    working_dir: /app
+    command: sh -c "npm ci --omit=dev && node migrate.mjs"
+    environment:
+      DATABASE_URL: postgres://aistudio:${POSTGRES_PASSWORD}@db:5432/aistudio
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?set DB_WORKER_PASSWORD in .env}
+    volumes:
+      - ./db:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    volumes:
+      - redis-data:/data
+    networks: [internal]
+    # No "ports:" section. Redis is reachable only on the internal network.
+
+volumes:
+  db-data:
+  redis-data:
+
+networks:
+  internal:

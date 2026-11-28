@@ -1,0 +1,139 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "ClickUp Write After Approval",
+  "output": "../diagrams/clickup-write.html",
+  "viewBox": [
+   820,
+   780
+  ],
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "agent",
+   "type": "backend",
+   "label": "Planner",
+   "sublabel": "agent"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API",
+   "sublabel": "single writer"
+  },
+  {
+   "id": "owner",
+   "type": "external",
+   "label": "Owner",
+   "sublabel": "approval gate"
+  },
+  {
+   "id": "n8n",
+   "type": "messagebus",
+   "label": "n8n",
+   "sublabel": "connector hub"
+  },
+  {
+   "id": "clickup",
+   "type": "cloud",
+   "label": "ClickUp",
+   "sublabel": "workspace"
+  }
+ ],
+ "segments": [
+  {
+   "from": 150,
+   "to": 290,
+   "label": "Propose"
+  },
+  {
+   "from": 306,
+   "to": 440,
+   "label": "Approve"
+  },
+  {
+   "from": 456,
+   "to": 700,
+   "label": "Write"
+  }
+ ],
+ "messages": [
+  {
+   "from": "agent",
+   "to": "api",
+   "y": 190,
+   "label": "propose (awaiting_approval)",
+   "variant": "emphasis"
+  },
+  {
+   "from": "api",
+   "to": "owner",
+   "y": 330,
+   "label": "preview and plan checks",
+   "variant": "default"
+  },
+  {
+   "from": "owner",
+   "to": "api",
+   "y": 380,
+   "label": "approve",
+   "variant": "emphasis"
+  },
+  {
+   "from": "api",
+   "to": "n8n",
+   "y": 490,
+   "label": "webhook with idempotency key",
+   "variant": "emphasis"
+  },
+  {
+   "from": "n8n",
+   "to": "clickup",
+   "y": 540,
+   "label": "create tasks",
+   "variant": "emphasis"
+  },
+  {
+   "from": "clickup",
+   "to": "n8n",
+   "y": 590,
+   "label": "task ids",
+   "variant": "return"
+  },
+  {
+   "from": "n8n",
+   "to": "api",
+   "y": 640,
+   "label": "result",
+   "variant": "return"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "No direct writes",
+   "items": [
+    "The agent only proposes",
+    "The row waits in awaiting_approval"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Idempotent",
+   "items": [
+    "The idempotency key is unique per action",
+    "A retry cannot create duplicate tickets"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Recorded",
+   "items": [
+    "The response and external id are stored",
+    "Status moves to succeeded or failed"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Media Presets and QC",
+  "output": "../diagrams/media-presets.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "src",
+   "type": "database",
+   "label": "Source footage",
+   "sublabel": "read-only on NAS",
+   "pos": [
+    40,
+    230
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "proxy",
+   "type": "backend",
+   "label": "Proxy",
+   "sublabel": "960x540, H.264 Main, CRF 26-28",
+   "pos": [
+    300,
+    110
+   ],
+   "size": [
+    200,
+    60
+   ]
+  },
+  {
+   "id": "master",
+   "type": "backend",
+   "label": "Master",
+   "sublabel": "1920x1080, H.264 High, AAC 192k",
+   "pos": [
+    300,
+    230
+   ],
+   "size": [
+    200,
+    60
+   ]
+  },
+  {
+   "id": "thumb",
+   "type": "backend",
+   "label": "Thumbnail",
+   "sublabel": "1280x720, JPEG or PNG, under 2 MB",
+   "pos": [
+    300,
+    350
+   ],
+   "size": [
+    200,
+    60
+   ]
+  },
+  {
+   "id": "loud",
+   "type": "security",
+   "label": "Loudness",
+   "sublabel": "-14 LUFS starting target",
+   "pos": [
+    580,
+    230
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "qc",
+   "type": "security",
+   "label": "QC",
+   "sublabel": "peak, black frames",
+   "pos": [
+    580,
+    350
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "review",
+   "type": "frontend",
+   "label": "Dashboard review",
+   "sublabel": "gate 1 and gate 2",
+   "pos": [
+    580,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "deliver",
+   "type": "external",
+   "label": "Delivery",
+   "sublabel": "Drive or NAS, named by convention",
+   "pos": [
+    820,
+    230
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "src-proxy",
+   "from": "src",
+   "to": "proxy",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "src-master",
+   "from": "src",
+   "to": "master",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "src-thumb",
+   "from": "src",
+   "to": "thumb",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "proxy-review",
+   "from": "proxy",
+   "to": "review",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "master-loud",
+   "from": "master",
+   "to": "loud",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "loud-qc",
+   "from": "loud",
+   "to": "qc",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "qc-deliver",
+   "from": "qc",
+   "to": "deliver",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Presets",
+   "items": [
+    "Master: MP4 faststart, 30 fps, Rec. 709",
+    "Proxy for review and editing",
+    "Instagram variants are Later"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Checks",
+   "items": [
+    "Loudness target set in the brand template",
+    "QC failure goes to gate 2 with the report"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Starting values",
+   "items": [
+    "Tune on the first real render",
+    "Record changes in media-specs.md"
+   ]
+  }
+ ]
+}

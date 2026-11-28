@@ -1,0 +1,234 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Roadmap and Scope",
+  "output": "../diagrams/roadmap.html",
+  "quality_profile": "showcase",
+  "legend": {
+   "mode": "auto",
+   "entries": {
+    "backend": {
+     "label": "MVP"
+    },
+    "cloud": {
+     "label": "Next"
+    },
+    "external": {
+     "label": "Later"
+    },
+    "security": {
+     "label": "V2"
+    }
+   }
+  }
+ },
+ "components": [
+  {
+   "id": "mvp1",
+   "type": "backend",
+   "label": "YouTube and product pipelines",
+   "sublabel": "ideas to script, PRD to ClickUp tickets",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "mvp2",
+   "type": "backend",
+   "label": "Video: footage to final render",
+   "sublabel": "NAS, Drive, edit by chat, QC",
+   "pos": [
+    310,
+    110
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "mvp3",
+   "type": "backend",
+   "label": "Alerts and tickets",
+   "sublabel": "Telegram notices, ClickUp via n8n",
+   "pos": [
+    580,
+    110
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "mvp4",
+   "type": "backend",
+   "label": "Memory, audit, backups",
+   "sublabel": "brand memory, audit log, backups, MFA",
+   "pos": [
+    850,
+    110
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "nx1",
+   "type": "cloud",
+   "label": "Shot list and fact check",
+   "sublabel": "plan shots, verify script claims",
+   "pos": [
+    40,
+    260
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "nx2",
+   "type": "cloud",
+   "label": "Instagram drafts",
+   "sublabel": "captions and hooks, you publish",
+   "pos": [
+    310,
+    260
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "nx3",
+   "type": "cloud",
+   "label": "Learning and testing",
+   "sublabel": "feedback memory, agent tests",
+   "pos": [
+    580,
+    260
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "lt1",
+   "type": "external",
+   "label": "Coding and QA agents",
+   "sublabel": "build tickets on a branch, you merge",
+   "pos": [
+    40,
+    410
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "lt2",
+   "type": "external",
+   "label": "Crop variants",
+   "sublabel": "4:5, 9:16 and 1:1 versions",
+   "pos": [
+    310,
+    410
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "v21",
+   "type": "security",
+   "label": "Agent skill engine",
+   "sublabel": "install skills from GitHub, run in sandbox",
+   "pos": [
+    40,
+    560
+   ],
+   "size": [
+    250,
+    60
+   ]
+  }
+ ],
+ "connections": [],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "MVP: build now",
+   "items": [
+    "Parts 1 to 9 of the build guide, in order",
+    "Pipelines, video editing, alerts, memory and backups",
+    "Everything outside the app needs your approval"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Next: after the MVP works",
+   "items": [
+    "Shot list: turns the script into shots to film",
+    "Fact check: verifies the script's claims against sources",
+    "Instagram drafts and feedback memory, you publish by hand"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Later and V2",
+   "items": [
+    "Coding and QA agents work in a sandbox, you merge",
+    "Crop variants for Instagram",
+    "V2 skill engine needs the sandbox host first"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "MVP: build now",
+   "wraps": [
+    "mvp1",
+    "mvp2",
+    "mvp3",
+    "mvp4"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Next: after the MVP works",
+   "wraps": [
+    "nx1",
+    "nx2",
+    "nx3"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Later: phase 2",
+   "wraps": [
+    "lt1",
+    "lt2"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "V2: agent skills",
+   "wraps": [
+    "v21"
+   ]
+  }
+ ]
+}

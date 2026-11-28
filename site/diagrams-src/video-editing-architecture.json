@@ -1,0 +1,238 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Editing Architecture",
+  "output": "../diagrams/video-editing-architecture.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "Video Workspace",
+   "sublabel": "preview, storyboard",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API",
+   "sublabel": "single writer",
+   "pos": [
+    270,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "messagebus",
+   "label": "Redis + BullMQ",
+   "sublabel": "media queue",
+   "pos": [
+    500,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "vw",
+   "type": "backend",
+   "label": "Video Worker",
+   "sublabel": "executes approved plans",
+   "pos": [
+    730,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS",
+   "sublabel": "footage, previews, renders",
+   "pos": [
+    960,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "projects, plans, versions",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "lg",
+   "type": "backend",
+   "label": "Editing Agent",
+   "sublabel": "LangGraph worker",
+   "pos": [
+    500,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tools",
+   "type": "cloud",
+   "label": "Render engines",
+   "sublabel": "FFmpeg, HyperFrames, Remotion",
+   "pos": [
+    730,
+    250
+   ],
+   "size": [
+    200,
+    60
+   ]
+  },
+  {
+   "id": "drive",
+   "type": "external",
+   "label": "Google Drive",
+   "sublabel": "optional delivery",
+   "pos": [
+    960,
+    250
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ui-api",
+   "from": "ui",
+   "to": "api",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-redis",
+   "from": "api",
+   "to": "redis",
+   "variant": "default",
+   "label": "jobs",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "redis-vw",
+   "from": "redis",
+   "to": "vw",
+   "variant": "emphasis",
+   "label": "media jobs",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "vw-nas",
+   "from": "vw",
+   "to": "nas",
+   "variant": "emphasis",
+   "label": "read, write",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "api-pg",
+   "from": "api",
+   "to": "pg",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "redis-lg",
+   "from": "redis",
+   "to": "lg",
+   "variant": "default",
+   "label": "agent jobs",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "vw-tools",
+   "from": "vw",
+   "to": "tools",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "nas-drive",
+   "from": "nas",
+   "to": "drive",
+   "variant": "security",
+   "label": "after approval",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Reuses",
+   "items": [
+    "Same API, queue, worker, NAS and Drive as the pipeline",
+    "Video Worker is the existing media-worker"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Hard rules",
+   "items": [
+    "The agent only proposes structured operations",
+    "No rendering in the API or the LangGraph process",
+    "Original footage is never written"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Engines",
+   "items": [
+    "FFmpeg for cuts, captions, loudness",
+    "HyperFrames for motion graphics",
+    "Remotion only if a template needs it"
+   ]
+  }
+ ]
+}

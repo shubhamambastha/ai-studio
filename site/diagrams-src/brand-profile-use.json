@@ -1,0 +1,184 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Brand Profile Use",
+  "output": "../diagrams/brand-profile-use.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "bp",
+   "type": "frontend",
+   "label": "Brand profile",
+   "sublabel": "13 sections you fill in",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "bm",
+   "type": "database",
+   "label": "Brand memory",
+   "sublabel": "per workspace",
+   "pos": [
+    260,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a1",
+   "type": "backend",
+   "label": "Idea Researcher",
+   "sublabel": "voice, pillars",
+   "pos": [
+    470,
+    60
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "backend",
+   "label": "Scriptwriter",
+   "sublabel": "voice, structure, pacing",
+   "pos": [
+    470,
+    160
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "backend",
+   "label": "Rough-Cut Planner",
+   "sublabel": "editing taste",
+   "pos": [
+    470,
+    260
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "backend",
+   "label": "Repurposer",
+   "sublabel": "Instagram notes",
+   "pos": [
+    470,
+    360
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "backend",
+   "label": "Product agents",
+   "sublabel": "products notes",
+   "pos": [
+    470,
+    460
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "bp-bm",
+   "from": "bp",
+   "to": "bm",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "bm-a1",
+   "from": "bm",
+   "to": "a1",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "bm-a2",
+   "from": "bm",
+   "to": "a2",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "bm-a3",
+   "from": "bm",
+   "to": "a3",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "bm-a4",
+   "from": "bm",
+   "to": "a4",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "bm-a5",
+   "from": "bm",
+   "to": "a5",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Sections",
+   "items": [
+    "Basics, voice, pillars, structure, editing taste",
+    "Titles, do and don't, banned phrases, claims"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Use",
+   "items": [
+    "Saved as brand memory",
+    "Applied to every output in its workspace"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Revise",
+   "items": [
+    "Keep a revision history at the end of the profile"
+   ]
+  }
+ ]
+}

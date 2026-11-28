@@ -1,0 +1,229 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Editing Milestones",
+  "output": "../diagrams/video-editing-milestones.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "p9",
+   "type": "cloud",
+   "label": "Part 9",
+   "sublabel": "video render worker",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "p5",
+   "type": "frontend",
+   "label": "Part 5",
+   "sublabel": "UI",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "p4",
+   "type": "backend",
+   "label": "Part 4",
+   "sublabel": "LangGraph worker",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "p7",
+   "type": "database",
+   "label": "Part 7",
+   "sublabel": "NAS storage",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "p8",
+   "type": "external",
+   "label": "Part 8",
+   "sublabel": "Google Drive",
+   "pos": [
+    800,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "A",
+   "type": "frontend",
+   "label": "A Foundation",
+   "sublabel": "preview, storyboard, transcript",
+   "pos": [
+    135,
+    300
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "B",
+   "type": "backend",
+   "label": "B Conversational",
+   "sublabel": "assistant, operations",
+   "pos": [
+    345,
+    300
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "C",
+   "type": "security",
+   "label": "C Versioning",
+   "sublabel": "history, compare, restore",
+   "pos": [
+    555,
+    300
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "D",
+   "type": "external",
+   "label": "D Production",
+   "sublabel": "jobs, retry, delivery",
+   "pos": [
+    765,
+    300
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "p9-A",
+   "from": "p9",
+   "to": "A",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "p5-A",
+   "from": "p5",
+   "to": "A",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "p4-B",
+   "from": "p4",
+   "to": "B",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "p7-D",
+   "from": "p7",
+   "to": "D",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "p8-D",
+   "from": "p8",
+   "to": "D",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "A-B",
+   "from": "A",
+   "to": "B",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "B-C",
+   "from": "B",
+   "to": "C",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "C-D",
+   "from": "C",
+   "to": "D",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Needs first",
+   "items": [
+    "A needs the UI and a first render",
+    "B needs the agent runtime and A",
+    "C needs B and preview rendering"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Then",
+   "items": [
+    "D needs NAS and Drive delivery",
+    "D closes with final approval"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Order",
+   "items": [
+    "A, B, C, D, never in parallel on the same files"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,305 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "AI-First Editing Flow",
+  "output": "../diagrams/video-editing-flow.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "s1",
+   "type": "external",
+   "label": "1 Footage",
+   "sublabel": "upload or select",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s2",
+   "type": "cloud",
+   "label": "2 Analyse",
+   "sublabel": "footage, audio, speech",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s3",
+   "type": "cloud",
+   "label": "3 Transcribe",
+   "sublabel": "speech + scenes",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s4",
+   "type": "backend",
+   "label": "4 Initial plan",
+   "sublabel": "Editing Agent, V1",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s5",
+   "type": "cloud",
+   "label": "5 Preview V1",
+   "sublabel": "Video Worker",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s6",
+   "type": "frontend",
+   "label": "6 Review",
+   "sublabel": "storyboard, transcript",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s7",
+   "type": "frontend",
+   "label": "7 Request change",
+   "sublabel": "assistant or selection",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s8",
+   "type": "backend",
+   "label": "8 Propose ops",
+   "sublabel": "agent, then confirm",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s9",
+   "type": "cloud",
+   "label": "9 Preview V2",
+   "sublabel": "revised render",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s10",
+   "type": "frontend",
+   "label": "10 Compare",
+   "sublabel": "versions side by side",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s11",
+   "type": "security",
+   "label": "11 Approve",
+   "sublabel": "explicit, final",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "s12",
+   "type": "external",
+   "label": "12 Final render",
+   "sublabel": "NAS or Drive",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "s1-s2",
+   "from": "s1",
+   "to": "s2",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s2-s3",
+   "from": "s2",
+   "to": "s3",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s3-s4",
+   "from": "s3",
+   "to": "s4",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s4-s5",
+   "from": "s4",
+   "to": "s5",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "s5-s6",
+   "from": "s5",
+   "to": "s6",
+   "variant": "default",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "s6-s7",
+   "from": "s6",
+   "to": "s7",
+   "variant": "default",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "s7-s8",
+   "from": "s7",
+   "to": "s8",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "s8-s9",
+   "from": "s8",
+   "to": "s9",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "s9-s10",
+   "from": "s9",
+   "to": "s10",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s10-s11",
+   "from": "s10",
+   "to": "s11",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s11-s12",
+   "from": "s11",
+   "to": "s12",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "s10-s7",
+   "from": "s10",
+   "to": "s7",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Steps 1 to 5",
+   "items": [
+    "Footage is analysed and transcribed",
+    "The agent writes the first structured plan",
+    "The worker renders preview V1"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Steps 6 to 10",
+   "items": [
+    "Review, ask for changes, confirm",
+    "Each change makes a new version",
+    "Compare versions, ask again"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Steps 11 and 12",
+   "items": [
+    "Final render needs explicit approval",
+    "Output goes to NAS or Google Drive"
+   ]
+  }
+ ]
+}

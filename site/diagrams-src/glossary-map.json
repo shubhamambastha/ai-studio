@@ -1,0 +1,265 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Concept Map",
+  "output": "../diagrams/glossary-map.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "ws",
+   "type": "frontend",
+   "label": "Workspace",
+   "sublabel": "YouTube, Instagram, Products",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "pl",
+   "type": "backend",
+   "label": "Pipeline",
+   "sublabel": "steps, gates, actions",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "run",
+   "type": "backend",
+   "label": "Run",
+   "sublabel": "one execution",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "step",
+   "type": "backend",
+   "label": "Step",
+   "sublabel": "agent or action",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "appr",
+   "type": "security",
+   "label": "Approval",
+   "sublabel": "at a gate",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "agent",
+   "type": "backend",
+   "label": "Agent",
+   "sublabel": "saved configuration",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tool",
+   "type": "messagebus",
+   "label": "Tool call",
+   "sublabel": "redacted input",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mc",
+   "type": "messagebus",
+   "label": "Model call",
+   "sublabel": "tokens, cost",
+   "pos": [
+    800,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "art",
+   "type": "database",
+   "label": "Artifact",
+   "sublabel": "saved output",
+   "pos": [
+    800,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mem",
+   "type": "database",
+   "label": "Memory",
+   "sublabel": "approved only",
+   "pos": [
+    800,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ext",
+   "type": "external",
+   "label": "External action",
+   "sublabel": "preview, idempotent",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ws-pl",
+   "from": "ws",
+   "to": "pl",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "pl-run",
+   "from": "pl",
+   "to": "run",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "run-step",
+   "from": "run",
+   "to": "step",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "run-appr",
+   "from": "run",
+   "to": "appr",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "step-agent",
+   "from": "step",
+   "to": "agent",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "agent-tool",
+   "from": "agent",
+   "to": "tool",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "agent-mc",
+   "from": "agent",
+   "to": "mc",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "step-art",
+   "from": "step",
+   "to": "art",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "appr-ext",
+   "from": "appr",
+   "to": "ext",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Work",
+   "items": [
+    "A workspace holds pipelines",
+    "A run executes a pipeline as steps"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Control",
+   "items": [
+    "Gates open approvals",
+    "External actions run only after approval"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Record",
+   "items": [
+    "Every model call and tool call is logged",
+    "Artifacts feed memory only when approved"
+   ]
+  }
+ ]
+}

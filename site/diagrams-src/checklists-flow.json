@@ -1,0 +1,294 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Checklists Flow",
+  "output": "../diagrams/checklists-flow.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "a1",
+   "type": "frontend",
+   "label": "Accounts, keys",
+   "sublabel": "API keys, Telegram, ClickUp",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "frontend",
+   "label": "Hardware, network",
+   "sublabel": "VM, NAS, Tailscale",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "frontend",
+   "label": "Decisions",
+   "sublabel": "scope, channels, accounts",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "frontend",
+   "label": "Content",
+   "sublabel": "fill the brand profile",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "frontend",
+   "label": "Security, records",
+   "sublabel": "secrets, git, notes",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "a6",
+   "type": "frontend",
+   "label": "Build",
+   "sublabel": "parts 1 to 9",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b1",
+   "type": "frontend",
+   "label": "Database, services",
+   "sublabel": "migrated, ports closed",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b2",
+   "type": "frontend",
+   "label": "Safety",
+   "sublabel": "approvals, budgets on",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "frontend",
+   "label": "Behaviour",
+   "sublabel": "pipelines run end to end",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "frontend",
+   "label": "Recovery",
+   "sublabel": "backup restored once",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "frontend",
+   "label": "Documents",
+   "sublabel": "docs match the system",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "b6",
+   "type": "security",
+   "label": "Go live",
+   "sublabel": "first real run",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "a1-a2",
+   "from": "a1",
+   "to": "a2",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "a2-a3",
+   "from": "a2",
+   "to": "a3",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "a3-a4",
+   "from": "a3",
+   "to": "a4",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "a4-a5",
+   "from": "a4",
+   "to": "a5",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "a5-a6",
+   "from": "a5",
+   "to": "a6",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "a6-b1",
+   "from": "a6",
+   "to": "b1",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "b1-b2",
+   "from": "b1",
+   "to": "b2",
+   "variant": "default",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "b2-b3",
+   "from": "b2",
+   "to": "b3",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "b3-b4",
+   "from": "b3",
+   "to": "b4",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "b4-b5",
+   "from": "b4",
+   "to": "b5",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "b5-b6",
+   "from": "b5",
+   "to": "b6",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Before building",
+   "items": [
+    "Accounts and keys, hardware, decisions",
+    "Content and security basics"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Before the first real run",
+   "items": [
+    "Services, safety, behaviour, recovery",
+    "Documents up to date"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Go live",
+   "items": [
+    "Only after a restored backup and a port check"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Where Settings Live",
+  "output": "../diagrams/config-map.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "dashboard",
+   "sublabel": "policies, model per agent",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "env",
+   "type": "security",
+   "label": ".env",
+   "sublabel": "secrets, every service",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "files",
+   "type": "database",
+   "label": "config files",
+   "sublabel": "models.json, templates",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "policies, budgets, session",
+   "pos": [
+    400,
+    110
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "wk",
+   "type": "backend",
+   "label": "worker",
+   "sublabel": "keys, models, limits",
+   "pos": [
+    400,
+    250
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "mw",
+   "type": "backend",
+   "label": "media-worker",
+   "sublabel": "templates, NAS, Drive",
+   "pos": [
+    400,
+    390
+   ],
+   "size": [
+    170,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "dash-api",
+   "from": "dash",
+   "to": "api",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "env-wk",
+   "from": "env",
+   "to": "wk",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "files-mw",
+   "from": "files",
+   "to": "mw",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": ".env",
+   "items": [
+    "Secrets and per-service settings, for every service",
+    "Readable only by you, never in git"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Files",
+   "items": [
+    "models.json: allowed models and prices",
+    "Brand templates and seed agents"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Dashboard",
+   "items": [
+    "Approval policies and per-agent model settings",
+    "Stored in the database"
+   ]
+  }
+ ]
+}

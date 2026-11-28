@@ -1,0 +1,244 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Threats and Controls",
+  "output": "../diagrams/security-layers.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "net",
+   "type": "security",
+   "label": "Access",
+   "sublabel": "T3 login, T15 exposure: Tailscale only, one published port",
+   "pos": [
+    40,
+    90
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "web",
+   "type": "security",
+   "label": "T5 webhooks",
+   "sublabel": "spoofed approvals: shared secret, internal token",
+   "pos": [
+    310,
+    90
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "pub",
+   "type": "security",
+   "label": "T12 publishing",
+   "sublabel": "unintended post: manual, policy-gated",
+   "pos": [
+    580,
+    90
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "inj",
+   "type": "security",
+   "label": "T1 injection",
+   "sublabel": "hostile content: allowlisted tools, gated writes",
+   "pos": [
+    40,
+    190
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "ssrf",
+   "type": "security",
+   "label": "T4 SSRF",
+   "sublabel": "private URLs: host allowlist",
+   "pos": [
+    310,
+    190
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "mem",
+   "type": "security",
+   "label": "T13 memory",
+   "sublabel": "poisoned facts: approved sources only",
+   "pos": [
+    580,
+    190
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "file",
+   "type": "security",
+   "label": "T6 malware",
+   "sublabel": "bad video: ClamAV, quarantine",
+   "pos": [
+    40,
+    290
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "path",
+   "type": "security",
+   "label": "T7 traversal",
+   "sublabel": "../ names: resolve and check root",
+   "pos": [
+    310,
+    290
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "esc",
+   "type": "security",
+   "label": "T11 escape",
+   "sublabel": "docker socket: no socket, non-root",
+   "pos": [
+    580,
+    290
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "cost",
+   "type": "security",
+   "label": "T8 cost",
+   "sublabel": "runaway agent: per-run budget, turn limit",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "data",
+   "type": "security",
+   "label": "T9 data loss",
+   "sublabel": "bad migration: encrypted backups",
+   "pos": [
+    310,
+    390
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "sec",
+   "type": "security",
+   "label": "T2 secrets",
+   "sublabel": "key in a log: no key in logs or responses",
+   "pos": [
+    580,
+    390
+   ],
+   "size": [
+    250,
+    60
+   ]
+  }
+ ],
+ "connections": [],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Boundaries",
+   "items": [
+    "Only proxy is published, on the Tailscale address",
+    "Content from outside is data, never instructions"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Gates",
+   "items": [
+    "External writes are proposed, then approved",
+    "Publishing is manual in the MVP"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Recovery",
+   "items": [
+    "Nightly encrypted backups with monthly restore tests",
+    "T16 untrusted skills is a v2 concern"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Access and approvals",
+   "wraps": [
+    "net",
+    "web",
+    "pub"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Untrusted input",
+   "wraps": [
+    "inj",
+    "ssrf",
+    "mem"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Files and host",
+   "wraps": [
+    "file",
+    "path",
+    "esc"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Money and data",
+   "wraps": [
+    "cost",
+    "data",
+    "sec"
+   ]
+  }
+ ]
+}

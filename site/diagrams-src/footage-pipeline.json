@@ -1,0 +1,256 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Footage Pipeline",
+  "output": "../diagrams/footage-pipeline.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "scan",
+   "type": "cloud",
+   "label": "validate_and_scan",
+   "sublabel": "quarantine bad files",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ingest",
+   "type": "cloud",
+   "label": "ingest",
+   "sublabel": "checksums, proxies",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "probe",
+   "type": "cloud",
+   "label": "probe",
+   "sublabel": "reads file details",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "trans",
+   "type": "backend",
+   "label": "transcribe",
+   "sublabel": "speech to text, optional",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "cut",
+   "type": "backend",
+   "label": "Cut Planner",
+   "sublabel": "plans the cut",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g1",
+   "type": "security",
+   "label": "Gate 1",
+   "sublabel": "approve cut",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "render",
+   "type": "cloud",
+   "label": "render",
+   "sublabel": "brand template",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "qc",
+   "type": "cloud",
+   "label": "qc",
+   "sublabel": "checks, no retry",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g2",
+   "type": "security",
+   "label": "Gate 2",
+   "sublabel": "approve preview",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "deliver",
+   "type": "external",
+   "label": "deliver",
+   "sublabel": "Drive folder",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "scan-ingest",
+   "from": "scan",
+   "to": "ingest",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "ingest-probe",
+   "from": "ingest",
+   "to": "probe",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "probe-trans",
+   "from": "probe",
+   "to": "trans",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "trans-cut",
+   "from": "trans",
+   "to": "cut",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "cut-g1",
+   "from": "cut",
+   "to": "g1",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "g1-render",
+   "from": "g1",
+   "to": "render",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "render-qc",
+   "from": "render",
+   "to": "qc",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "qc-g2",
+   "from": "qc",
+   "to": "g2",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "g2-deliver",
+   "from": "g2",
+   "to": "deliver",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Media jobs",
+   "items": [
+    "scan, ingest, probe, render, qc run on the media worker",
+    "NAS pre-flight before each job",
+    "Timeout kills the job and cleans scratch"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Gates",
+   "items": [
+    "Gate 1: cut plan with proxy preview",
+    "Gate 2: render with the QC report",
+    "Delivery may need approval by policy"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Failures",
+   "items": [
+    "Bad files are quarantined, the run continues",
+    "Transcription can be skipped",
+    "QC failure goes to gate 2 with the report"
+   ]
+  }
+ ]
+}

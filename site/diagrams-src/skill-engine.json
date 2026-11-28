@@ -1,0 +1,229 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "V2 Skill Engine",
+  "output": "../diagrams/skill-engine.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "gh",
+   "type": "external",
+   "label": "GitHub or ZIP",
+   "sublabel": "SKILL.md folder",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "val",
+   "type": "security",
+   "label": "Validate",
+   "sublabel": "format, duplicates",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "lib",
+   "type": "database",
+   "label": "Skill library",
+   "sublabel": "versions, dashboard",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "assign",
+   "type": "frontend",
+   "label": "Assign",
+   "sublabel": "enable, update, rollback",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "load",
+   "type": "backend",
+   "label": "Loader",
+   "sublabel": "progressive loading",
+   "pos": [
+    630,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "tools",
+   "type": "messagebus",
+   "label": "Agent tools",
+   "sublabel": "four tools",
+   "pos": [
+    630,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "graph",
+   "type": "backend",
+   "label": "LangGraph agent",
+   "sublabel": "skill IDs",
+   "pos": [
+    840,
+    110
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "sand",
+   "type": "cloud",
+   "label": "Sandbox host",
+   "sublabel": "no network, V2-6",
+   "pos": [
+    630,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "gate",
+   "type": "security",
+   "label": "Approval gate",
+   "sublabel": "scripts need it",
+   "pos": [
+    840,
+    390
+   ],
+   "size": [
+    130,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "gh-val",
+   "from": "gh",
+   "to": "val",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "val-lib",
+   "from": "val",
+   "to": "lib",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lib-load",
+   "from": "lib",
+   "to": "load",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "lib-assign",
+   "from": "lib",
+   "to": "assign",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "load-graph",
+   "from": "load",
+   "to": "graph",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "load-tools",
+   "from": "load",
+   "to": "tools",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "tools-sand",
+   "from": "tools",
+   "to": "sand",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "sand-gate",
+   "from": "sand",
+   "to": "gate",
+   "variant": "security",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Without sandbox",
+   "items": [
+    "V2-1 to V2-5 and V2-8 need no sandbox",
+    "Instruction-only skills ship first"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "With sandbox",
+   "items": [
+    "Scripts run only on a separate host",
+    "Installing never runs a script",
+    "Network off by default"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Format",
+   "items": [
+    "Open Agent Skills: SKILL.md plus optional scripts, references, assets"
+   ]
+  }
+ ]
+}

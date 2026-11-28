@@ -1,0 +1,256 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Product Pipeline",
+  "output": "../diagrams/product-pipeline.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "intake",
+   "type": "backend",
+   "label": "intake",
+   "sublabel": "writes the brief",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "market",
+   "type": "backend",
+   "label": "Market Researcher",
+   "sublabel": "finds market gaps",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "stack",
+   "type": "backend",
+   "label": "Stack Advisor",
+   "sublabel": "recommends a stack",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g1",
+   "type": "security",
+   "label": "Gate 1",
+   "sublabel": "choose stack",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "pm",
+   "type": "backend",
+   "label": "Product Manager",
+   "sublabel": "writes the PRD",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g2",
+   "type": "security",
+   "label": "Gate 2",
+   "sublabel": "approve PRD",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "stories",
+   "type": "backend",
+   "label": "Story Writer",
+   "sublabel": "writes user stories",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tickets",
+   "type": "backend",
+   "label": "Ticket Planner",
+   "sublabel": "tickets, plan checks",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "g3",
+   "type": "security",
+   "label": "Gate 3",
+   "sublabel": "approve tickets",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "clickup",
+   "type": "external",
+   "label": "ClickUp",
+   "sublabel": "creates the tickets",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "intake-market",
+   "from": "intake",
+   "to": "market",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "market-stack",
+   "from": "market",
+   "to": "stack",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "stack-g1",
+   "from": "stack",
+   "to": "g1",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "g1-pm",
+   "from": "g1",
+   "to": "pm",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "labelDy": 24
+  },
+  {
+   "id": "pm-g2",
+   "from": "pm",
+   "to": "g2",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "g2-stories",
+   "from": "g2",
+   "to": "stories",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "stories-tickets",
+   "from": "stories",
+   "to": "tickets",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "tickets-g3",
+   "from": "tickets",
+   "to": "g3",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "g3-clickup",
+   "from": "g3",
+   "to": "clickup",
+   "variant": "emphasis",
+   "label": "approve",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Plan",
+   "items": [
+    "Brief, market, stack, PRD, stories, tickets",
+    "One artifact per agent"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Three gates",
+   "items": [
+    "Choose stack, approve PRD, approve tickets",
+    "Gate 3 shows the plan check report",
+    "Two reworks per gate, then the owner decides"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Output",
+   "items": [
+    "Tickets are drafts until approved",
+    "The ClickUp write is a tracked external action"
+   ]
+  }
+ ]
+}

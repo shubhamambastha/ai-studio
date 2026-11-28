@@ -1,0 +1,186 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Edit Request to Preview",
+  "output": "../diagrams/video-editing-sequence.html",
+  "viewBox": [
+   820,
+   880
+  ],
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "user",
+   "type": "external",
+   "label": "Owner",
+   "sublabel": "browser"
+  },
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "Workspace",
+   "sublabel": "UI"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API",
+   "sublabel": "writer"
+  },
+  {
+   "id": "agent",
+   "type": "backend",
+   "label": "Agent",
+   "sublabel": "LangGraph"
+  },
+  {
+   "id": "redis",
+   "type": "messagebus",
+   "label": "Redis",
+   "sublabel": "BullMQ"
+  },
+  {
+   "id": "vw",
+   "type": "backend",
+   "label": "Worker",
+   "sublabel": "video"
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS",
+   "sublabel": "media"
+  }
+ ],
+ "segments": [
+  {
+   "from": 150,
+   "to": 380,
+   "label": "Propose"
+  },
+  {
+   "from": 396,
+   "to": 520,
+   "label": "Confirm"
+  },
+  {
+   "from": 536,
+   "to": 790,
+   "label": "Render"
+  }
+ ],
+ "messages": [
+  {
+   "from": "user",
+   "to": "ui",
+   "y": 190,
+   "label": "select scene, ask",
+   "variant": "emphasis"
+  },
+  {
+   "from": "ui",
+   "to": "api",
+   "y": 232,
+   "label": "POST edit request",
+   "variant": "emphasis"
+  },
+  {
+   "from": "api",
+   "to": "agent",
+   "y": 274,
+   "label": "interpret request",
+   "variant": "default"
+  },
+  {
+   "from": "agent",
+   "to": "api",
+   "y": 316,
+   "label": "structured operations",
+   "variant": "emphasis"
+  },
+  {
+   "from": "api",
+   "to": "ui",
+   "y": 358,
+   "label": "proposal and impact",
+   "variant": "return"
+  },
+  {
+   "from": "user",
+   "to": "ui",
+   "y": 430,
+   "label": "confirm",
+   "variant": "emphasis"
+  },
+  {
+   "from": "ui",
+   "to": "api",
+   "y": 472,
+   "label": "new version, not applied yet",
+   "variant": "default"
+  },
+  {
+   "from": "api",
+   "to": "redis",
+   "y": 560,
+   "label": "enqueue render",
+   "variant": "emphasis"
+  },
+  {
+   "from": "redis",
+   "to": "vw",
+   "y": 602,
+   "label": "deliver job",
+   "variant": "emphasis"
+  },
+  {
+   "from": "vw",
+   "to": "nas",
+   "y": 644,
+   "label": "read source, write preview",
+   "variant": "default"
+  },
+  {
+   "from": "vw",
+   "to": "api",
+   "y": 686,
+   "label": "status and result",
+   "variant": "return"
+  },
+  {
+   "from": "api",
+   "to": "ui",
+   "y": 728,
+   "label": "preview ready event",
+   "variant": "return"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Propose",
+   "items": [
+    "The agent returns operations, never edits media",
+    "The owner sees the affected scenes first"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Confirm",
+   "items": [
+    "Nothing runs before confirmation",
+    "A new version is created, the old one stays"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Render",
+   "items": [
+    "The Video Worker renders from the queue",
+    "The UI stays responsive and gets events"
+   ]
+  }
+ ]
+}

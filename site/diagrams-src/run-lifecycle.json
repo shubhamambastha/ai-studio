@@ -1,0 +1,156 @@
+{
+ "schema_version": 1,
+ "diagram_type": "lifecycle",
+ "meta": {
+  "title": "Run Lifecycle",
+  "output": "../diagrams/run-lifecycle.html",
+  "viewBox": [
+   980,
+   660
+  ],
+  "quality_profile": "showcase"
+ },
+ "lanes": [
+  {
+   "id": "main",
+   "label": "Normal path"
+  },
+  {
+   "id": "waiting",
+   "label": "Human gate"
+  },
+  {
+   "id": "terminal",
+   "label": "Terminal exits"
+  }
+ ],
+ "states": [
+  {
+   "id": "queued",
+   "type": "start",
+   "label": "queued",
+   "sublabel": "run created",
+   "lane": "main",
+   "col": 0,
+   "step": "01",
+   "tag": "API"
+  },
+  {
+   "id": "running",
+   "type": "active",
+   "label": "running",
+   "sublabel": "graph executes steps",
+   "lane": "main",
+   "col": 2,
+   "step": "02",
+   "tag": "worker"
+  },
+  {
+   "id": "done",
+   "type": "success",
+   "label": "done",
+   "sublabel": "artifacts saved",
+   "lane": "main",
+   "col": 4,
+   "step": "03",
+   "tag": "final"
+  },
+  {
+   "id": "waiting_approval",
+   "type": "waiting",
+   "label": "waiting_approval",
+   "sublabel": "gate pauses graph",
+   "lane": "waiting",
+   "col": 0,
+   "tag": "pause"
+  },
+  {
+   "id": "failed",
+   "type": "failure",
+   "label": "failed",
+   "sublabel": "retries or budget spent",
+   "lane": "waiting",
+   "col": 1,
+   "tag": "terminal"
+  },
+  {
+   "id": "cancelled",
+   "type": "failure",
+   "label": "cancelled",
+   "sublabel": "cancel_requested",
+   "lane": "terminal",
+   "col": 0,
+   "tag": "terminal"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "pickup",
+   "from": "queued",
+   "to": "running",
+   "variant": "emphasis"
+  },
+  {
+   "id": "finish",
+   "from": "running",
+   "to": "done",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left",
+   "route": "straight"
+  },
+  {
+   "id": "gate",
+   "from": "running",
+   "to": "waiting_approval",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "route": "straight"
+  },
+  {
+   "id": "fail",
+   "from": "running",
+   "to": "failed",
+   "variant": "security"
+  },
+  {
+   "id": "cancel",
+   "from": "waiting_approval",
+   "to": "cancelled",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "route": "straight"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Run statuses",
+   "items": [
+    "queued, running, waiting_approval, done, failed, cancelled",
+    "Statuses are a check constraint on runs.status",
+    "Runs can be cancelled, never deleted"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Approval pause",
+   "items": [
+    "A gate sets waiting_approval and stops the graph",
+    "Approve or reject resumes the same thread_id",
+    "A step is paused too, so the run survives restarts"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Exits",
+   "items": [
+    "failed: retries exhausted or budget reached",
+    "cancelled: cancel_requested checked at every node boundary",
+    "Terminal states never re-enter running"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Studio Docs</title>
+<style>
+:root{--bg:#fff;--side:#f6f7f9;--fg:#1d2330;--mute:#667085;--line:#e4e7ec;--acc:#4f46e5;--accbg:#eef0ff;--code:#f2f4f7;--card:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1219;--side:#151a24;--fg:#e6e9f0;--mute:#98a2b3;--line:#262d3b;--acc:#8b93ff;--accbg:#1c2140;--code:#1b2130;--card:#151a24}}
+:root[data-theme=dark]{--bg:#0f1219;--side:#151a24;--fg:#e6e9f0;--mute:#98a2b3;--line:#262d3b;--acc:#8b93ff;--accbg:#1c2140;--code:#1b2130;--card:#151a24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:290px;background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:16px 12px}
+aside h1{font-size:17px;margin:4px 8px 12px;display:flex;gap:8px;align-items:center}
+aside input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:8px}
+.grp{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 8px 4px}
+aside a{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px}
+aside a:hover{background:var(--line)}aside a.on{background:var(--accbg);color:var(--acc);font-weight:600}
+.b{font-size:10px;padding:1px 6px;border-radius:9px;border:1px solid var(--line);color:var(--mute);align-self:center}
+.b.Final{color:#12b76a;border-color:#12b76a}.b.Draft{color:#f79009;border-color:#f79009}.b.Proposal{color:#7a5af8;border-color:#7a5af8}
+main{margin-left:290px;display:flex;gap:32px;padding:32px 40px;max-width:1300px}
+article{flex:1;min-width:0;max-width:860px}
+nav.toc{width:210px;position:sticky;top:24px;align-self:flex-start;font-size:13px;max-height:90vh;overflow:auto}
+nav.toc a{display:block;color:var(--mute);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid var(--line)}nav.toc a:hover{color:var(--acc)}nav.toc a.h3{padding-left:22px}
+article h1{font-size:34px;margin-top:0}article h2{margin-top:2.2em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+article a{color:var(--acc)}article img{max-width:100%}
+table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid var(--line);padding:6px 12px;text-align:left}th{background:var(--side)}
+code{background:var(--code);padding:2px 5px;border-radius:5px;font-size:.88em}pre{background:var(--code);padding:14px;border-radius:10px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:2px 16px;border-left:4px solid var(--acc);background:var(--accbg);border-radius:0 8px 8px 0}
+.card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;margin:16px 0;overflow:auto}
+.card small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.mermaid{text-align:center}iframe{width:100%;height:760px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pn{display:flex;justify-content:space-between;margin-top:48px;padding-top:16px;border-top:1px solid var(--line)}
+#th{position:fixed;right:16px;top:12px;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;z-index:5}
+@media(max-width:900px){aside{position:static;width:auto;max-height:40vh}main{margin:0;padding:16px}nav.toc{display:none}}
+</style></head><body>
+<button id="th">◐</button>
+<aside><h1>◆ AI Studio Docs</h1><input id="q" placeholder="Search docs…"><div id="nav"></div></aside>
+<main><article id="doc"></article><nav class="toc" id="toc"></nav></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<script src="data.js"></script>
+<script>
+let cur='';const D=window.DOCS,$=s=>document.querySelector(s);
+const X=(p,t,l)=>({path:p,group:'Diagrams',title:t,frame:1,local:l});
+const extra=[X('diagrams/ai-studio-architecture.html','Architecture diagram'),X('diagrams/footage-to-edit-package-workflow.html','Footage → edit package workflow'),
+ X('site/diagrams/youtube-pipeline.html','YouTube pipeline',1),X('site/diagrams/product-pipeline.html','Product pipeline',1),X('site/diagrams/footage-pipeline.html','Footage pipeline',1),X('site/diagrams/agent-tools.html','Agent tools and safe writes',1),X('site/diagrams/agents-later.html','Rough-Cut, Next and Later agents',1),X('site/diagrams/agent-catalog.html','MVP agents and outputs',1),X('site/diagrams/integrations-map.html','Integrations map',1),X('site/diagrams/clickup-write.html','ClickUp write after approval',1),X('site/diagrams/roadmap.html','Roadmap and scope',1),X('site/diagrams/ui-navigation.html','UI screens and navigation',1),X('site/diagrams/testing-levels.html','Test levels and triggers',1),X('site/diagrams/media-presets.html','Media presets and QC',1),X('site/diagrams/security-layers.html','Threats and controls',1),X('site/diagrams/skill-engine.html','V2 skill engine',1),X('site/diagrams/adr-stack.html','LangChain and LangGraph decision',1),X('site/diagrams/worker-internals.html','LangGraph worker internals',1),X('site/diagrams/docs-map.html','Documentation map',1),X('site/diagrams/adr-lifecycle.html','ADR lifecycle',1),X('site/diagrams/postgres-setup.html','PostgreSQL setup',1),X('site/diagrams/api-modules.html','API structure',1),X('site/diagrams/ui-structure.html','UI structure',1),X('site/diagrams/n8n-workflows.html','n8n workflows',1),X('site/diagrams/nas-layout.html','NAS layout and access',1),X('site/diagrams/drive-flow.html','Google Drive flow',1),X('site/diagrams/checklists-flow.html','Checklists flow',1),X('site/diagrams/config-map.html','Where settings live',1),X('site/diagrams/artifact-kinds.html','Artifact kinds',1),X('site/diagrams/glossary-map.html','Concept map',1),X('site/diagrams/brand-profile-use.html','Brand profile use',1),X('site/diagrams/run-lifecycle.html','Run lifecycle (states)',1),X('site/diagrams/approval-gate.html','Approval gate (sequence)',1),X('site/diagrams/media-job.html','Media job protocol (sequence)',1),
+ X('site/diagrams/deployment.html','Deployment and trust boundaries',1),X('site/diagrams/backup-restore.html','Backup and restore',1),X('site/diagrams/data-model.html','Run data model',1)];
+const src=d=>d.local?d.path.replace(/^site\//,''):'../'+d.path;
+const EMB={'docs/build/03-llm-api-worker.md':['site/diagrams/adr-stack.html'],'docs/build/04-langgraph-worker.md':['site/diagrams/worker-internals.html'],'docs/adr/0001-langchain-with-langgraph.md':['site/diagrams/adr-stack.html'],'docs/v2/skill-engine.md':['site/diagrams/skill-engine.html'],'docs/media-specs.md':['site/diagrams/media-presets.html'],'docs/testing.md':['site/diagrams/testing-levels.html'],'docs/ui-screens.md':['site/diagrams/ui-navigation.html'],'docs/FEATURES.md':['site/diagrams/roadmap.html'],'docs/agents.md':['site/diagrams/agent-tools.html','site/diagrams/agent-catalog.html','site/diagrams/agents-later.html'],'docs/integrations.md':['site/diagrams/integrations-map.html','site/diagrams/clickup-write.html'],'docs/FLOWS.md':['site/diagrams/run-lifecycle.html','site/diagrams/approval-gate.html'],'docs/api.md':['site/diagrams/approval-gate.html'],'docs/architecture.md':['site/diagrams/deployment.html','diagrams/ai-studio-architecture.html'],'docs/security.md':['site/diagrams/security-layers.html','site/diagrams/deployment.html'],'docs/operations.md':['site/diagrams/backup-restore.html'],'docs/data-model.md':['site/diagrams/data-model.html'],'docs/pipelines/youtube-pipeline.md':['site/diagrams/youtube-pipeline.html'],'docs/pipelines/product-pipeline.md':['site/diagrams/product-pipeline.html'],'docs/pipelines/footage-pipeline.md':['site/diagrams/footage-pipeline.html','site/diagrams/media-job.html','diagrams/footage-to-edit-package-workflow.html'],'docs/build/09-video-worker.md':['site/diagrams/media-job.html'],'ai-studio-plan.md':['site/diagrams/roadmap.html','diagrams/ai-studio-architecture.html','site/diagrams/deployment.html'],'README.md':['site/diagrams/roadmap.html','diagrams/ai-studio-architecture.html']};
+D.forEach(d=>d.title=(d.md.match(/^#\s+(.+)/m)||[,d.path])[1]);
+const all=[...D,...extra];
+const dark=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+const initM=()=>mermaid.initialize({startOnLoad:false,theme:dark()?'dark':'default',securityLevel:'strict'});
+$('#th').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark';initM();route()};
+const slug=t=>t.toLowerCase().replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
+const sget=()=>{try{const v=JSON.parse(sessionStorage.getItem('open'));return Array.isArray(v)?v:[]}catch{return[]}};
+const MAIN=['Start here','Build guide'];
+function nav(f=''){const g={};all.filter(d=>(d.title+d.path).toLowerCase().includes(f)).forEach(d=>(g[d.group]??=[]).push(d));
+ const order=['Start here','Build guide','Reference','Pipelines','Decisions','Templates','v2','Diagrams'];
+ const open=new Set(sget());
+ $('#nav').innerHTML=order.filter(k=>g[k]).map(k=>`<details data-g="${k}" ${f||MAIN.includes(k)||open.has(k)||g[k].some(d=>d.path===cur)?'open':''}><summary class="grp">${k}${MAIN.includes(k)?'':' <span class="b">supporting</span>'}</summary>`+g[k].map(d=>`<a href="#${d.path}" data-p="${d.path}">${d.title}${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}</a>`).join('')+'</details>').join('');
+ document.querySelectorAll('#nav details').forEach(e=>e.ontoggle=()=>{const o=new Set(sget());e.open?o.add(e.dataset.g):o.delete(e.dataset.g);try{sessionStorage.setItem('open',JSON.stringify([...o]))}catch{}})}
+$('#q').oninput=e=>{nav(e.target.value.toLowerCase());mark()};
+const mark=()=>document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.p===cur));
+
+async function route(){
+ cur=decodeURIComponent(location.hash.slice(1).split('::')[0])||'README.md';
+ const d=all.find(x=>x.path===cur)||all[0];cur=d.path;mark();const el=$('#doc');
+ if(d.frame){el.innerHTML=`<h1>${d.title}</h1><iframe allow="fullscreen" allowfullscreen src="${src(d)}"></iframe><p><a href="${src(d)}" target="_blank">Open full page ↗</a></p>`;$('#toc').innerHTML='';return}
+ const base=d.path.split('/').slice(0,-1);
+ const r=new marked.Renderer(),hs=[];
+ r.heading=(t,l,raw)=>{const id=slug(raw);if(l>1&&l<4)hs.push([l,id,raw]);return`<h${l} id="${id}">${t}</h${l}>`};
+ r.code=(c,lang)=>lang==='mermaid'?`<div class="card"><div class="mermaid">${c.replace(/</g,'&lt;')}</div></div>`:`<pre><code>${c.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</code></pre>`;
+ r.image=(h,t,x)=>{const parts=[...base];h.split('/').forEach(q=>q==='..'?parts.pop():q&&q!=='.'&&parts.push(q));const full=parts.join('/');const m=full.match(/^docs\/images\/(.+)\.png$/);
+  if(m){const n=m[1];const e=extra.find(a=>a.path.endsWith('/'+n+'.html'));const f=e?src(e):(/^video-editing-/.test(n)&&n!=='video-editing-wireframe'?'../docs/images/'+n+'.html':null);
+   if(f)return`<div class="card"><small>${x} · interactive · <a href="../${full}" target="_blank">PNG</a></small><iframe allow="fullscreen" allowfullscreen src="${f}"></iframe></div>`}
+  return`<img src="../${full}" alt="${x||''}" loading="lazy">`};
+ r.link=(h,t,x)=>{if(/^(https?:|mailto:|#)/.test(h))return`<a href="${h}" target="_blank" rel="noopener">${x}</a>`;
+  const [p,hash]=h.split('#');const parts=[...base];p.split('/').forEach(s=>s==='..'?parts.pop():s&&s!=='.'&&parts.push(s));
+  const t2=parts.join('/');return all.some(a=>a.path===t2)?`<a href="#${t2}">${x}</a>`:`<a href="../${t2}" target="_blank">${x}</a>`};
+ let html=marked.parse(d.md,{renderer:r});
+ const fr=''||(EMB[d.path]||[]).map(p=>all.find(a=>a.path===p)).filter(Boolean).map(a=>`<div class="card"><small>${a.title} · <a href="#${a.path}">open full</a></small><iframe allow="fullscreen" allowfullscreen src="${src(a)}"></iframe></div>`).join('');
+ const vis=fr+(d.visual?`<div class="card"><small>Overview diagram</small><div class="mermaid">${d.visual.replace(/</g,'&lt;')}</div></div>`:'');
+ html=html.replace(/(<\/h1>)/,`$1${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}${vis}`);
+ const i=D.indexOf(d),pn=`<div class="pn"><span>${D[i-1]?`<a href="#${D[i-1].path}">← ${D[i-1].title}</a>`:''}</span><span>${D[i+1]?`<a href="#${D[i+1].path}">${D[i+1].title} →</a>`:''}</span></div>`;
+ el.innerHTML=html+pn;
+ $('#toc').innerHTML=hs.map(([l,id,t])=>`<a class="h${l}" href="#${cur}::${id}" onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView()">${t}</a>`).join('');
+ try{await mermaid.run({querySelector:'.mermaid'})}catch(e){console.warn(e)}
+ scrollTo(0,0);
+}
+
+addEventListener('message',e=>{const d=e.data||{};
+ if(d.archifyPresent===true){const fr=[...document.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source);if(fr&&fr.requestFullscreen)fr.requestFullscreen().catch(()=>{})}
+ else if(d.archifyPresent===false&&document.fullscreenElement&&document.fullscreenElement.tagName==='IFRAME')document.exitFullscreen().catch(()=>{})});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({archifyExit:true},'*')}catch(_){}})});
+initM();nav();addEventListener('hashchange',route);route();
+</script></body></html>

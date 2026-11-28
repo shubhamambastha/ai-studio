@@ -1,0 +1,277 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "UI Screens and Navigation",
+  "output": "../diagrams/ui-navigation.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "login",
+   "type": "frontend",
+   "label": "Login",
+   "sublabel": "owner password + session",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "Dashboard",
+   "sublabel": "runs, spend, approvals",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "ws",
+   "type": "frontend",
+   "label": "Workspace home",
+   "sublabel": "YouTube, Instagram, Products",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "agents",
+   "type": "frontend",
+   "label": "Agents",
+   "sublabel": "all agents",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "editor",
+   "type": "frontend",
+   "label": "Agent editor",
+   "sublabel": "prompt, tools, model",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "start",
+   "type": "frontend",
+   "label": "Pipelines",
+   "sublabel": "start a run",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "run",
+   "type": "frontend",
+   "label": "Run detail",
+   "sublabel": "timeline, live events",
+   "pos": [
+    800,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "appr",
+   "type": "security",
+   "label": "Approvals inbox",
+   "sublabel": "count badge",
+   "pos": [
+    800,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "art",
+   "type": "frontend",
+   "label": "Artifacts library",
+   "sublabel": "versions, kinds",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "mem",
+   "type": "frontend",
+   "label": "Memory",
+   "sublabel": "view, edit, delete",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "hist",
+   "type": "frontend",
+   "label": "Execution history",
+   "sublabel": "model and tool calls",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "audit",
+   "type": "frontend",
+   "label": "Audit log",
+   "sublabel": "approvals, actions",
+   "pos": [
+    800,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "set",
+   "type": "frontend",
+   "label": "Settings",
+   "sublabel": "providers, policies",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "login-dash",
+   "from": "login",
+   "to": "dash",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "dash-ws",
+   "from": "dash",
+   "to": "ws",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "ws-start",
+   "from": "ws",
+   "to": "start",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "start-run",
+   "from": "start",
+   "to": "run",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "run-appr",
+   "from": "run",
+   "to": "appr",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "ws-agents",
+   "from": "ws",
+   "to": "agents",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "agents-editor",
+   "from": "agents",
+   "to": "editor",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Desktop",
+   "items": [
+    "Left sidebar: Dashboard, three workspaces, Approvals with badge",
+    "Artifacts, Memory, Audit log, Settings"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Phone",
+   "items": [
+    "Bottom bar: Home, Approvals, Runs, More",
+    "More holds Artifacts, Memory, Audit log, Settings"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Core loop",
+   "items": [
+    "Start a run, watch it, decide at the gate",
+    "Live events with polling as fallback"
+   ]
+  }
+ ]
+}

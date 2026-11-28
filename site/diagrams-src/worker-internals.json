@@ -1,0 +1,229 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "LangGraph Worker Internals",
+  "output": "../diagrams/worker-internals.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "q",
+   "type": "messagebus",
+   "label": "Queue consumer",
+   "sublabel": "Redis jobs",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "Internal client",
+   "sublabel": "API internal endpoints",
+   "pos": [
+    40,
+    260
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "graph",
+   "type": "backend",
+   "label": "Graph run",
+   "sublabel": "thread_id = run id",
+   "pos": [
+    260,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "agent",
+   "type": "backend",
+   "label": "Agent step",
+   "sublabel": "LLM + tools, turn limit",
+   "pos": [
+    480,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "model",
+   "type": "cloud",
+   "label": "Provider layer",
+   "sublabel": "retries with backoff",
+   "pos": [
+    700,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "gate",
+   "type": "security",
+   "label": "Gate",
+   "sublabel": "interrupt, wait for decision",
+   "pos": [
+    480,
+    260
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "cp",
+   "type": "database",
+   "label": "Postgres checkpointer",
+   "sublabel": "resume after crash",
+   "pos": [
+    260,
+    260
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "guard",
+   "type": "security",
+   "label": "Boundary checks",
+   "sublabel": "cancelRequested, budget",
+   "pos": [
+    260,
+    410
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "ev",
+   "type": "messagebus",
+   "label": "Events",
+   "sublabel": "POST /internal/events",
+   "pos": [
+    40,
+    410
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "q-graph",
+   "from": "q",
+   "to": "graph",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "graph-agent",
+   "from": "graph",
+   "to": "agent",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "agent-model",
+   "from": "agent",
+   "to": "model",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "agent-gate",
+   "from": "agent",
+   "to": "gate",
+   "variant": "security",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "graph-cp",
+   "from": "graph",
+   "to": "cp",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "cp-guard",
+   "from": "cp",
+   "to": "guard",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "guard-ev",
+   "from": "guard",
+   "to": "ev",
+   "variant": "dashed",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "ev-api",
+   "from": "ev",
+   "to": "api",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Runs",
+   "items": [
+    "Jobs from Redis become graph runs",
+    "Checkpoints let a restarted worker resume"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Guards",
+   "items": [
+    "Budget and cancel checked at every node boundary",
+    "Rework loop capped at two per gate"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Visibility",
+   "items": [
+    "Events go to the API, which streams them to the UI",
+    "Retry policy per node"
+   ]
+  }
+ ]
+}

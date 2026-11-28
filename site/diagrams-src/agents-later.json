@@ -1,0 +1,383 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Rough-Cut, Next and Later Agents",
+  "output": "../diagrams/agents-later.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "script",
+   "type": "database",
+   "label": "script",
+   "sublabel": "approved script",
+   "pos": [
+    40,
+    230
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "shot",
+   "type": "backend",
+   "label": "Shot-List Writer",
+   "sublabel": "Next: script to shots",
+   "pos": [
+    300,
+    100
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "o_shot",
+   "type": "database",
+   "label": "shot_list",
+   "sublabel": "shots to film",
+   "pos": [
+    560,
+    100
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "fact",
+   "type": "backend",
+   "label": "Fact-Checker",
+   "sublabel": "Next: checks claims",
+   "pos": [
+    300,
+    230
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "o_fact",
+   "type": "database",
+   "label": "fact_check",
+   "sublabel": "verdict per claim",
+   "pos": [
+    560,
+    230
+   ],
+   "size": [
+    170,
+    60
+   ]
+  },
+  {
+   "id": "rep",
+   "type": "backend",
+   "label": "Repurposer",
+   "sublabel": "Next: Instagram text",
+   "pos": [
+    300,
+    360
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "o_rep",
+   "type": "database",
+   "label": "instagram_drafts",
+   "sublabel": "captions, hooks, CTA",
+   "pos": [
+    560,
+    360
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "crop",
+   "type": "backend",
+   "label": "Crop Planner",
+   "sublabel": "Later: 4:5, 9:16, 1:1",
+   "pos": [
+    820,
+    360
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tr",
+   "type": "database",
+   "label": "transcript",
+   "sublabel": "from your footage",
+   "pos": [
+    40,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "cut",
+   "type": "backend",
+   "label": "Rough-Cut Planner",
+   "sublabel": "MVP: transcript to cut",
+   "pos": [
+    300,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "o_cut",
+   "type": "database",
+   "label": "cut_plan",
+   "sublabel": "owner approves",
+   "pos": [
+    560,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tick",
+   "type": "database",
+   "label": "ticket_plan",
+   "sublabel": "approved tickets",
+   "pos": [
+    40,
+    640
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "code",
+   "type": "backend",
+   "label": "Coding Agent",
+   "sublabel": "Later: ticket to code",
+   "pos": [
+    300,
+    640
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "br",
+   "type": "security",
+   "label": "Branch",
+   "sublabel": "you review and merge",
+   "pos": [
+    560,
+    640
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "qa",
+   "type": "backend",
+   "label": "QA Agent",
+   "sublabel": "Later: tests tickets",
+   "pos": [
+    820,
+    640
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "script-shot",
+   "from": "script",
+   "to": "shot",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "script-fact",
+   "from": "script",
+   "to": "fact",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "script-rep",
+   "from": "script",
+   "to": "rep",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "shot-o_shot",
+   "from": "shot",
+   "to": "o_shot",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "fact-o_fact",
+   "from": "fact",
+   "to": "o_fact",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "rep-o_rep",
+   "from": "rep",
+   "to": "o_rep",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "o_rep-crop",
+   "from": "o_rep",
+   "to": "crop",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "tr-cut",
+   "from": "tr",
+   "to": "cut",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "cut-o_cut",
+   "from": "cut",
+   "to": "o_cut",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "tick-code",
+   "from": "tick",
+   "to": "code",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "code-br",
+   "from": "code",
+   "to": "br",
+   "variant": "security",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "br-qa",
+   "from": "br",
+   "to": "qa",
+   "variant": "dashed",
+   "label": "review",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Next",
+   "items": [
+    "Shot-List Writer, Fact-Checker and Repurposer",
+    "All read-only, they work from the approved script",
+    "Publishing stays manual"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Media",
+   "items": [
+    "Rough-Cut Planner (MVP) turns a transcript into a cut plan",
+    "Crop Planner picks 4:5, 9:16 and 1:1 crops",
+    "Schema for crop_plan is written when it is built"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Later: code",
+   "items": [
+    "Coding Agent writes one ticket on a branch with tests",
+    "Sandboxed repository only, never production",
+    "Merging is manual, v2 sandbox decisions come first"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Next phase",
+   "wraps": [
+    "script",
+    "shot",
+    "o_shot",
+    "fact",
+    "o_fact",
+    "rep",
+    "o_rep"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "MVP",
+   "wraps": [
+    "tr",
+    "cut",
+    "o_cut"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Later phase",
+   "wraps": [
+    "tick",
+    "code",
+    "br",
+    "qa"
+   ]
+  }
+ ]
+}

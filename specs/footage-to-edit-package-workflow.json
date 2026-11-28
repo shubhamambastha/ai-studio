@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Footage-to-Edit-Package Workflow",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [1000, 592],
+    "views": [
+      { "id": "intake", "label": "Intake and safety", "focus": ["source", "validate", "quarantine", "copy"], "note": "Nothing reaches the worker until ownership, type, size and malware checks pass." },
+      { "id": "gates", "label": "Human gates", "focus": ["cutplan", "approve_cut", "approve_preview", "deliver"], "note": "No render starts before the cut plan is approved; no delivery before the preview is approved." },
+      { "id": "quality", "label": "Render and QC", "focus": ["render", "approve_preview", "deliver"], "note": "Fixed FFmpeg templates with QC checks, then a human preview." }
+    ]
+  },
+  "lanes": [
+    { "id": "intake", "label": "Intake" },
+    { "id": "worker", "label": "Media Worker" },
+    { "id": "review", "label": "Human Review" },
+    { "id": "delivery", "label": "Render and Delivery" }
+  ],
+  "phases": [
+    { "id": "intake", "label": "Intake", "fromCol": 0, "toCol": 1 },
+    { "id": "prepare", "label": "Prepare + plan", "fromCol": 2, "toCol": 3 },
+    { "id": "produce", "label": "Render + deliver", "fromCol": 4, "toCol": 5, "variant": "emphasis" }
+  ],
+  "groups": [
+    { "id": "gates", "label": "Two human gates", "lane": "review", "fromCol": 4, "toCol": 5, "variant": "emphasis" }
+  ],
+  "mainPath": ["source", "validate", "copy", "cutplan", "approve_cut", "render", "approve_preview", "deliver"],
+  "nodes": [
+    { "id": "source", "lane": "intake", "col": 0, "type": "external", "label": "Footage", "sublabel": "Drive or NAS" },
+    { "id": "validate", "lane": "intake", "col": 1, "type": "security", "label": "Validate", "sublabel": "type · size · scan", "width": 108 },
+    { "id": "quarantine", "lane": "intake", "col": 3, "type": "messagebus", "label": "Quarantine", "sublabel": "reject + notify", "width": 108 },
+    { "id": "copy", "lane": "worker", "col": 2, "type": "backend", "label": "Ingest", "sublabel": "copy · probe" },
+    { "id": "cutplan", "lane": "worker", "col": 3, "type": "backend", "label": "Cut Plan", "sublabel": "source timecodes" },
+    { "id": "approve_cut", "lane": "review", "col": 4, "type": "security", "label": "Approve", "sublabel": "cut plan", "tag": "gate 1" },
+    { "id": "render", "lane": "delivery", "col": 4, "type": "backend", "label": "Render", "sublabel": "QC · templates" },
+    { "id": "approve_preview", "lane": "review", "col": 5, "type": "security", "label": "Approve", "sublabel": "preview", "tag": "gate 2" },
+    { "id": "deliver", "lane": "delivery", "col": 5, "type": "external", "label": "Deliver", "sublabel": "Drive or NAS" }
+  ],
+  "edges": [
+    { "from": "source", "to": "validate", "variant": "emphasis" },
+    { "from": "validate", "to": "quarantine", "role": "error", "variant": "security", "label": "fails checks" },
+    { "from": "validate", "to": "copy", "variant": "emphasis", "fromSide": "bottom", "toSide": "left" },
+    { "from": "copy", "to": "cutplan", "variant": "emphasis" },
+    { "from": "cutplan", "to": "approve_cut", "variant": "emphasis", "fromSide": "right", "toSide": "top", "label": "send" },
+    { "from": "approve_cut", "to": "render", "variant": "emphasis", "label": "approved", "labelAt": [500, 433] },
+    { "from": "render", "to": "approve_preview", "variant": "emphasis", "fromSide": "right", "toSide": "left", "via": [[562, 491], [562, 367]], "label": "preview", "labelAt": [562, 430] },
+    { "from": "approve_preview", "to": "deliver", "variant": "emphasis", "label": "approved", "labelAt": [625, 433] }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Vetted Before Work", "items": ["Scan before any copy", "Failures go to quarantine", "Source deletion needs approval"] },
+    { "dot": "emerald", "title": "Two Human Gates", "items": ["Cut approved before render", "Preview approved before delivery", "Each approval is audited"] },
+    { "dot": "amber", "title": "Automation Limits", "items": ["Scene hints only suggest", "Fixed FFmpeg templates", "Resolve finishing is manual"] }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Editing Data Model",
+  "output": "../diagrams/video-editing-data.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "proj",
+   "type": "frontend",
+   "label": "video_projects",
+   "sublabel": "one per video",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "scene",
+   "type": "frontend",
+   "label": "video_scenes",
+   "sublabel": "timecodes, thumbnail",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "seg",
+   "type": "frontend",
+   "label": "transcript_segments",
+   "sublabel": "text + source time",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "req",
+   "type": "frontend",
+   "label": "edit_requests",
+   "sublabel": "who asked what",
+   "pos": [
+    610,
+    110
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "plan",
+   "type": "frontend",
+   "label": "edit_plans",
+   "sublabel": "current version",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "ver",
+   "type": "frontend",
+   "label": "edit_plan_versions",
+   "sublabel": "parent, immutable",
+   "pos": [
+    230,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "ops",
+   "type": "frontend",
+   "label": "edit_plan_operations",
+   "sublabel": "typed, ordered",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "rev",
+   "type": "frontend",
+   "label": "video_reviews",
+   "sublabel": "scene status",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "run",
+   "type": "database",
+   "label": "runs",
+   "sublabel": "existing: workflow runs",
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "rend",
+   "type": "frontend",
+   "label": "video_renders",
+   "sublabel": "preview or final",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "appr",
+   "type": "database",
+   "label": "approvals",
+   "sublabel": "existing: decisions",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "asset",
+   "type": "database",
+   "label": "assets",
+   "sublabel": "existing: files",
+   "pos": [
+    230,
+    530
+   ],
+   "size": [
+    150,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "proj-scene",
+   "from": "proj",
+   "to": "scene",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "scene-seg",
+   "from": "scene",
+   "to": "seg",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "proj-plan",
+   "from": "proj",
+   "to": "plan",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "plan-ver",
+   "from": "plan",
+   "to": "ver",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "ver-ops",
+   "from": "ver",
+   "to": "ops",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "req-ops",
+   "from": "req",
+   "to": "ops",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "right"
+  },
+  {
+   "id": "plan-run",
+   "from": "plan",
+   "to": "run",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "ver-rend",
+   "from": "ver",
+   "to": "rend",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "appr-rend",
+   "from": "appr",
+   "to": "rend",
+   "variant": "security",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "rend-asset",
+   "from": "rend",
+   "to": "asset",
+   "variant": "default",
+   "fromSide": "bottom",
+   "toSide": "top"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "New (blue)",
+   "items": [
+    "video_projects, scenes, transcript_segments",
+    "edit_requests, plans, versions, operations",
+    "video_reviews and video_renders"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Reused (database)",
+   "items": [
+    "runs, approvals and assets already exist",
+    "No new approval or file tables"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Rules",
+   "items": [
+    "Versions are immutable, restore makes a new version",
+    "Every operation links to the request that caused it"
+   ]
+  }
+ ]
+}

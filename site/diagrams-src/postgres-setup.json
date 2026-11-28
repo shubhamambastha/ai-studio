@@ -1,0 +1,221 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "PostgreSQL Setup",
+  "output": "../diagrams/postgres-setup.html",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "init",
+   "type": "backend",
+   "label": "init scripts",
+   "sublabel": "extension: vector",
+   "pos": [
+    40,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "mig",
+   "type": "backend",
+   "label": "migrate job",
+   "sublabel": "001 to 007",
+   "pos": [
+    230,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "grants",
+   "type": "security",
+   "label": "grants.sql",
+   "sublabel": "roles, privileges",
+   "pos": [
+    420,
+    110
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "db",
+   "sublabel": "pgvector pg16",
+   "pos": [
+    420,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "api",
+   "sublabel": "role db_app",
+   "pos": [
+    610,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "wk",
+   "type": "backend",
+   "label": "worker",
+   "sublabel": "role db_worker",
+   "pos": [
+    610,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "dump",
+   "type": "backend",
+   "label": "pg_dump + age",
+   "sublabel": "nightly, 03:00",
+   "pos": [
+    420,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "nas",
+   "type": "database",
+   "label": "NAS backups",
+   "sublabel": "14 daily dumps",
+   "pos": [
+    230,
+    390
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "messagebus",
+   "label": "redis",
+   "sublabel": "queues, no ports",
+   "pos": [
+    40,
+    250
+   ],
+   "size": [
+    140,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "init-mig",
+   "from": "init",
+   "to": "mig",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "mig-grants",
+   "from": "mig",
+   "to": "grants",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "grants-db",
+   "from": "grants",
+   "to": "db",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "db-api",
+   "from": "db",
+   "to": "api",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "db-wk",
+   "from": "db",
+   "to": "wk",
+   "variant": "default",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "db-dump",
+   "from": "db",
+   "to": "dump",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "dump-nas",
+   "from": "dump",
+   "to": "nas",
+   "variant": "emphasis",
+   "fromSide": "left",
+   "toSide": "right"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Order",
+   "items": [
+    "Empty volume runs init scripts once",
+    "Migrations apply in order, then grants"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Roles",
+   "items": [
+    "Separate roles for api, worker, and n8n",
+    "Audit tables cannot be updated or deleted by the app"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Backups",
+   "items": [
+    "Encrypted dumps to the NAS, restore tested monthly",
+    "Redis and db publish no ports"
+   ]
+  }
+ ]
+}
