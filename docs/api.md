@@ -41,7 +41,7 @@ Every error uses one shape:
 | 409 | Conflict, for example cancelling a run that already finished |
 | 422 | Valid request that the current state doesn't allow |
 | 429 | Too many requests |
-| 500 | Unexpected error. The `correlationId` in the logs links to details |
+| 500 | Unexpected error. The response carries a `correlationId`, and the logs have the same one with the details |
 
 ## Auth
 

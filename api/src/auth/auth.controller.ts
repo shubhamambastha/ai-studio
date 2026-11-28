@@ -1,7 +1,9 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { config } from '../config.js';
 import { AuthService } from './auth.service.js';
+import { loginSchema } from './login.schema.js';
+import type { z } from 'zod';
 import { Public } from './public.decorator.js';
 import { COOKIE, SESSION_TTL_SECONDS, signSession } from './session.js';
 
@@ -14,8 +16,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(200)
-  async login(@Body() body: { password?: unknown }, @Res({ passthrough: true }) res: Response) {
-    if (typeof body?.password !== 'string' || !body.password) throw new BadRequestException('password is required');
+  async login(@Body({ schema: loginSchema }) body: z.infer<typeof loginSchema>, @Res({ passthrough: true }) res: Response) {
     await this.auth.login(body.password);
     res.cookie(COOKIE, signSession(config.sessionSecret), {
       httpOnly: true,

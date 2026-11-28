@@ -1,4 +1,4 @@
-import { Global, Inject, Injectable, Module, OnApplicationShutdown } from '@nestjs/common';
+import { Global, Inject, Injectable, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
 import { Pool } from 'pg';
 
 export const PG_POOL = 'PG_POOL';
@@ -21,7 +21,10 @@ class PoolCloser implements OnApplicationShutdown {
       useFactory: () => {
         const connectionString = process.env.DATABASE_URL;
         if (!connectionString) throw new Error('DATABASE_URL is required');
-        return new Pool({ connectionString, max: 10 });
+        const pool = new Pool({ connectionString, max: 10 });
+        // An idle connection dropped by the database emits "error". Unhandled, it kills the process.
+        pool.on('error', (err) => new Logger('Db').error(`Idle connection lost: ${err.message}`));
+        return pool;
       },
     },
     PoolCloser,
