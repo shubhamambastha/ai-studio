@@ -62,7 +62,7 @@ export default function Dashboard() {
                 <div className="font-medium">Why small teams are replacing spreadsheets</div>
                 <div className="text-sm text-muted-foreground">Script · Draft v1 · 23 min ago</div>
               </div>
-              <Button render={<Link href="/runs/run-1" />}>Review script</Button>
+              <Button nativeButton={false} render={<Link href="/runs/run-1" />}>Review script</Button>
             </div>
           </CardContent>
         </Card>
@@ -76,7 +76,7 @@ export default function Dashboard() {
               <Badge className="bg-secondary text-secondary-foreground"><Check /> Cut and captions ready</Badge>
               <div className="flex gap-2">
                 <Button variant="outline">Preview</Button>
-                <Button render={<Link href="/runs/run-1" />}>Approve</Button>
+                <Button nativeButton={false} render={<Link href="/runs/run-1" />}>Approve</Button>
               </div>
             </div>
           </CardContent>

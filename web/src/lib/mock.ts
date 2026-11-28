@@ -40,3 +40,14 @@ export const run = {
     { id: "s5", name: "Upload to Drive", state: "queued", detail: "Starts after render" },
   ] satisfies RunStep[],
 };
+
+export type Approval = {
+  id: string; title: string; workspace: string; run: string; step: string;
+  kind: "gate" | "external"; waitingHours: number; preview: string[]; runId?: string;
+};
+
+export const approvals: Approval[] = [
+  { id: "a1", title: "Approve rough cut", workspace: "YouTube", run: "Home server tour", step: "Rough cut", kind: "gate", waitingHours: 2, preview: ["12 clips, 08:41 total", "Intro trimmed to 0:20"], runId: "run-1" },
+  { id: "a2", title: "Pick video idea", workspace: "YouTube", run: "Weekly ideas", step: "Idea pick", kind: "gate", waitingHours: 5, preview: ["Why small teams are replacing spreadsheets", "Self-hosting your studio in a weekend"] },
+  { id: "a3", title: "Create 6 ClickUp tickets", workspace: "Products", run: "PRD to tickets", step: "Create tickets", kind: "external", waitingHours: 26, preview: ["List: AI Studio MVP", "Login page", "Approvals inbox", "Run detail", "Agents list", "Artifacts viewer", "Memory screen"] },
+];
