@@ -1,6 +1,6 @@
 # Part 2: API (NestJS)
 
-**Status:** not started
+**Status:** in progress. Steps 1 and 2 done (scaffold, health, database access, `GET /workspaces`). Routes live under `/api/v1`, as in [api.md](../api.md).
 **Service:** `api` (TypeScript, NestJS)
 **Features:** PL-01, PL-02, PL-03, PL-05, RN-01 to RN-06, AP-01 to AP-04, AG-01 to AG-05, ME-03, ME-04, NF-01, NF-04
 
