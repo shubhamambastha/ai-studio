@@ -35,4 +35,14 @@ export const pipelines: Pipeline[] = [
     missingKey: "ClickUp list is not set up.",
     fields: [{ name: "idea", label: "Product idea", help: "What you want to build and for whom.", type: "textarea", required: true }],
   },
+  {
+    id: "p4", name: "Repurpose to Instagram", workspace: "Instagram",
+    description: "Turns an approved video or script into hooks, captions and reel drafts. You publish manually.",
+    steps: ["Pick source", "hooks", "captions", "reel drafts", "your approval"],
+    budget: { default: 0.5, max: 2 },
+    fields: [
+      { name: "source", label: "Source", help: "The approved script or video title to repurpose.", type: "text", required: true },
+      { name: "format", label: "Format", help: "What to draft.", type: "select", options: ["Reel", "Carousel", "Both"] },
+    ],
+  },
 ];
