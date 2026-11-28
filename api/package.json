@@ -6,7 +6,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "dev": "nest start --watch",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "seed": "node dist/seed/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
