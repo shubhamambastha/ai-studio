@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, Circle, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -134,6 +135,7 @@ export function RunView({ run }: { run: typeof mockRun }) {
             <div className="font-medium">{current.name}</div>
             <div className="text-muted-foreground">{current.detail}</div>
             {rework > 0 && current.state === "waiting" && <div className="text-muted-foreground">Reworked {rework} time{rework > 1 ? "s" : ""}</div>}
+            <Link href={`/runs/${run.id}/history`} className="mt-2 font-medium underline underline-offset-4">Execution history →</Link>
           </CardContent>
         </Card>
       </div>

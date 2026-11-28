@@ -29,7 +29,7 @@ export const run = {
   name: "Home server tour",
   workspace: "YouTube",
   startedAt: "14:02",
-  spent: 0.61,
+  spent: 0.43,
   budget: 2.0,
   gate: { title: "Approve rough cut", summary: "12 clips, 08:41 total, with transcript excerpts" },
   steps: [

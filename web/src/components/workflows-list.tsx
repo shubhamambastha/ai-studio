@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { runTone as tone } from "@/lib/format";
+import { historyRunIds } from "@/lib/mock-executions";
 import { runStatuses, type RunRow } from "@/lib/mock-runs";
 
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
@@ -60,6 +61,7 @@ export function WorkflowsList({ items }: { items: RunRow[] }) {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <div className="h-1.5 w-28 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(r.stepsDone / r.stepsTotal) * 100}%` }} /></div>
                     {r.stepsDone} of {r.stepsTotal} steps
+                    {r.id !== "run-1" && historyRunIds.includes(r.id) && <Link href={`/runs/${r.id}/history`} className="ml-auto font-medium underline underline-offset-4">Execution history</Link>}
                   </div>
                 </CardContent>
               </Card>
