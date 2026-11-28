@@ -1,4 +1,4 @@
-import { Home, CheckCheck, Clapperboard, Boxes, Bot, Workflow, FolderOpen, Brain, Settings, type LucideIcon } from "lucide-react";
+import { Home, CheckCheck, Clapperboard, Boxes, Bot, Workflow, FolderOpen, Brain, ScrollText, Settings, type LucideIcon } from "lucide-react";
 import { approvals } from "@/lib/mock";
 
 export type NavItem = { title: string; href: string; icon: LucideIcon; badge?: number; children?: { title: string; href: string }[] };
@@ -15,6 +15,7 @@ export const nav: NavItem[] = [
   { title: "Workflows", href: "/workflows", icon: Workflow },
   { title: "Assets", href: "/assets", icon: FolderOpen },
   { title: "Memory", href: "/memory", icon: Brain },
+  { title: "Audit log", href: "/audit-log", icon: ScrollText },
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 
