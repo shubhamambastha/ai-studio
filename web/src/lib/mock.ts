@@ -51,3 +51,14 @@ export const approvals: Approval[] = [
   { id: "a2", title: "Pick video idea", workspace: "YouTube", run: "Weekly ideas", step: "Idea pick", kind: "gate", waitingHours: 5, preview: ["Why small teams are replacing spreadsheets", "Self-hosting your studio in a weekend"] },
   { id: "a3", title: "Create 6 ClickUp tickets", workspace: "Products", run: "PRD to tickets", step: "Create tickets", kind: "external", waitingHours: 26, preview: ["List: AI Studio MVP", "Login page", "Approvals inbox", "Run detail", "Agents list", "Artifacts viewer", "Memory screen"] },
 ];
+
+export type Agent = { id: string; name: string; purpose: string; workspace: string; provider: string; model: string; enabled: boolean; lastUsed: string };
+
+export const agents: Agent[] = [
+  { id: "ag1", name: "Idea scout", purpose: "Finds and ranks video ideas", workspace: "YouTube", provider: "Anthropic", model: "Claude", enabled: true, lastUsed: "Today" },
+  { id: "ag2", name: "Script writer", purpose: "Outline to full script", workspace: "YouTube", provider: "Anthropic", model: "Claude", enabled: true, lastUsed: "Today" },
+  { id: "ag3", name: "Caption drafter", purpose: "Captions and hooks for reels", workspace: "Instagram", provider: "OpenAI", model: "GPT", enabled: false, lastUsed: "3 days ago" },
+  { id: "ag4", name: "Researcher", purpose: "Market and competitor research", workspace: "Products", provider: "Google", model: "Gemini", enabled: true, lastUsed: "Yesterday" },
+  { id: "ag5", name: "PRD writer", purpose: "Research to PRD and user stories", workspace: "Products", provider: "Anthropic", model: "Claude", enabled: true, lastUsed: "Yesterday" },
+  { id: "ag6", name: "Ticket splitter", purpose: "PRD to ClickUp tickets", workspace: "Products", provider: "OpenAI", model: "GPT", enabled: false, lastUsed: "Never" },
+];
