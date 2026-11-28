@@ -13,7 +13,7 @@ import { runStatuses, type RunRow } from "@/lib/mock-runs";
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
 
 // Cost chip: turns amber at 80 percent of the budget
-function Cost({ spent, budget }: { spent: number; budget: number }) {
+export function Cost({ spent, budget }: { spent: number; budget: number }) {
   const warn = spent / budget >= 0.8;
   return (
     <span className={cn("rounded-full px-2 py-0.5 text-xs", warn ? "bg-amber-100 text-amber-900" : "bg-muted text-muted-foreground")}>

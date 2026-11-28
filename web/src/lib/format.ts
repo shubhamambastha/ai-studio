@@ -18,3 +18,5 @@ export function bytes(n: number) {
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return `${n >= 10 || i === 0 ? Math.round(n) : n.toFixed(1)} ${u[i]}`;
 }
+
+export const age = (hours: number) => (hours < 24 ? `${hours} h` : `${Math.floor(hours / 24)} d`);

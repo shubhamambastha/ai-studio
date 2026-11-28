@@ -15,3 +15,5 @@ export const runs: RunRow[] = [
   { id: "run-5", name: "Weekly idea scan", pipeline: "Ideas to script", workspace: "YouTube", status: "Cancelled", stepsDone: 1, stepsTotal: 5, spent: 0.05, budget: 1, started: "Nov 10, 11:00" },
   { id: "run-6", name: "Launch clips cut", pipeline: "Footage to edit package", workspace: "Instagram", status: "Queued", stepsDone: 0, stepsTotal: 5, spent: 0, budget: 2, started: "Waiting to start" },
 ];
+
+export const monthlyBudget = 50;

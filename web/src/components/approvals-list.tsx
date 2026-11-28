@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { age } from "@/lib/format";
 import type { Approval } from "@/lib/mock";
 
-const age = (h: number) => (h < 24 ? `${h} h` : `${Math.floor(h / 24)} d`);
 
 export function ApprovalsList({ initial }: { initial: Approval[] }) {
   // oldest first
