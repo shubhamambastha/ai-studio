@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Bot, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,7 @@ export function AgentsList({ initial }: { initial: Agent[] }) {
         <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
           <Bot className="size-8" />
           <p>{agents.length ? "No agents match these filters." : "No agents yet."}</p>
-          {!agents.length && <Button><Plus /> Create agent</Button>}
+          {!agents.length && <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>}
         </CardContent></Card>
       ) : (
         <>
@@ -59,7 +60,7 @@ export function AgentsList({ initial }: { initial: Agent[] }) {
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-t">
-                    <td className="py-3"><div className="font-medium">{a.name}</div><div className="text-muted-foreground">{a.purpose}</div></td>
+                    <td className="py-3"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
                     <td>{a.workspace}</td>
                     <td>{a.provider} · {a.model}</td>
                     <td>{pill(a)}</td>
@@ -74,7 +75,7 @@ export function AgentsList({ initial }: { initial: Agent[] }) {
           <ul className="flex flex-col gap-3 md:hidden">
             {shown.map((a) => (
               <li key={a.id}><Card><CardContent className="flex flex-col gap-2">
-                <div className="flex items-center gap-2"><span className="font-medium">{a.name}</span><span className="ml-auto">{pill(a)}</span></div>
+                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto">{pill(a)}</span></div>
                 <div className="text-sm text-muted-foreground">{a.purpose}</div>
                 <div className="text-sm">{a.workspace} · {a.provider} · {a.model}</div>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">Last used {a.lastUsed}{toggleBtn(a)}</div>

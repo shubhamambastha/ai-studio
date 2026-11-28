@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AgentsList } from "@/components/agents-list";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ export default function AgentsPage() {
           <h1 className="text-2xl font-semibold">Agents</h1>
           <p className="text-muted-foreground">Who does the work in each pipeline.</p>
         </div>
-        <Button><Plus /> Create agent</Button>
+        <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>
       </header>
       <AgentsList initial={agents} />
     </div>
