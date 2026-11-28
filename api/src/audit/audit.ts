@@ -5,8 +5,12 @@ export interface AuditEvent {
   action: string;
   target?: string;
   outcome: string;
+  /** Facts about the event. Never put secrets or the text of something the owner can delete here. */
+  detail?: Record<string, unknown>;
 }
 
 export function writeAudit(db: { query: (sql: string, values: unknown[]) => Promise<unknown> }, e: AuditEvent) {
-  return db.query('insert into audit_events (actor, action, target, outcome) values ($1, $2, $3, $4)', [e.actor, e.action, e.target ?? null, e.outcome]);
+  return db.query('insert into audit_events (actor, action, target, outcome, detail) values ($1, $2, $3, $4, $5::jsonb)', [
+    e.actor, e.action, e.target ?? null, e.outcome, e.detail ? JSON.stringify(e.detail) : null,
+  ]);
 }

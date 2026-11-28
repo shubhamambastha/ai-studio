@@ -72,7 +72,7 @@ erDiagram
 
 **`artifacts`:** saved outputs. Columns: `id`, `run_id`, `step_id`, `workspace_id`, `kind` (for example `ideas`, `research`, `script`, `brief`, `market_research`, `stack_options`, `prd`, `user_stories`, `ticket_batch`, `shot_list`, `instagram_drafts`), `uri` (media only), `content` (jsonb: structured output; one of `uri` and `content` is set), `checksum`, `metadata` (jsonb), `approved`, `approved_at`, `created_at`. Structures are in [output-schemas.md](output-schemas.md).
 
-**`memories`:** what the workspace remembers. Columns: `id`, `workspace_id`, `kind` (`brand`, `fact`, `feedback`, `decision`), `content`, `source_artifact_id`, `confidence`, `expires_at`, `embedding` (vector 1536), `embedding_model`, `created_at`. Written only from approved artifacts, explicit user edits, or rejection notes.
+**`memories`:** what the workspace remembers. Columns: `id`, `workspace_id`, `kind` (`brand`, `fact`, `feedback`, `decision`), `content`, `source_artifact_id`, `confidence`, `expires_at`, `embedding` (vector 1536), `embedding_model`, `updated_at` and `edited_by` (set by an edit), `created_at`. Written only from approved artifacts, explicit user edits, or rejection notes.
 
 **`artifact_chunks`:** retrieval index over approved artifacts. Columns: `id`, `artifact_id`, `chunk_index`, `content`, `token_count`, `embedding` (vector 1536), `embedding_model`, `created_at`. Unique on `(artifact_id, chunk_index)`. Only approved artifacts are chunked.
 
@@ -84,7 +84,7 @@ erDiagram
 
 **`tool_calls`:** one row per tool use, append-only. Columns: `id`, `run_id`, `step_id`, `tool_name`, `input_redacted` (jsonb), `output_summary`, `status` (`ok`, `error`), `error`, `duration_ms`, `created_at`.
 
-**`audit_events`:** significant actions, append-only. Columns: `id` (bigserial), `actor`, `action`, `target`, `outcome`, `correlation_id`, `created_at`.
+**`audit_events`:** significant actions, append-only. Columns: `id` (bigserial), `actor`, `action`, `target`, `outcome`, `detail` (jsonb, optional facts about the event), `correlation_id`, `created_at`.
 
 **`schema_migrations`:** written by the migration runner. Columns: `name`, `applied_at`.
 

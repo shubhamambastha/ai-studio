@@ -66,6 +66,40 @@ try {
 } catch {
   console.log('skip start job in Redis (docker compose not available here)');
 }
+// --- Memory: nothing crosses workspaces ---
+const workspaces = (await call('GET', '/workspaces')).body;
+const wsA = workspaces.find((w) => w.kind === 'youtube');
+const wsB = workspaces.find((w) => w.kind === 'product');
+const tag = `smoke-${Date.now()}`;
+const mem = (workspaceId, kind, content) => call('POST', '/memories', { workspaceId, kind, content });
+const memA = (await mem(wsA.id, 'brand', `Smoke A ${tag}`)).body;
+const memA2 = (await mem(wsA.id, 'fact', `Smoke A2 ${tag}`)).body;
+const memB = (await mem(wsB.id, 'fact', `Smoke B ${tag}`)).body;
+check('memory created by the owner: no source artifact, not edited', memA.source === 'owner' && memA.sourceArtifactId === null && memA.editedBy === null && memA.workspaceId === wsA.id, JSON.stringify(memA));
+const listA = (await call('GET', `/memories?workspaceId=${wsA.id}`)).body.map((m) => m.id);
+const listB = (await call('GET', `/memories?workspaceId=${wsB.id}`)).body.map((m) => m.id);
+check("each workspace's list holds only its own memory", listA.includes(memA.id) && !listA.includes(memB.id) && listB.includes(memB.id) && !listB.includes(memA.id));
+check('kind filter', (await call('GET', `/memories?workspaceId=${wsA.id}&kind=fact`)).body.every((m) => m.kind === 'fact'));
+check('list without a workspace -> 400', (await call('GET', '/memories')).status === 400);
+check("by id, from the other workspace: GET -> 404", (await call('GET', `/memories/${memA.id}?workspaceId=${wsB.id}`)).status === 404);
+check('by id, from the other workspace: PATCH -> 404', (await call('PATCH', `/memories/${memA.id}?workspaceId=${wsB.id}`, { content: 'hijacked' })).status === 404);
+check('by id, from the other workspace: DELETE -> 404', (await call('DELETE', `/memories/${memA.id}?workspaceId=${wsB.id}`)).status === 404);
+check('the memory is untouched by those attempts', (await call('GET', `/memories/${memA.id}?workspaceId=${wsA.id}`)).body.content === `Smoke A ${tag}`);
+const edited = await call('PATCH', `/memories/${memA.id}?workspaceId=${wsA.id}`, { kind: 'decision', content: `Edited ${tag}` });
+check('edit records who and when', edited.status === 200 && edited.body.kind === 'decision' && edited.body.editedBy === 'owner' && !!edited.body.updatedAt, JSON.stringify(edited.body));
+check('an empty edit -> 400', (await call('PATCH', `/memories/${memA.id}?workspaceId=${wsA.id}`, {})).status === 400);
+check('moving a memory to another workspace is not allowed -> 400', (await call('PATCH', `/memories/${memA.id}?workspaceId=${wsA.id}`, { workspaceId: wsB.id })).status === 400);
+const noWs = await mem('00000000-0000-4000-8000-000000000000', 'fact', 'x');
+check('create in an unknown workspace -> 400 WORKSPACE_NOT_FOUND', noWs.status === 400 && noWs.body.code === 'WORKSPACE_NOT_FOUND');
+check('delete -> 204', (await call('DELETE', `/memories/${memA.id}?workspaceId=${wsA.id}`)).status === 204);
+check('deleted memory is gone', (await call('GET', `/memories/${memA.id}?workspaceId=${wsA.id}`)).status === 404);
+try {
+  const tomb = JSON.parse(execFileSync('docker', ['compose', 'exec', '-T', 'db', 'psql', '-U', 'aistudio', '-d', 'aistudio', '-tA', '-c', `select detail from audit_events where action = 'memory.deleted' and target = '${memA.id}'`], { encoding: 'utf8' }));
+  check('tombstone keeps what and where, never the text', tomb.workspaceId === wsA.id && tomb.kind === 'decision' && /^[0-9a-f]{64}$/.test(tomb.contentSha256) && !JSON.stringify(tomb).includes('Edited'), JSON.stringify(tomb));
+} catch {
+  console.log('skip tombstone check (docker compose not available here)');
+}
+
 // --- The worker's side: /internal/* with the service token, no cookie, no Origin ---
 const token = process.env.INTERNAL_SERVICE_TOKEN;
 if (!token) {
@@ -165,6 +199,13 @@ if (!token) {
   check('owner view: status done, spend, step name, timing', final.status === 'done' && final.spentUsd === '0.0123' && final.steps[0]?.name === 'idea_researcher' && !!final.steps[0].startedAt && !!final.steps[0].finishedAt && final.steps[0].costUsd === '0.0123', JSON.stringify(final).slice(0, 300));
   check('owner view: totals and approval', final.totals.modelCalls === 1 && final.totals.toolCalls === 1 && final.totals.inputTokens === 1000 && final.approvals[0]?.requestedAction === 'approve_idea' && final.approvals[0].decision === 'rejected', JSON.stringify(final.totals));
 
+  // The worker's view of memory is one workspace's too.
+  const prodPipeline = pipelines.find((p) => p.name === 'product.idea_to_tickets');
+  const prodRun = (await call('POST', '/runs', { pipelineId: prodPipeline.id, input: { idea: 'A tool that turns notes into tickets', targetUsers: 'Solo founders' }, budgetUsd: '0.01' })).body.id;
+  const ytCtx = (await worker('GET', `/internal/runs/${id}/context`)).body.memories.map((m) => m.content);
+  const prodCtx = (await worker('GET', `/internal/runs/${prodRun}/context`)).body.memories.map((m) => m.content);
+  check("a run's context holds only its workspace's memory", ytCtx.includes(memA2.content) && !ytCtx.includes(memB.content) && prodCtx.includes(memB.content) && !prodCtx.includes(memA2.content), JSON.stringify([ytCtx, prodCtx]));
+
   // --- Cancel and retry ---
   const docker = (service, ...cmd) => execFileSync('docker', ['compose', 'exec', '-T', service, ...cmd], { encoding: 'utf8' }).trim();
   const redisCli = (cmd) => docker('redis', 'sh', '-c', `redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ${cmd}`);
@@ -204,5 +245,6 @@ if (!token) {
     console.log('skip cancel and retry job checks (docker compose not available here)', String(e).slice(0, 100));
   }
 }
+for (const m of [memA2, memB]) await call('DELETE', `/memories/${m.id}?workspaceId=${m.workspaceId}`); // leave no smoke memories behind
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

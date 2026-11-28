@@ -227,14 +227,19 @@ The response is `{ id, decision, note, choice, decidedAt, run: { id, status } }`
 
 ## Memories
 
+Every memory request names its workspace, and a memory is found only inside it. A memory from another workspace answers `404`, even by its ID (ME-04). Routes for one item take `workspaceId` as a query parameter.
+
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/memories?workspaceId=&kind=` | List |
-| `POST` | `/memories` | Create an item from the owner's text. Source is the owner |
-| `PATCH` | `/memories/:id` | Edit content or kind. Records who edited and when |
-| `DELETE` | `/memories/:id` | Delete. Keeps a tombstone in the audit log |
+| `GET` | `/memories?workspaceId=&kind=&limit=` | List, newest first. `workspaceId` is required. `limit` is 200 by default and 500 at most |
+| `POST` | `/memories` | Body `{ workspaceId, kind, content }`. Creates an item from the owner's text, with no source artifact |
+| `GET` | `/memories/:id?workspaceId=` | One item |
+| `PATCH` | `/memories/:id?workspaceId=` | Body `{ content?, kind? }`, at least one. Records `editedBy` and `updatedAt`. New text clears the item's embedding, so the indexer redoes it. An item can't move to another workspace |
+| `DELETE` | `/memories/:id?workspaceId=` | `204`. Deletes the item, and leaves a tombstone in the audit log |
 
-Memory items from approved artifacts carry `sourceArtifactId`.
+An item is `{ id, workspaceId, kind, content, source, sourceArtifactId, confidence, createdAt, updatedAt, editedBy, expiresAt }`. `kind` is `brand`, `fact`, `feedback` or `decision`. `source` is `owner`, or `artifact` when `sourceArtifactId` is set. `content` is trimmed and at most 5,000 characters.
+
+Create, edit and delete each write an audit event (`memory.created`, `memory.updated`, `memory.deleted`). The tombstone is the delete event's `detail`: the workspace, the kind, the source artifact, when the item was created, and a SHA-256 of its text. The text itself is not kept, so deleting removes it from the system.
 
 ## Execution history and debugging
 
