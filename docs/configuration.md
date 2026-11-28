@@ -78,6 +78,9 @@ Required means the service won't start without it.
 | `N8N_ENCRYPTION_KEY` | `n8n` | Yes | Encrypts n8n's saved credentials. Back it up |
 | `N8N_WEBHOOK_SECRET` | `n8n`, `api` | Yes | Checked on every webhook |
 | `N8N_DB_PASSWORD` | `n8n`, `migrate` | Yes | n8n's database role |
+| `N8N_WEBHOOK_URL` | `api` | No | Base address of n8n's production webhooks. Compose sets `http://n8n:5678/webhook` |
+| `CLICKUP_API_URL` | `n8n` | No | Tests only: points ClickUp calls at `n8n/mock-services.mjs`. Leave unset |
+| `CLICKUP_TEST_LIST_ID` | `n8n/test-webhooks.mjs` | No | A throwaway list for the real-mode webhook test. Never the product list |
 
 ### Media
 

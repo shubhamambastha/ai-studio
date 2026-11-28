@@ -1,0 +1,80 @@
+import { ConflictException, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { InjectPool } from '../db/db.module.js';
+
+export interface ActionRef {
+  key: string; // idempotency key: the same key never produces the effect twice
+  provider: string;
+  actionType: string; // matches approval_policies.action_type
+  workspaceId?: string;
+  runId?: string;
+  stepId?: string;
+}
+
+export interface SendOutcome {
+  response: unknown;
+  complete: boolean; // false: some of it failed, a later call with the same key retries the rest
+  error?: string;
+}
+
+// The record behind every call to the outside world (table external_actions, part 6 step 7).
+// One row per idempotency key. A row that has succeeded is never sent again.
+@Injectable()
+export class ExternalActionsService {
+  constructor(@InjectPool() private readonly pool: Pool) {}
+
+  // An action type with no policy row needs approval. The safe default.
+  async requiresApproval(actionType: string, workspaceId?: string): Promise<boolean> {
+    const { rows } = await this.pool.query(
+      `select requires_approval from approval_policies
+       where action_type = $1 and (workspace_id = $2::uuid or workspace_id is null)
+       order by workspace_id nulls last limit 1`,
+      [actionType, workspaceId ?? null],
+    );
+    return rows[0]?.requires_approval ?? true;
+  }
+
+  // Runs `send` unless the key already succeeded, in which case it returns the stored response.
+  // `send` receives the response stored by an earlier, partly failed attempt.
+  // ponytail: a crash between "running" and the outcome leaves the row running, and it is refused
+  // from then on, because the call may have gone through. Clear it by hand after checking the target.
+  async run(a: ActionRef, request: object, send: (previous: unknown) => Promise<SendOutcome>) {
+    const status = (await this.requiresApproval(a.actionType, a.workspaceId)) ? 'awaiting_approval' : 'pending';
+    const json = JSON.stringify(request);
+    await this.pool.query(
+      `insert into external_actions (idempotency_key, workspace_id, run_id, step_id, provider, action_type, status, request)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)
+       on conflict (idempotency_key) do nothing`,
+      [a.key, a.workspaceId ?? null, a.runId ?? null, a.stepId ?? null, a.provider, a.actionType, status, json],
+    );
+    const { rows: [row] } = await this.pool.query(
+      'select id, status, response, request = $2::jsonb as same from external_actions where idempotency_key = $1',
+      [a.key, json],
+    );
+    // A reused key with different content would report success for work that was never done.
+    if (!row.same) throw new ConflictException(`idempotency key ${a.key} was already used for a different request`);
+    if (row.status === 'succeeded') return { response: row.response, complete: true };
+
+    const { rows: [claimed] } = await this.pool.query(
+      `update external_actions set status = 'running', attempts = attempts + 1, updated_at = now()
+       where id = $1 and status in ('pending', 'approved', 'failed') returning response`,
+      [row.id],
+    );
+    if (!claimed) throw new ConflictException(`external action ${a.key} is ${row.status}`);
+
+    try {
+      const out = await send(claimed.response);
+      await this.pool.query(
+        `update external_actions set status = $2, response = $3, last_error = $4, updated_at = now() where id = $1`,
+        [row.id, out.complete ? 'succeeded' : 'failed', JSON.stringify(out.response), out.error ?? null],
+      );
+      return out;
+    } catch (err) {
+      await this.pool.query(
+        `update external_actions set status = 'failed', last_error = $2, updated_at = now() where id = $1`,
+        [row.id, String((err as Error).message).slice(0, 500)],
+      );
+      throw err;
+    }
+  }
+}

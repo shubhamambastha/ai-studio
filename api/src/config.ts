@@ -15,4 +15,10 @@ export const config = {
   defaultRunBudgetUsd: DEFAULT_RUN_BUDGET_USD,
   maxRunBudgetUsd: MAX_RUN_BUDGET_USD,
   configuredProviders: new Set(CONFIGURED_PROVIDERS.split(',').map((p) => p.trim()).filter(Boolean)),
+  // n8n webhooks (part 6). An empty secret makes every call to n8n fail with a clear error.
+  n8n: {
+    webhookUrl: process.env.N8N_WEBHOOK_URL ?? 'http://n8n:5678/webhook',
+    webhookSecret: process.env.N8N_WEBHOOK_SECRET ?? '',
+    clickupListId: process.env.CLICKUP_LIST_ID ?? '',
+  },
 };

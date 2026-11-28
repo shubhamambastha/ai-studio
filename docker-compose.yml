@@ -30,6 +30,7 @@ services:
       DATABASE_URL: postgres://aistudio:${POSTGRES_PASSWORD}@db:5432/aistudio
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
       DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?set DB_WORKER_PASSWORD in .env}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?set N8N_DB_PASSWORD in .env}
     volumes:
       - ./db:/app
     depends_on:
@@ -61,6 +62,9 @@ services:
       CONFIGURED_PROVIDERS: ${ANTHROPIC_API_KEY:+anthropic,}${OPENAI_API_KEY:+openai,}${GOOGLE_API_KEY:+gemini,}${OPENAI_COMPAT_API_KEY:+${OPENAI_COMPAT_BASE_URL:+openai_compatible,}}
       MODELS_PATH: /app/config/models.json
       REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?set N8N_WEBHOOK_SECRET in .env}
+      CLICKUP_LIST_ID: ${CLICKUP_LIST_ID:-}
     volumes:
       # The model registry is shared with the worker, which prices calls from the same file.
       - ./worker/config/models.json:/app/config/models.json:ro
@@ -79,9 +83,49 @@ services:
       - "127.0.0.1:3001:3001"
     networks: [internal]
 
+  n8n:
+    # Pinned. After a bump, rerun n8n/test-webhooks.mjs: node behaviour can change between versions.
+    image: docker.n8n.io/n8nio/n8n:2.49.8
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: db
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?set N8N_DB_PASSWORD in .env}
+      # Encrypts saved credentials. Lose it and every credential is lost: keep a copy in the password manager.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env}
+      # The workflows read these with $env. This exposes the container's whole environment to workflow
+      # code, which is fine while the owner is the only person who can edit workflows.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?set N8N_WEBHOOK_SECRET in .env}
+      NOTIFY_TELEGRAM_CHAT_ID: ${NOTIFY_TELEGRAM_CHAT_ID:-}
+      # Test only: point ClickUp calls at a mock. Leave unset in real use.
+      CLICKUP_API_URL: ${CLICKUP_API_URL:-}
+      # No telemetry, update checks or template fetches.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      # Webhook executions hold the request headers, including the secret. The workflows save nothing,
+      # but n8n keeps a deleted execution until its pruner runs. Prune it within a minute.
+      EXECUTIONS_DATA_HARD_DELETE_BUFFER: "0"
+      EXECUTIONS_DATA_PRUNE_SOFT_DELETE_INTERVAL: "1"
+      EXECUTIONS_DATA_PRUNE_HARD_DELETE_INTERVAL: "1"
+      GENERIC_TIMEZONE: UTC
+    volumes:
+      - n8n-data:/home/node/.n8n
+    depends_on:
+      db:
+        condition: service_healthy
+    # Loopback only, for local development. The reverse proxy replaces this in part 2, step 13.
+    ports:
+      - "127.0.0.1:5678:5678"
+    networks: [internal]
+
 volumes:
   db-data:
   redis-data:
+  n8n-data:
 
 networks:
   internal:

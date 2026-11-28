@@ -1,0 +1,191 @@
+{
+  "id": "notify",
+  "name": "notify",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notify",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "10fb99d3-2228-4585-b872-b9e0cd6a064d",
+      "name": "Webhook",
+      "webhookId": "a00d8430-7457-4b7a-a001-86b10b2c4a33"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Constant-time compare of the X-Webhook-Secret header with N8N_WEBHOOK_SECRET.\nconst { headers, body } = $input.first().json;\nconst secret = $env.N8N_WEBHOOK_SECRET || '';\nconst given = String(headers['x-webhook-secret'] ?? '');\nlet diff = secret.length ^ given.length;\nfor (let i = 0; i < Math.max(secret.length, given.length); i++) {\n  diff |= (secret.charCodeAt(i) || 0) ^ (given.charCodeAt(i) || 0);\n}\nconst bad = (code, error) => [{ json: { ok: false, code, error } }];\nif (!secret || diff !== 0) return bad(401, 'unauthorized');\n\nconst { type, runId, title, message, link } = body ?? {};\nconst text = (v, max) => typeof v === 'string' && v.length <= max;\nif (!text(type, 50) || !type) return bad(400, 'type is required (max 50 characters)');\nif (!text(title, 200) || !title) return bad(400, 'title is required (max 200 characters)');\nif (message !== undefined && !text(message, 1000)) return bad(400, 'message must be a string of at most 1000 characters');\nif (runId !== undefined && !text(runId, 100)) return bad(400, 'runId must be a string of at most 100 characters');\nif (link !== undefined && !(text(link, 500) && /^https?:\\/\\//.test(link))) return bad(400, 'link must be an http(s) URL');\nif (!$env.NOTIFY_TELEGRAM_CHAT_ID) return bad(503, 'NOTIFY_TELEGRAM_CHAT_ID is not set');\n// Plain text, no parse mode: a title can never inject formatting. Only a title, a short message and a link.\nreturn [{ json: { ok: true, text: [title, message, link].filter(Boolean).join('\\n') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "8a673539-6bf0-499b-bfe7-7c947bbd968f",
+      "name": "Validate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a52ecef2-299b-46ab-8888-ddc15bd25a63",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "1441c7fc-dda2-427e-9b7b-08e508d33b8d",
+      "name": "Valid?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.NOTIFY_TELEGRAM_CHAT_ID }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "77e4d5c5-f956-4c78-9835-34e0d7a1f4ce",
+      "name": "Send Telegram message",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-bot",
+          "name": "Telegram bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": "={{ $json.code || 200 }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -100
+      ],
+      "id": "680dba0f-1c4e-45d8-9304-93f45d67dd33",
+      "name": "Respond ok"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.code || 200 }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        100
+      ],
+      "id": "df12dbb9-c6f7-4dcf-9f21-8c6288fdc0cc",
+      "name": "Respond error"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram message": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "active": false
+}

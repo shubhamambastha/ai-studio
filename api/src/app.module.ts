@@ -4,13 +4,14 @@ import { AgentsModule } from './agents/agents.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { ErrorFilter } from './errors/errors.js';
+import { N8nModule } from './n8n/n8n.module.js';
 import { HealthController } from './health/health.controller.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RunsModule } from './runs/runs.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, N8nModule], controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

@@ -130,7 +130,9 @@ Use an SMTP account through n8n if you prefer email. The same rules apply: messa
 
 **Purpose:** a single place for the connectors that are simplest in n8n: notifications and ClickUp.
 
-**Contract:** the API calls two webhooks, `notify` and `clickup-create`. Each request carries the shared secret header. The workflows are exported to `n8n/workflows/` without credentials. See [build/06-n8n.md](build/06-n8n.md).
+**Contract:** the API calls two webhooks, `notify` and `clickup-create`. Each request carries the shared secret header. The workflows are exported to `n8n/workflows/` without credentials. The request and response shapes are in [build/06-n8n.md](build/06-n8n.md).
+
+**Retries:** a failed ClickUp task is retried by the API, which sends only the tasks that have not succeeded. n8n's own retry setting is off for ClickUp, because it re-runs the whole node and would create the successful tasks a second time. Telegram sends one message per call, so its retry is on.
 
 **Why not everything:** pipelines, approvals, and file transfers stay in the API and the workers. n8n isn't the source of workflow truth.
 

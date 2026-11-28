@@ -1,0 +1,344 @@
+{
+  "id": "clickup-create",
+  "name": "clickup-create",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clickup-create",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "861167f0-97fe-4841-b76d-1d35d29a2536",
+      "name": "Webhook",
+      "webhookId": "d9e4aafd-2835-4f29-b6d1-0caadef33ba1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Constant-time compare of the X-Webhook-Secret header with N8N_WEBHOOK_SECRET.\nconst { headers, body } = $input.first().json;\nconst secret = $env.N8N_WEBHOOK_SECRET || '';\nconst given = String(headers['x-webhook-secret'] ?? '');\nlet diff = secret.length ^ given.length;\nfor (let i = 0; i < Math.max(secret.length, given.length); i++) {\n  diff |= (secret.charCodeAt(i) || 0) ^ (given.charCodeAt(i) || 0);\n}\nconst bad = (code, error) => [{ json: { ok: false, code, error } }];\nif (!secret || diff !== 0) return bad(401, 'unauthorized');\n\nconst { idempotencyKey, listId, tasks } = body ?? {};\nif (typeof idempotencyKey !== 'string' || !idempotencyKey) return bad(400, 'idempotencyKey is required');\n// listId goes into a URL path, so it must be digits only.\nif (!/^\\d{1,20}$/.test(String(listId ?? ''))) return bad(400, 'listId must be a ClickUp list id (digits)');\nif (!Array.isArray(tasks) || tasks.length < 1 || tasks.length > 200) return bad(400, 'tasks must have 1 to 200 items');\nconst refs = new Set();\nfor (const t of tasks) {\n  if (typeof t?.ref !== 'string' || !t.ref || refs.has(t.ref)) return bad(400, 'every task needs a unique ref');\n  if (typeof t.name !== 'string' || !t.name.trim() || t.name.length > 200) return bad(400, 'task ' + t.ref + ': name is required (max 200 characters)');\n  if (t.description !== undefined && (typeof t.description !== 'string' || t.description.length > 8000)) return bad(400, 'task ' + t.ref + ': description is too long');\n  if (t.tags !== undefined && !(Array.isArray(t.tags) && t.tags.length <= 5 && t.tags.every((x) => typeof x === 'string'))) return bad(400, 'task ' + t.ref + ': tags must be up to 5 strings');\n  if (t.parentId !== undefined && !(typeof t.parentId === 'string' && /^[A-Za-z0-9]{1,30}$/.test(t.parentId))) return bad(400, 'task ' + t.ref + ': parentId must be a ClickUp task id');\n  if (t.parentId && t.parentRef) return bad(400, 'task ' + t.ref + ': use parentRef or parentId, not both');\n  if (t.points != null && typeof t.points !== 'number') return bad(400, 'task ' + t.ref + ': points must be a number');\n  refs.add(t.ref);\n}\n// Two levels only: a parent has no parentRef, a child points at a parent. A parentId is a parent that\n// already exists in ClickUp (a retry of a failed child), so that task is created in the first pass.\nconst parents = tasks.filter((t) => !t.parentRef);\nfor (const t of tasks) {\n  if (t.parentRef && !parents.some((p) => p.ref === t.parentRef)) return bad(400, 'task ' + t.ref + ': parentRef must name a task that has no parent');\n}\nreturn parents.map((p) => ({ json: { ok: true, listId: String(listId), parent: p, children: tasks.filter((t) => t.parentRef === p.ref) } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "2c3eed4d-b98c-4341-bedc-b118740c1c39",
+      "name": "Validate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ce042847-0f08-45da-9b24-09a5f279d4e2",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "a43f4988-95e0-4115-9fc8-5a7d672853c9",
+      "name": "Valid?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.code || 200 }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        200
+      ],
+      "id": "9d192f20-61c9-4543-929f-8f6080be996f",
+      "name": "Respond error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CLICKUP_API_URL || 'https://api.clickup.com/api/v2' }}/list/{{ $json.listId }}/task",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "clickUpApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $json.parent.name, markdown_description: $json.parent.description || '', tags: $json.parent.tags || [], ...($json.parent.points != null ? { points: $json.parent.points } : {}), ...($json.parent.parentId ? { parent: $json.parent.parentId } : {}) } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 700
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "4c93d479-65ec-4306-b824-64c711b2175f",
+      "name": "Create parents",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "clickUpApi": {
+          "id": "clickup-token",
+          "name": "ClickUp token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Runs after the parents exist. Output item i of \"Create parents\" belongs to input item i of \"Validate\".\nconst made = $('Create parents').all();\nconst parents = $('Validate').all();\nconst out = [];\nmade.forEach((r, i) => {\n  if (!r.json.id) return; // parent failed: its children are not created, and \"Report\" says so\n  for (const child of parents[i].json.children) out.push({ json: { listId: parents[i].json.listId, child, parentId: r.json.id } });\n});\nreturn out.length ? out : [{ json: { none: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ],
+      "id": "4edea489-9284-4d87-b8e0-985e966bed73",
+      "name": "Plan children"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5a8a74d-bdd8-46f2-9efb-e730b7e07df7",
+              "leftValue": "={{ !$json.none }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "03cff14a-1c65-4a3f-ad2c-417dd3638fef",
+      "name": "Has children?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CLICKUP_API_URL || 'https://api.clickup.com/api/v2' }}/list/{{ $json.listId }}/task",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "clickUpApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $json.child.name, markdown_description: $json.child.description || '', tags: $json.child.tags || [], ...($json.child.points != null ? { points: $json.child.points } : {}), parent: $json.parentId } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 700
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -200
+      ],
+      "id": "f56b5110-b470-468f-905f-9f3fe4788ecb",
+      "name": "Create children",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "clickUpApi": {
+          "id": "clickup-token",
+          "name": "ClickUp token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fail = (r) => { const e = r.json.error; return typeof e === 'string' ? e : (e?.message ?? 'create failed'); };\nconst result = (ref, r) => (r.json.id ? { ref, ok: true, id: String(r.json.id), url: r.json.url } : { ref, ok: false, error: fail(r) });\nconst parents = $('Validate').all();\nconst made = $('Create parents').all();\nconst results = [];\nparents.forEach((p, i) => {\n  results.push(result(p.json.parent.ref, made[i]));\n  if (!made[i].json.id) for (const c of p.json.children) results.push({ ref: c.ref, ok: false, error: 'parent task was not created' });\n});\nconst planned = $('Plan children').all().filter((x) => x.json.child);\nif (planned.length) {\n  const kids = $('Create children').all();\n  planned.forEach((x, i) => results.push(result(x.json.child.ref, kids[i])));\n}\nreturn [{ json: { results } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "id": "923c061e-ed13-49e7-a456-13f453b3f7e3",
+      "name": "Report"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.code || 200 }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        -100
+      ],
+      "id": "7e2ecb7a-88fb-43c7-8443-7a177ee17d0b",
+      "name": "Respond ok"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Create parents",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create parents": {
+      "main": [
+        [
+          {
+            "node": "Plan children",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan children": {
+      "main": [
+        [
+          {
+            "node": "Has children?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has children?": {
+      "main": [
+        [
+          {
+            "node": "Create children",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create children": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "active": false
+}
