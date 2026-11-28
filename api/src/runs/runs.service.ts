@@ -71,4 +71,28 @@ export class RunsService {
     if (!run) throw new NotFoundException('Run not found');
     return run;
   }
+
+  /** Asks the worker to stop the run: sets `cancel_requested` and enqueues `cancel` (worker/src/queue.ts). */
+  async cancel(id: string) {
+    const { newly } = await this.runs.cancel(id);
+    try {
+      await this.queue.add('cancel', { runId: id }, { jobId: `cancel-${id}` }); // asking twice is a no-op
+    } catch {
+      if (newly) await this.runs.uncancel(id);
+      throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'The cancel request could not be queued, so it was not saved. Try again shortly.' });
+    }
+    return this.get(id);
+  }
+
+  /** Retries the step a failed run stopped at. Earlier steps and their outputs stay as they are. */
+  async retryStep(id: string, stepId: string) {
+    const { error } = await this.runs.retryStep(id, stepId);
+    try {
+      await this.queue.add('retry-step', { runId: id });
+    } catch {
+      await this.runs.unretry(id, stepId, error);
+      throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'The retry could not be queued, so it was not started. Try again shortly.' });
+    }
+    return this.get(id);
+  }
 }

@@ -129,7 +129,7 @@ A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema
 | `GET` | `/runs?workspaceId=&status=` | List runs, newest first |
 | `GET` | `/runs/:id` | The run with its steps, approvals, and totals |
 | `GET` | `/runs/:id/events` | Server-sent events, see below |
-| `POST` | `/runs/:id/steps/:stepId/retry` | Retry one failed step. Keeps earlier outputs |
+| `POST` | `/runs/:id/steps/:stepId/retry` | Retry the step a failed run stopped at. Keeps earlier outputs |
 | `POST` | `/runs/:id/cancel` | Request cancellation. The run stops at its next checkpoint |
 
 **Start body:**
@@ -175,6 +175,21 @@ Repeating a request with the same `Idempotency-Key` within a day returns the fir
   "totals": { "modelCalls": 2, "toolCalls": 4, "inputTokens": 9120, "outputTokens": 2210 }
 }
 ```
+
+## Cancel and retry
+
+Both answer `200` with the run, as `GET /runs/:id` returns it, and both write an audit event.
+
+**`POST /runs/:id/cancel`** sets `cancelRequested` and enqueues a `cancel` job. A run that hasn't started, or is waiting at a gate, becomes `cancelled` as soon as the worker takes the job. A running run stops at its next checkpoint, so the status can stay `running` for a moment with `cancelRequested: true`. Asking again while it is active changes nothing and returns `200`.
+
+**`POST /runs/:id/steps/:stepId/retry`** puts the failed step back in the queue and moves the run to `running` with its error cleared. The worker restarts from the checkpoint before that step, so earlier steps and their outputs stay as they were.
+
+| Failure | Status and code |
+|---|---|
+| Cancelling a run that is `done`, `failed` or `cancelled` | `409` `RUN_FINISHED` |
+| Run or step not found, or the step belongs to another run | `404` |
+| Retrying when the run isn't `failed`, the step isn't `failed`, or it isn't the step the run stopped at | `422` `STEP_NOT_RETRYABLE` |
+| Redis is down | `503` `QUEUE_UNAVAILABLE`. The change is undone so you can try again, and the audit log shows `run.cancel_reverted` or `run.step_retry_reverted` |
 
 ## Approvals
 

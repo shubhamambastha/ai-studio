@@ -164,6 +164,45 @@ if (!token) {
   const final = (await call('GET', `/runs/${id}`)).body;
   check('owner view: status done, spend, step name, timing', final.status === 'done' && final.spentUsd === '0.0123' && final.steps[0]?.name === 'idea_researcher' && !!final.steps[0].startedAt && !!final.steps[0].finishedAt && final.steps[0].costUsd === '0.0123', JSON.stringify(final).slice(0, 300));
   check('owner view: totals and approval', final.totals.modelCalls === 1 && final.totals.toolCalls === 1 && final.totals.inputTokens === 1000 && final.approvals[0]?.requestedAction === 'approve_idea' && final.approvals[0].decision === 'rejected', JSON.stringify(final.totals));
+
+  // --- Cancel and retry ---
+  const docker = (service, ...cmd) => execFileSync('docker', ['compose', 'exec', '-T', service, ...cmd], { encoding: 'utf8' }).trim();
+  const redisCli = (cmd) => docker('redis', 'sh', '-c', `redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ${cmd}`);
+  const auditCount = (action, target) => Number(docker('db', 'psql', '-U', 'aistudio', '-d', 'aistudio', '-tA', '-c', `select count(*) from audit_events where action = '${action}' and target = '${target}'`));
+  const newRun = async (topic) => (await call('POST', '/runs', { pipelineId: pipeline.id, input: { topic }, budgetUsd: '0.01' })).body.id;
+  const setStatus = (rid, status, error) => worker('POST', `/internal/runs/${rid}/status`, { status, error });
+
+  const c1 = await newRun('Smoke cancel');
+  const cancel1 = await call('POST', `/runs/${c1}/cancel`);
+  check('cancel a queued run -> 200 with the flag set', cancel1.status === 200 && cancel1.body.cancelRequested === true && cancel1.body.status === 'queued', JSON.stringify(cancel1.body));
+  check('the worker sees the flag', (await worker('GET', `/internal/runs/${c1}/flags`)).body?.cancelRequested === true);
+  check('cancelling twice -> 200 again', (await call('POST', `/runs/${c1}/cancel`)).status === 200);
+  await setStatus(c1, 'cancelled'); // what the worker does for a run that never started
+  const lateCancel = await call('POST', `/runs/${c1}/cancel`);
+  check('cancel a finished run -> 409 RUN_FINISHED', lateCancel.status === 409 && lateCancel.body.code === 'RUN_FINISHED', JSON.stringify(lateCancel.body));
+  check('cancel an unknown run -> 404', (await call('POST', '/runs/00000000-0000-4000-8000-000000000000/cancel')).status === 404);
+
+  const r1 = await newRun('Smoke retry');
+  await setStatus(r1, 'running');
+  const st = (await worker('POST', '/internal/steps', { runId: r1, position: 1, name: 'idea_researcher' })).body.id;
+  const early = await call('POST', `/runs/${r1}/steps/${st}/retry`);
+  check('retry while the run is running -> 422 STEP_NOT_RETRYABLE', early.status === 422 && early.body.code === 'STEP_NOT_RETRYABLE', JSON.stringify(early.body));
+  await worker('PATCH', `/internal/steps/${st}`, { status: 'failed', error: 'boom' });
+  await setStatus(r1, 'failed', 'boom');
+  check("retry a step of another run -> 404", (await call('POST', `/runs/${r1}/steps/${s1.id}/retry`)).status === 404);
+  const retry = await call('POST', `/runs/${r1}/steps/${st}/retry`);
+  check('retry the failed step -> 200, run running, step queued, error cleared', retry.status === 200 && retry.body.status === 'running' && retry.body.error === null && retry.body.steps[0].status === 'queued', JSON.stringify(retry.body).slice(0, 300));
+  check('retry again -> 422', (await call('POST', `/runs/${r1}/steps/${st}/retry`)).status === 422);
+
+  try {
+    check('cancel job in Redis', redisCli(`exists bull:runs:cancel-${c1}`) === '1');
+    const waiting = redisCli('lrange bull:runs:wait 0 -1').split('\n').filter(Boolean);
+    const retryJob = waiting.some((jid) => { const d = redisCli(`hget bull:runs:${jid} name`); return d === 'retry-step' && redisCli(`hget bull:runs:${jid} data`).includes(r1); });
+    check('retry-step job in Redis', retryJob, waiting.join());
+    check('audit: one cancel request, one retry request', auditCount('run.cancel_requested', c1) === 1 && auditCount('run.step_retry_requested', st) === 1);
+  } catch (e) {
+    console.log('skip cancel and retry job checks (docker compose not available here)', String(e).slice(0, 100));
+  }
 }
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

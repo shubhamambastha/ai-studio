@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { UuidPipe } from '../errors/uuid.pipe.js';
 import { Idempotency } from '../queue/idempotency.js';
 import { listRunsQuery, startRunSchema, type ListRunsQuery, type StartRun } from './runs.schema.js';
@@ -24,5 +24,17 @@ export class RunsController {
   @Get(':id')
   get(@Param('id', UuidPipe) id: string) {
     return this.runs.get(id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(@Param('id', UuidPipe) id: string) {
+    return this.runs.cancel(id);
+  }
+
+  @Post(':id/steps/:stepId/retry')
+  @HttpCode(200)
+  retryStep(@Param('id', UuidPipe) id: string, @Param('stepId', UuidPipe) stepId: string) {
+    return this.runs.retryStep(id, stepId);
   }
 }

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Pool } from 'pg';
+import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Pool, type PoolClient } from 'pg';
+import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
+import { canCancel, whyNotRetryable } from './rules.js';
 import type { ListRunsQuery } from './runs.schema.js';
 
 const RUN = `r.id, r.workspace_id as "workspaceId", r.pipeline_id as "pipelineId", p.name as "pipelineName",
@@ -63,5 +66,71 @@ export class RunsRepository {
     ]);
     if (!run.rows[0]) return null;
     return { ...run.rows[0], steps: steps.rows, approvals: approvals.rows, totals: totals.rows[0] };
+  }
+
+  /** Runs `work` in a transaction on one connection. */
+  private async tx<T>(work: (db: PoolClient) => Promise<T>) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      const result = await work(client);
+      await client.query('commit');
+      return result;
+    } catch (err) {
+      await client.query('rollback').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Sets the cancel flag the worker reads between steps. `newly` is false when it was already set. */
+  cancel(runId: string) {
+    return this.tx(async (db) => {
+      const { rows } = await db.query('select status, cancel_requested as "requested" from runs where id = $1 for update', [runId]);
+      const run = rows[0];
+      if (!run) throw new NotFoundException('Run not found');
+      if (!canCancel(run.status)) throw new ConflictException({ code: 'RUN_FINISHED', message: `The run is already ${run.status}.` });
+      if (run.requested) return { newly: false };
+      await db.query('update runs set cancel_requested = true, updated_at = now() where id = $1', [runId]);
+      await writeAudit(db, { actor: 'owner', action: 'run.cancel_requested', target: runId, outcome: 'requested' });
+      return { newly: true };
+    });
+  }
+
+  /** Undoes `cancel` when the cancel job could not be queued. */
+  uncancel(runId: string) {
+    return this.tx(async (db) => {
+      await db.query('update runs set cancel_requested = false, updated_at = now() where id = $1', [runId]);
+      await writeAudit(db, { actor: 'system', action: 'run.cancel_reverted', target: runId, outcome: 'queue_unavailable' });
+    });
+  }
+
+  /** Marks the failed step queued and the run running again. Returns what `unretry` needs to put it back. */
+  retryStep(runId: string, stepId: string) {
+    return this.tx(async (db) => {
+      const run = (await db.query('select status, error from runs where id = $1 for update', [runId])).rows[0];
+      if (!run) throw new NotFoundException('Run not found');
+      const step = (await db.query(
+        'select status, position, (select max(position) from steps where run_id = $1)::int as "last" from steps where id = $2 and run_id = $1 for update',
+        [runId, stepId],
+      )).rows[0];
+      if (!step) throw new NotFoundException('Step not found');
+      const why = whyNotRetryable(run, step, step.last);
+      if (why) throw new UnprocessableEntityException({ code: 'STEP_NOT_RETRYABLE', message: why });
+      await db.query(`update steps set status = 'queued' where id = $1`, [stepId]);
+      await db.query(`update runs set status = 'running', error = null, updated_at = now() where id = $1`, [runId]);
+      await writeAudit(db, { actor: 'owner', action: 'run.step_retry_requested', target: stepId, outcome: 'requested' });
+      return { error: run.error as string | null };
+    });
+  }
+
+  /** Undoes `retryStep` when the job could not be queued: the run is failed again, with its error. */
+  unretry(runId: string, stepId: string, error: string | null) {
+    return this.tx(async (db) => {
+      await db.query(`update steps set status = 'failed' where id = $1`, [stepId]);
+      await db.query(`update runs set status = 'failed', error = $2, updated_at = now() where id = $1`, [runId, error]);
+      await writeAudit(db, { actor: 'system', action: 'run.step_retry_reverted', target: stepId, outcome: 'queue_unavailable' });
+    });
   }
 }
