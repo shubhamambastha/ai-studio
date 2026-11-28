@@ -6,7 +6,7 @@ import { Check, Circle, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { GatePanel } from "@/components/gate-panel";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -30,13 +30,10 @@ export function RunView({ run }: { run: typeof mockRun }) {
   const [steps, setSteps] = useState<{ id: string; name: string; state: StepState | "cancelled"; duration?: string; cost?: string; detail: string }[]>(run.steps);
   const [selected, setSelected] = useState(run.steps[2].id);
   const [rework, setRework] = useState(0);
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
 
   const gate = steps.find((s) => s.state === "waiting");
   const cancelled = steps.some((s) => s.state === "cancelled");
   const status = cancelled ? "cancelled" : gate ? "waiting" : steps.some((s) => s.state === "running") ? "running" : "done";
-  const forced = rework >= MAX_REWORKS;
   const current = steps.find((s) => s.id === selected) ?? steps[0];
 
   function approve() {
@@ -45,11 +42,9 @@ export function RunView({ run }: { run: typeof mockRun }) {
       const i = ss.findIndex((s) => s.id === gate.id);
       return ss.map((s, j) => (j === i ? { ...s, state: "done" } : j === i + 1 ? { ...s, state: "running" } : s));
     });
-    setNote(""); setError("");
   }
   function reject() {
-    if (!note.trim()) return setError("A note is required to reject.");
-    setRework((n) => n + 1); setNote(""); setError(""); // real app: API reruns the step with the note
+    setRework((n) => n + 1); // real app: POST the note, then the API reruns the step with it
   }
   function cancel() {
     setSteps((ss) => ss.map((s) => (s.state === "done" ? s : { ...s, state: "cancelled" })));
@@ -83,30 +78,12 @@ export function RunView({ run }: { run: typeof mockRun }) {
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-4">
           {gate && (
-            <Card className="border-accent bg-accent/40">
-              <CardHeader className="flex items-center justify-between">
-                <CardTitle className="text-xl">{run.gate.title}</CardTitle>
-                <span className="text-sm text-muted-foreground">Rework {rework} of {MAX_REWORKS}</span>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="grid h-40 place-items-center rounded-lg bg-card text-sm text-muted-foreground">
-                  Preview: {run.gate.summary}
-                </div>
-                {forced ? (
-                  <p className="text-sm">Two reworks used. Approve the latest output, or cancel the run.</p>
-                ) : (
-                  <>
-                    <label htmlFor="note" className="text-sm text-muted-foreground">Note (required to reject)</label>
-                    <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!error} placeholder="What should change?" />
-                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                  </>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={approve}><Check /> Approve cut</Button>
-                  {!forced && <Button variant="outline" className="border-destructive text-destructive" onClick={reject}>Reject with note</Button>}
-                </div>
-              </CardContent>
-            </Card>
+            <GatePanel title={run.gate.title} rework={rework} maxReworks={MAX_REWORKS} approveLabel="Approve cut"
+              onApprove={approve} onReject={reject} onCancel={cancel}>
+              <div className="grid h-40 place-items-center rounded-lg bg-card text-sm text-muted-foreground">
+                Preview: {run.gate.summary}
+              </div>
+            </GatePanel>
           )}
 
           <Card>

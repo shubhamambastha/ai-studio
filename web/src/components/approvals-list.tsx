@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { GatePanel } from "@/components/gate-panel";
 import { age } from "@/lib/format";
 import type { Approval } from "@/lib/mock";
 
@@ -14,15 +14,8 @@ import type { Approval } from "@/lib/mock";
 export function ApprovalsList({ initial }: { initial: Approval[] }) {
   // oldest first
   const [items, setItems] = useState([...initial].sort((a, b) => b.waitingHours - a.waitingHours));
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
 
-  const remove = (id: string) => { setItems((xs) => xs.filter((x) => x.id !== id)); setRejecting(null); setNote(""); setError(""); };
-  function reject(id: string) {
-    if (!note.trim()) return setError("A note is required to reject.");
-    remove(id); // real app: POST the decision with the note
-  }
+  const remove = (id: string) => setItems((xs) => xs.filter((x) => x.id !== id)); // real app: POST the decision (and note) first
 
   if (!items.length)
     return (
@@ -50,27 +43,10 @@ export function ApprovalsList({ initial }: { initial: Approval[] }) {
               </ul>
               {a.kind === "external" && <p className="text-sm text-muted-foreground">Approving creates these in ClickUp. This is the exact list.</p>}
 
-              {rejecting === a.id && (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor={`n-${a.id}`} className="text-sm text-muted-foreground">Note (required to reject)</label>
-                  <Textarea id={`n-${a.id}`} value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!error} />
-                  {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                </div>
+              {a.runId && <div><Button variant="outline" nativeButton={false} render={<Link href={`/runs/${a.runId}`} />}>Open run</Button></div>}
+              {(!a.runId || a.kind === "external") && (
+                <GatePanel bare onApprove={() => remove(a.id)} onReject={() => remove(a.id)} />
               )}
-
-              <div className="flex flex-wrap gap-2">
-                {a.runId && <Button variant="outline" nativeButton={false} render={<Link href={`/runs/${a.runId}`} />}>Open run</Button>}
-                {!a.runId || a.kind === "external" ? (
-                  <>
-                    <Button onClick={() => remove(a.id)}><Check /> Approve</Button>
-                    {rejecting === a.id ? (
-                      <Button variant="outline" className="border-destructive text-destructive" onClick={() => reject(a.id)}>Confirm reject</Button>
-                    ) : (
-                      <Button variant="outline" className="border-destructive text-destructive" onClick={() => { setRejecting(a.id); setError(""); }}>Reject</Button>
-                    )}
-                  </>
-                ) : null}
-              </div>
             </CardContent>
           </Card>
         </li>
