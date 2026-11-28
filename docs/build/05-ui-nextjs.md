@@ -1,6 +1,6 @@
 # Part 5: UI (Next.js)
 
-**Status:** not started
+**Status:** Step 1 in progress (`web/` scaffolded; component library: shadcn/ui)
 **Service:** `web` (Next.js, App Router, TypeScript)
 **Features:** PL-01 to PL-03, PL-05, AG-01 to AG-03, RN-01 to RN-06, AP-01 to AP-04, ME-01 to ME-04
 

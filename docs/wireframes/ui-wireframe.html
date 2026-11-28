@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Studio UI wireframe (Part 5)</title>
+<style>
+:root{--bg:#f4f4f2;--surf:#fff;--ink:#1c1c1a;--mute:#76766f;--line:#d9d9d4;--info:#2f6fb3;--warn:#b8741a;--ok:#2e7d4f;--bad:#b3392f;--warnbg:#fbf1e0}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--surf:#202020;--ink:#ececE8;--mute:#9a9a92;--line:#37372f;--warnbg:#3a2d17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,sans-serif}
+h1,h2,h3{margin:0;font-weight:600}
+.top{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.note{color:var(--mute);padding:12px 20px;max-width:900px}
+.stage{padding:0 20px 40px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.screen{display:none}.screen.on{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+/* desktop frame */
+.desk{width:980px;max-width:100%;height:600px;border:1px solid var(--line);border-radius:10px;background:var(--surf);display:grid;grid-template-columns:210px 1fr;grid-template-rows:48px 1fr;overflow:hidden}
+.bar{grid-column:2;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px}
+.bar .sp{flex:1}
+.side{grid-row:1/3;grid-column:1;border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px}
+.side .ws{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:10px;font-weight:600;display:flex;justify-content:space-between}
+.side a{padding:7px 10px;border-radius:6px;color:var(--ink);display:flex;justify-content:space-between}
+.side a.act{background:var(--bg);font-weight:600}
+.side hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
+.side small{color:var(--mute);padding:4px 10px;text-transform:none}
+.main{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.pill{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.info{color:var(--info)}.warn{color:var(--warn)}.ok{color:var(--ok)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+.badge{background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surf)}
+.card.attn{border-color:var(--warn);background:var(--warnbg)}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.row{display:flex;align-items:center;gap:10px}.row .sp{flex:1}
+.btn{border:1px solid var(--ink);border-radius:6px;padding:6px 12px;background:transparent;color:var(--ink);font:inherit}
+.btn.p{background:var(--ink);color:var(--bg)}.btn.d{border-color:var(--bad);color:var(--bad)}
+.ph{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--surf) 6px,var(--surf) 12px);border:1px dashed var(--line);border-radius:6px;padding:10px;color:var(--mute)}
+.meter{height:6px;background:var(--bg);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--info)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.tl li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+/* phone */
+.phone{width:300px;height:600px;border:1px solid var(--line);border-radius:28px;background:var(--surf);display:flex;flex-direction:column;overflow:hidden}
+.phone .body{flex:1;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.phone .tabbar{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:8px 0;font-size:12px}
+.phone .tabbar b{color:var(--ink)}
+.cap{width:100%;color:var(--mute);font-size:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.stat{display:flex;gap:10px;align-items:center}.stat b{display:block;font-size:24px;line-height:1.1}
+.ic{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;background:var(--bg);font-size:18px;flex:none}
+.steps{display:flex;gap:6px;margin:14px 0}.st{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.st i{display:grid;place-items:center;width:22px;height:22px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line);font-style:normal;font-size:12px}
+.st.done{color:var(--ink)}.st.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.st.cur{color:var(--ink);font-weight:600}.st.cur i{border-color:var(--info)}
+.side .grow{flex:1}.side .me{border-top:1px solid var(--line);padding:10px 4px 0;display:flex;gap:8px;align-items:center}
+.side .me i{width:30px;height:30px;border-radius:6px;background:var(--bg);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600}
+.side .sub{padding-left:28px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>AI Studio · UI wireframe</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-s="dash">Dashboard</button>
+    <button role="tab" aria-selected="false" data-s="run">Run detail + gate</button>
+    <button role="tab" aria-selected="false" data-s="appr">Approvals</button>
+    <button role="tab" aria-selected="false" data-s="agents">Agents</button>
+  </div>
+</div>
+<p class="note">Low-fidelity layout from docs/build/05-ui-nextjs.md and docs/ui-screens.md. Merged with the reference mockup: greeting header, stat cards, workflow stepper, approval card with video preview, projects table with progress. Decisions first: waiting approvals sit at the top of every view and the Approvals nav item always shows a count. Grey boxes are placeholders; colour is only for status, and each status also carries a text label. Desktop uses a left sidebar; phone uses a bottom bar.</p>
+
+<div class="stage">
+
+<!-- DASHBOARD -->
+<section class="screen on" id="dash">
+  <div class="desk">
+    <nav class="side" data-a="Home"></nav>
+    <div class="bar"><span class="sp"></span><span class="mute">🔔 2</span></div>
+    <div class="main">
+      <div class="row" style="align-items:flex-start">
+        <div class="ph" style="width:44px;height:44px;border-radius:50%;padding:0"></div>
+        <div><h2 style="font-size:22px">Good morning, Alex</h2><span class="mute">Your studio at a glance</span></div>
+        <span class="sp"></span><button class="btn p">+ New workflow</button>
+      </div>
+      <div class="grid g4">
+        <div class="card stat"><span class="ic info">⛓</span><div><span class="mute">Active workflows</span><b>3</b></div></div>
+        <div class="card stat"><span class="ic ok">✓</span><div><span class="mute">Awaiting your review</span><b>2</b></div></div>
+        <div class="card stat"><span class="ic info">▤</span><div><span class="mute">Drafts this week</span><b>8</b></div></div>
+        <div class="card stat"><span class="ic warn">$</span><div><span class="mute">Spend this month</span><b>$18 <small class="mute">/ $50</small></b></div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.15fr 1fr">
+        <div class="card"><div class="row"><h3>Recent workflow</h3><span class="sp"></span><span class="pill warn">Awaiting approval</span></div>
+          <div class="steps"><div class="st done"><i>✓</i>Idea submitted</div><div class="st done"><i>✓</i>Research complete</div><div class="st cur"><i></i>Script draft</div><div class="st"><i></i>Your review</div></div>
+          <div class="card row"><span>📄</span><div><b>Why small teams are replacing spreadsheets</b><br><span class="mute">Script · Draft v1 · 23 min ago</span></div><span class="sp"></span><button class="btn p">Review script</button></div>
+        </div>
+        <div class="card attn"><h3>Needs your approval</h3>
+          <div class="row" style="margin-top:10px;align-items:flex-start">
+            <div class="ph" style="width:120px;height:76px;display:grid;place-items:center">▶</div>
+            <div><b>YouTube · 8:42</b><br><span class="pill ok">Cut and captions ready</span><br><br>
+              <button class="btn">Preview</button> <button class="btn p">Approve</button></div></div>
+          <p class="mute" style="margin:10px 0 0">Plain words, exact preview before anything leaves the app.</p>
+        </div>
+      </div>
+      <div class="card"><div class="row"><h3>Recent projects</h3><span class="sp"></span><a class="info">View all projects →</a></div>
+        <table><tr><th>Project</th><th>Workspace</th><th>Status</th><th>Progress</th><th>Updated</th></tr>
+        <tr><td><b>Creator workflow</b><br><span class="mute">YouTube content automation</span></td><td><span class="pill info">Content Studio</span></td><td><span class="pill info">In progress</span></td><td><div class="meter" style="width:90px"><i style="width:70%"></i></div></td><td>Today, 9:14</td></tr>
+        <tr><td><b>AI Studio MVP</b><br><span class="mute">Core studio and workflow engine</span></td><td><span class="pill ok">Product Studio</span></td><td><span class="pill ok">Completed</span></td><td><div class="meter" style="width:90px"><i style="width:100%"></i></div></td><td>Yesterday</td></tr>
+        <tr><td><b>Instagram launch clips</b><br><span class="mute">Short-form clips</span></td><td><span class="pill info">Content Studio</span></td><td><span class="pill info">In progress</span></td><td><div class="meter" style="width:90px"><i style="width:40%"></i></div></td><td>Jan 20</td></tr></table>
+      </div>
+    </div>
+  </div>
+  <div class="phone"><div class="body">
+    <b>Home</b>
+    <div class="card attn"><span class="pill warn">Needs your decision</span><p><b>Approve rough cut</b><br><span class="mute">YouTube</span></p><button class="btn p" style="width:100%">Review</button></div>
+    <div class="card attn"><span class="pill warn">Needs your decision</span><p><b>Pick video idea</b></p></div>
+    <b>Running</b>
+    <div class="card"><div class="row"><span>Script: Home server tour</span><span class="sp"></span><span class="pill info">Running</span></div><div class="meter"><i style="width:60%"></i></div></div>
+  </div><div class="tabbar"><b>Home</b><span>Approvals ③</span><span>Runs</span><span>More</span></div></div>
+  <div class="cap">Phone: approvals first, then running runs.</div>
+</section>
+
+<!-- RUN DETAIL -->
+<section class="screen" id="run">
+  <div class="desk">
+    <nav class="side" data-a="Home"></nav>
+    <div class="bar"><b>Home server tour</b><span class="pill warn">Needs your decision</span><span class="sp"></span><span class="mute">$0.61 / $2.00 · started 14:02</span><button class="btn d">Cancel run</button></div>
+    <div class="main" style="display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card attn">
+          <div class="row"><h3>Approve rough cut</h3><span class="sp"></span><span class="mute">Rework 1 of 2</span></div>
+          <div class="ph" style="margin:10px 0;height:150px">Preview: cut list, 12 clips, 08:41 total, with transcript excerpts</div>
+          <label class="mute">Note (required to reject)</label>
+          <div class="ph" style="height:44px;margin:4px 0 10px">Type a note…</div>
+          <div class="row"><button class="btn p">Approve cut</button><button class="btn d">Reject with note</button></div>
+        </div>
+        <div class="card"><h3>Timeline</h3>
+          <ul class="tl">
+            <li><span class="dot ok"></span>Transcribe footage<span class="sp"></span><span class="mute">2m · $0.12</span><span class="pill ok">Done</span></li>
+            <li><span class="dot ok"></span>Draft cut plan<span class="sp"></span><span class="mute">1m · $0.31</span><span class="pill ok">Done</span></li>
+            <li><span class="dot warn"></span><b>Approve rough cut</b><span class="sp"></span><span class="pill warn">Needs your decision</span></li>
+            <li><span class="dot mute"></span>Render with brand template<span class="sp"></span><span class="pill mute">Queued</span></li>
+            <li><span class="dot mute"></span>Upload to Drive<span class="sp"></span><span class="pill mute">Queued</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="card"><h3>Step detail</h3><p class="mute">Draft cut plan</p>
+        <div class="ph" style="height:90px">Output</div><br>
+        <div class="ph" style="height:60px">2 model calls · 3 tool calls</div><br>
+        <div class="row"><span class="mute">Retries 0</span><span class="sp"></span><a class="info">Execution history →</a></div>
+      </aside>
+    </div>
+  </div>
+  <div class="phone"><div class="body">
+    <div class="row"><b>Home server tour</b><span class="sp"></span><span class="pill warn">Needs your decision</span></div>
+    <div class="card attn"><b>Approve rough cut</b>
+      <div class="ph" style="height:90px;margin:8px 0">Preview</div>
+      <div class="ph" style="height:40px;margin-bottom:8px">Note…</div>
+      <button class="btn p" style="width:100%;margin-bottom:6px">Approve cut</button>
+      <button class="btn d" style="width:100%">Reject with note</button></div>
+    <div class="card row"><b>Timeline</b><span class="sp"></span><span class="mute">5 steps ⌄</span></div>
+  </div><div class="tabbar"><span>Home</span><span>Approvals ③</span><b>Runs</b><span>More</span></div></div>
+  <div class="cap">Phone: gate panel first, timeline collapsed below it, one-hand approve and reject.</div>
+</section>
+
+<!-- APPROVALS -->
+<section class="screen" id="appr">
+  <div class="desk">
+    <nav class="side" data-a="Approvals"></nav>
+    <div class="bar"><b>Approvals</b><span class="sp"></span><span class="mute">Oldest first ⌄</span></div>
+    <div class="main">
+      <div class="card"><table>
+        <tr><th>Decision</th><th>Workspace</th><th>Run</th><th>Type</th><th>Waiting</th><th></th></tr>
+        <tr><td><b>Approve rough cut</b><br><span class="mute">12 clips, 08:41</span></td><td>YouTube</td><td>Home server tour</td><td><span class="pill info">Gate</span></td><td>2 h</td><td><button class="btn p">Open</button></td></tr>
+        <tr><td><b>Pick video idea</b><br><span class="mute">5 ideas</span></td><td>YouTube</td><td>Weekly ideas</td><td><span class="pill info">Gate</span></td><td>5 h</td><td><button class="btn p">Open</button></td></tr>
+        <tr><td><b>Create 6 ClickUp tickets</b><br><span class="mute">Exact preview shown first</span></td><td>Products</td><td>PRD to tickets</td><td><span class="pill warn">External action</span></td><td>1 d</td><td><button class="btn p">Open</button></td></tr>
+      </table></div>
+      <p class="mute">Empty state: "Nothing needs you right now".</p>
+    </div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section class="screen" id="agents">
+  <div class="desk">
+    <nav class="side" data-a="Agents"></nav>
+    <div class="bar"><b>Agents</b><span class="sp"></span><button class="btn p">Create agent</button></div>
+    <div class="main">
+      <div class="row"><span class="btn">Workspace ⌄</span><span class="btn">Status ⌄</span><span class="btn">Provider ⌄</span></div>
+      <div class="card"><table>
+        <tr><th>Name</th><th>Workspace</th><th>Provider / model</th><th>Status</th><th>Last used</th></tr>
+        <tr><td><b>Idea scout</b></td><td>YouTube</td><td>Anthropic · Claude</td><td><span class="pill ok">Enabled</span></td><td>today</td></tr>
+        <tr><td><b>Script writer</b></td><td>YouTube</td><td>Anthropic · Claude</td><td><span class="pill ok">Enabled</span></td><td>today</td></tr>
+        <tr><td><b>Caption drafter</b></td><td>Instagram</td><td>OpenAI · GPT</td><td><span class="pill mute">Disabled</span></td><td>3 d</td></tr>
+      </table></div>
+      <p class="mute">Editor sections: Identity, Model, Instructions, Tools, Memory, Permissions, Output, Advanced. Changes apply to new runs only.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+const ITEMS=[['Home'],['Approvals','3'],['Content Studio','▾'],['YouTube','','sub'],['Instagram','','sub'],['Product Studio'],['Agents'],['Workflows'],['Assets'],['Memory'],['Settings']];
+document.querySelectorAll('.side').forEach(n=>{n.innerHTML='<div class="ws"><span>◈ AI Studio</span><span class="mute">Self-Hosted</span></div>'+
+ ITEMS.map(([t,b,c])=>`<a class="${(c||'')+(t===n.dataset.a?' act':'')}">${t}${b==='3'?'<span class="badge">3</span>':b?'<span class="mute">'+b+'</span>':''}</a>`).join('')+
+ '<div class="grow"></div><div class="me"><i>AS</i><div><b>AI Studio</b><br><span class="mute">Self-Hosted Workspace</span></div></div>';});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+});
+</script>
+</body>
+</html>
