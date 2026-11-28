@@ -180,9 +180,11 @@ Repeating a request with the same `Idempotency-Key` within a day returns the fir
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/approvals?status=pending&workspaceId=` | The inbox |
-| `GET` | `/approvals/:id` | Includes the full preview |
+| `GET` | `/approvals?status=&workspaceId=&limit=` | The inbox. `limit` is 50 by default and 200 at most. Pending ones come oldest first, the rest newest first |
+| `GET` | `/approvals/:id` | Includes the full `preview` |
 | `POST` | `/approvals/:id/decision` | Body below |
+
+A list item is `{ id, runId, stepId, stepName, workspaceId, workspaceTitle, pipelineName, runInput, runStatus, requestedAction, decision, note, choice, decidedBy, createdAt, decidedAt, previewText }`. `previewText` is the first 300 characters of the preview. The detail has `preview` in full instead.
 
 **Decision body:**
 
@@ -190,7 +192,16 @@ Repeating a request with the same `Idempotency-Key` within a day returns the fir
 { "decision": "approved", "note": "Use the second idea." }
 ```
 
-`decision` is `approved` or `rejected`. A rejection needs a `note`. The response includes the run's new status. A decision on an approval that's already decided returns `409`.
+`decision` is `approved` or `rejected`. A rejection needs a `note`. `choice` is optional: the option picked at a "pick one" gate. The worker passes the note to the step as reviewer input.
+
+The response is `{ id, decision, note, choice, decidedAt, run: { id, status } }`. The run moves from `waiting_approval` back to `running`, an audit event `approval.decided` is written, and a `resume` job goes to the worker, all as one decision.
+
+| Failure | Status and code |
+|---|---|
+| Rejection without a note | `400`, field `note` |
+| Already decided | `409` `APPROVAL_ALREADY_DECIDED`. A repeat with the same `Idempotency-Key` gets the first result instead |
+| The run is `done`, `failed` or `cancelled` | `422` `RUN_NOT_ACTIVE` |
+| Redis is down | `503` `QUEUE_UNAVAILABLE`. The decision is undone so you can try again, and the audit log shows `approval.decision_reverted` |
 
 ## Artifacts
 

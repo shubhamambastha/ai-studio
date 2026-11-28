@@ -111,6 +111,36 @@ if (!token) {
   const a2 = (await worker('POST', '/internal/approvals', gate)).body;
   check('approval open is idempotent on key', a1?.created === true && a2?.created === false && a1.id === a2.id, JSON.stringify([a1, a2]));
 
+  // The owner decides. The run is waiting at the gate first, as the worker leaves it.
+  await worker('POST', `/internal/runs/${id}/status`, { status: 'waiting_approval' });
+  const inbox = (await call('GET', '/approvals?status=pending')).body;
+  const item = inbox.find((x) => x.id === a1.id);
+  check('inbox lists the pending approval with its context', item?.runId === id && item.stepName === 'idea_researcher' && item.workspaceTitle === 'YouTube' && item.previewText.includes('ideas'), JSON.stringify(item));
+  const detail = (await call('GET', `/approvals/${a1.id}`)).body;
+  check('approval detail has the full preview', Array.isArray(detail?.preview?.ideas) && detail.decision === 'pending');
+  const noNote = await call('POST', `/approvals/${a1.id}/decision`, { decision: 'rejected' });
+  check('rejection without a note -> 400 on note', noNote.status === 400 && !!noNote.body.fields?.note, JSON.stringify(noNote.body));
+  check('unknown approval -> 404', (await call('POST', '/approvals/00000000-0000-4000-8000-000000000000/decision', { decision: 'approved' })).status === 404);
+
+  const dkey = `decide-${Date.now()}`;
+  const decide = { decision: 'rejected', note: 'Use the second idea.' };
+  const dec = await call('POST', `/approvals/${a1.id}/decision`, decide, { 'idempotency-key': dkey });
+  check('decision -> 200, run back to running', dec.status === 200 && dec.body.decision === 'rejected' && dec.body.run.status === 'running', JSON.stringify(dec.body));
+  const replay = await call('POST', `/approvals/${a1.id}/decision`, decide, { 'idempotency-key': dkey });
+  check('same Idempotency-Key -> the first result', replay.status === 200 && replay.body.decidedAt === dec.body.decidedAt);
+  const again = await call('POST', `/approvals/${a1.id}/decision`, { decision: 'approved' });
+  check('deciding again -> 409', again.status === 409 && again.body.code === 'APPROVAL_ALREADY_DECIDED', JSON.stringify(again.body));
+  check('inbox no longer lists it', !(await call('GET', '/approvals?status=pending')).body.some((x) => x.id === a1.id));
+
+  try {
+    const job = execFileSync('docker', ['compose', 'exec', '-T', 'redis', 'sh', '-c', `redis-cli -a "$REDIS_PASSWORD" --no-auth-warning hget bull:runs:resume-${a1.id} data`], { encoding: 'utf8' });
+    check('resume job queued with the decision', job.includes(id) && job.includes('"decision":"rejected"') && job.includes('Use the second idea.'), job);
+    const audit = execFileSync('docker', ['compose', 'exec', '-T', 'db', 'psql', '-U', 'aistudio', '-d', 'aistudio', '-tA', '-c', `select outcome from audit_events where action = 'approval.decided' and target = '${a1.id}'`], { encoding: 'utf8' });
+    check('audit event written', audit.trim() === 'rejected', audit);
+  } catch {
+    console.log('skip resume job and audit checks (docker compose not available here)');
+  }
+
   const mc = { runId: id, stepId: s1.id, provider: 'anthropic', model: 'claude-sonnet-5-5', inputTokens: 1000, outputTokens: 500, costUsd: 0.0123, latencyMs: 900, status: 'ok', attempt: 1, promptHash: 'abc', promptChars: 4000 };
   check('model call recorded (204)', (await worker('POST', '/internal/model-calls', mc)).status === 204);
   check('flags: spend is the sum of model calls', (await worker('GET', `/internal/runs/${id}/flags`)).body?.spentUsd === 0.0123);
@@ -126,9 +156,14 @@ if (!token) {
   check('status -> done (204)', (await worker('POST', `/internal/runs/${id}/status`, { status: 'done' })).status === 204);
   check('a late status after done changes nothing (204)', (await worker('POST', `/internal/runs/${id}/status`, { status: 'running' })).status === 204);
 
+  // A finished run has nothing to resume.
+  const late = (await worker('POST', '/internal/approvals', { runId: id, key: `${id}:late`, action: 'approve_late', preview: {} })).body;
+  const lateDecision = await call('POST', `/approvals/${late.id}/decision`, { decision: 'approved' });
+  check('decision on a finished run -> 422', lateDecision.status === 422 && lateDecision.body.code === 'RUN_NOT_ACTIVE', JSON.stringify(lateDecision.body));
+
   const final = (await call('GET', `/runs/${id}`)).body;
   check('owner view: status done, spend, step name, timing', final.status === 'done' && final.spentUsd === '0.0123' && final.steps[0]?.name === 'idea_researcher' && !!final.steps[0].startedAt && !!final.steps[0].finishedAt && final.steps[0].costUsd === '0.0123', JSON.stringify(final).slice(0, 300));
-  check('owner view: totals and approval', final.totals.modelCalls === 1 && final.totals.toolCalls === 1 && final.totals.inputTokens === 1000 && final.approvals[0]?.requestedAction === 'approve_idea', JSON.stringify(final.totals));
+  check('owner view: totals and approval', final.totals.modelCalls === 1 && final.totals.toolCalls === 1 && final.totals.inputTokens === 1000 && final.approvals[0]?.requestedAction === 'approve_idea' && final.approvals[0].decision === 'rejected', JSON.stringify(final.totals));
 }
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { AgentsModule } from './agents/agents.module.js';
+import { ApprovalsModule } from './approvals/approvals.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { ErrorFilter } from './errors/errors.js';
@@ -12,7 +13,7 @@ import { InternalModule } from './internal/internal.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, InternalModule, N8nModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, InternalModule, N8nModule], controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

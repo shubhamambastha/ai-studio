@@ -64,7 +64,7 @@ erDiagram
 
 **`steps`:** one agent execution or action inside a run. Columns: `id`, `run_id`, `position`, `name` (the pipeline node), `agent_id` (optional), `status` (`queued`, `running`, `waiting_approval`, `done`, `failed`, `skipped`), `input` (jsonb), `output` (jsonb), `attempts`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `error`, `started_at`, `finished_at`. Unique on `(run_id, position)`.
 
-**`approvals`:** a gate waiting for a decision. Columns: `id`, `run_id`, `step_id`, `key` (unique: makes opening a gate idempotent), `requested_action`, `preview` (jsonb), `decision` (`pending`, `approved`, `rejected`), `decided_by`, `decided_at`, `created_at`. Partial index on pending approvals.
+**`approvals`:** a gate waiting for a decision. Columns: `id`, `run_id`, `step_id`, `key` (unique: makes opening a gate idempotent), `requested_action`, `preview` (jsonb), `decision` (`pending`, `approved`, `rejected`), `note`, `choice`, `decided_by`, `decided_at`, `created_at`. Partial index on pending approvals.
 
 **`external_actions`:** an outside change, tracked for safety. Columns: `id`, `idempotency_key` (unique), `workspace_id`, `run_id`, `step_id`, `provider`, `action_type`, `status` (`pending`, `awaiting_approval`, `approved`, `rejected`, `running`, `succeeded`, `failed`, `cancelled`), `approval_id`, `request` (jsonb), `response` (jsonb), `external_id`, `attempts`, `last_error`, `created_at`, `updated_at`.
 
