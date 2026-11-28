@@ -53,6 +53,10 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://aistudio_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}@db:5432/aistudio
+      # Set both with: cd api && npm run set-password. The API refuses to start without SESSION_SECRET.
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
     depends_on:
       db:
         condition: service_healthy
