@@ -1,5 +1,6 @@
-import { copyFile, realpath, writeFile } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
+import { cp, copyFile, mkdir, realpath, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { run, type Deadline } from './exec.js';
 import * as ff from './ffmpeg.js';
 import type { JobParams, Limits, Template } from './schemas.js';
@@ -11,6 +12,8 @@ export interface Ctx {
   /** This job's own folder. The consumer creates it and removes it afterward. */
   scratch: string;
   template: Template;
+  /** Where the template's overlay projects live. */
+  templatesDir: string;
   limits: Limits;
   deadline: Deadline;
   /** 0 to 1. The consumer throttles what reaches the API. */
@@ -175,6 +178,60 @@ const doQc: Handler<'qc'> = async (c, p) => {
   return { result: { status, checks, probe: info } satisfies QcReport, outputs: [] };
 };
 
+// HyperFrames runs from its pinned npm package, so the version that made a render is the version in the lockfile.
+const HF_BIN = process.env.HYPERFRAMES_BIN ?? join(dirname(fileURLToPath(import.meta.resolve('hyperframes/package.json'))), 'bin/hyperframes.mjs');
+
+/**
+ * The environment for a renderer: nothing from the worker's own (no tokens), no telemetry, no update check,
+ * and HOME inside scratch so its caches and config die with the job.
+ */
+const rendererEnv = (scratch: string): NodeJS.ProcessEnv => {
+  // Without this HyperFrames would download its own Chrome (200 MB) into every job's HOME. A worker with no
+  // network must fail here instead, with a clear reason. The image sets it to its Chromium.
+  if (!process.env.HYPERFRAMES_BROWSER_PATH) throw new Error('HYPERFRAMES_BROWSER_PATH is not set: the media worker never downloads a browser');
+  return {
+  PATH: process.env.PATH,
+  HOME: join(scratch, 'home'),
+  HYPERFRAMES_NO_TELEMETRY: '1',
+  DO_NOT_TRACK: '1',
+  HYPERFRAMES_NO_UPDATE_CHECK: '1',
+  HYPERFRAMES_BROWSER_PATH: process.env.HYPERFRAMES_BROWSER_PATH,
+  };
+};
+
+const doRenderTemplate: Handler<'render_template'> = async (c, p) => {
+  const ov = c.template.overlay;
+  if (!ov) throw new Error(`template ${c.template.id} has no overlay`);
+  const src = await inPath(c.root, p.input);
+  const info = await probe(c, src);
+  const v = needVideo(info, p.input);
+  if (p.startSeconds >= info.durationSeconds) throw new Error(`startSeconds ${p.startSeconds} is past the end of ${p.input} (${fmt(info.durationSeconds)}s)`);
+
+  // A copy, so the renderer's own files (cache, reports) never land in the template folder.
+  const project = join(c.scratch, 'overlay');
+  await cp(join(c.templatesDir, ov.project), project, { recursive: true });
+  const vars = join(c.scratch, 'variables.json');
+  await writeFile(vars, JSON.stringify({ title: p.title, name: p.name, role: p.role, accent: c.template.colours.primary ?? '#FFFFFF' }));
+
+  await mkdir(join(c.scratch, 'home'));
+  const clip = join(c.scratch, 'overlay.mov'); // ProRes 4444 with alpha: temporary, never published
+  const started = Date.now();
+  await run(
+    process.execPath,
+    [HF_BIN, 'render', project, '--format', 'mov', '--fps', String(ff.overlayFps(v.fps)), '-o', clip, '--variables', vars, '--workers', String(Math.min(c.limits.cpus, 4)), '--quiet', '--no-wait'],
+    { deadline: c.deadline, cwd: c.scratch, env: rendererEnv(c.scratch) },
+  );
+  const rendered = Date.now() - started;
+  c.progress(0.5);
+
+  const out = join(c.scratch, 'templated.mp4');
+  await encode(c, ff.compositeArgs(src, clip, p.startSeconds, info.durationSeconds, out, p.preset, ff.targetFps(p.preset, v.fps), c.limits.cpus, !!info.audio), info.durationSeconds);
+  return {
+    result: { durationSeconds: fmt((await probe(c, out)).durationSeconds), template: `${c.template.id}@${c.template.version}`, engine: ov.engine, overlayRenderMs: rendered },
+    outputs: [{ file: out, dest: p.output }],
+  };
+};
+
 const doThumbnails: Handler<'thumbnail'> = async (c, p) => {
   const src = await inPath(c.root, p.input);
   const info = await probe(c, src);
@@ -199,6 +256,7 @@ export function runJob(c: Ctx, p: JobParams): Promise<Done> {
     case 'burn_captions': return doCaptions(c, p);
     case 'normalize_loudness': return doLoudness(c, p);
     case 'qc': return doQc(c, p);
+    case 'render_template': return doRenderTemplate(c, p);
     case 'thumbnail': return doThumbnails(c, p);
   }
 }

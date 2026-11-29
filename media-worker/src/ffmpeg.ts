@@ -158,6 +158,22 @@ export const normalizeArgs = (input: string, output: string, m: Loudnorm, target
   '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-threads', String(threads), output,
 ];
 
+// ---------- template overlay ----------
+
+/**
+ * Lays a transparent overlay clip over the video. The video is fitted to the preset first, the overlay is
+ * scaled to the same frame, and its timestamps are shifted to `start`. `-t` keeps the output as long as the video,
+ * whatever the overlay does at the end.
+ */
+export const compositeArgs = (input: string, overlay: string, start: number, seconds: number, output: string, p: Preset, fps: number | null, threads: number, hasAudio: boolean) => {
+  const { w, h } = PRESET[p];
+  const graph = `[0:v]${fit(p)}${fps ? `,fps=${fps}` : ''}[bg];[1:v]scale=${w}:${h},setpts=PTS+${n(start)}/TB[ov];[bg][ov]overlay=format=auto:eof_action=pass[v]`;
+  return [...base, '-y', '-i', input, '-i', overlay, '-filter_complex', graph, '-map', '[v]', ...(hasAudio ? ['-map', '0:a'] : []), '-t', n(seconds), ...encode(p, threads, hasAudio), output];
+};
+
+/** The overlay is rendered at a whole frame rate HyperFrames accepts. A video at 29.97 gets 30. */
+export const overlayFps = (sourceFps: number) => ([24, 25, 30, 60].includes(Math.round(sourceFps)) ? Math.round(sourceFps) : 30);
+
 // ---------- QC ----------
 
 // Thresholds from docs/media-specs.md, "QC thresholds".

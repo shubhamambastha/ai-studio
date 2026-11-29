@@ -94,7 +94,7 @@ export async function processJob(raw: unknown, d: Deps): Promise<void> {
     };
 
     const done = await runJob(
-      { root: d.root, scratch, template, limits: job.limits, deadline: deadline(job.limits.timeoutSeconds), progress },
+      { root: d.root, scratch, template, templatesDir: d.templatesDir, limits: job.limits, deadline: deadline(job.limits.timeoutSeconds), progress },
       job.params,
     );
     const outputs = [];

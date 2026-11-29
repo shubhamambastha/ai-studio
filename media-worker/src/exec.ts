@@ -21,25 +21,30 @@ export interface RunResult {
 
 /**
  * Run one program, with no shell. Arguments are an array, so nothing a job carries can become a command.
- * SIGKILL at the deadline: FFmpeg gets no chance to finish a half-written file, and the scratch folder is
- * removed afterward anyway.
+ * SIGKILL at the deadline, to the whole process group: FFmpeg gets no chance to finish a half-written file, a
+ * renderer can't leave Chrome processes behind, and the scratch folder is removed afterward anyway.
  */
 export function run(
   cmd: string,
   args: string[],
-  o: { deadline: Deadline; cwd?: string; onStdoutLine?: (line: string) => void },
+  o: { deadline: Deadline; cwd?: string; env?: NodeJS.ProcessEnv; onStdoutLine?: (line: string) => void },
 ): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const left = o.deadline.at - Date.now();
     if (left <= 0) return reject(new TimeoutError(cmd, o.deadline.seconds));
-    const child = spawn(cmd, args, { cwd: o.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    // `detached` makes the child its own process group, so one kill reaches Chrome and everything else it started.
+    const child = spawn(cmd, args, { cwd: o.cwd, env: o.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
     let buf = '';
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
+      try {
+        process.kill(-child.pid!, 'SIGKILL');
+      } catch {
+        child.kill('SIGKILL');
+      }
     }, left);
 
     child.stdout.on('data', (d: Buffer) => {

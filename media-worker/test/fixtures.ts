@@ -32,3 +32,15 @@ export const hasFilter = (name: string) => {
   const out = execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' });
   return new RegExp(`\\s${name}\\s`).test(out);
 };
+
+/** Whether HyperFrames can find a Chrome to render with. The image has one; a laptop may not. */
+export const hasChrome = () => {
+  try {
+    const bin = new URL('../node_modules/hyperframes/bin/hyperframes.mjs', import.meta.url).pathname;
+    const path = execFileSync(process.execPath, [bin, 'browser', 'path'], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: '1' } }).trim().split('\n').pop()!;
+    process.env.HYPERFRAMES_BROWSER_PATH ||= path; // the worker needs it set, as the image does
+    return true;
+  } catch {
+    return false;
+  }
+};

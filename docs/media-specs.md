@@ -120,7 +120,7 @@ A brand template is a JSON file in `media-worker/templates/`:
 | `fonts` | Names and files used for titles and captions |
 | `colours` | Brand colours, as hex |
 | `intro` and `outro` | Clip files, with their durations |
-| `lowerThird` | Style and timing of the name bar |
+| `overlay` | The title and lower-third overlay: its engine (`hyperframes`), the project folder in `media-worker/templates/`, and its length. Timing and layout are in that project's HTML |
 | `captionStyle` | ASS style for burn-in |
 | `loudnessTargetLufs` | Overrides the default if the brand needs it |
 | `safeMarginPercent` | Default 10 |

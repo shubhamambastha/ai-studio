@@ -1,6 +1,6 @@
 # AI Studio: Build Guide
 
-**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Part 4 is in progress: the engine and both pipelines run end to end against the real API, Postgres and Redis with a scripted model, and only the real-model steps wait for a provider key. Part 6 is in progress: both workflows and the idempotent API client are done and tested against mocks. n8n runs on your own server, so setting it up and the real-account steps wait for you, and step 4 waits for part 2's approvals. Parts 7 and 8 are not started. Part 9 is in progress: the render module in `media-worker/` runs seven FFmpeg job types on the `media` queue and passes its tests against real FFmpeg, with a fake API. The Remotion or HyperFrames decision (steps 10 and 11) and the API's media routes are open.
+**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Part 4 is in progress: the engine and both pipelines run end to end against the real API, Postgres and Redis with a scripted model, and only the real-model steps wait for a provider key. Part 6 is in progress: both workflows and the idempotent API client are done and tested against mocks. n8n runs on your own server, so setting it up and the real-account steps wait for you, and step 4 waits for part 2's approvals. Parts 7 and 8 are not started. Part 9 is in progress: the render module in `media-worker/` runs eight job types on the `media` queue (FFmpeg, plus HyperFrames for title and lower-third overlays) and passes its tests against real FFmpeg and a real render, with a fake API. HyperFrames was chosen over Remotion (see part 9, step 10). The API's media routes and the Compose service are open.
 
 This guide breaks the build into parts. Each part has its own document with numbered steps. Every step ends with a **Done when** check, so you know it's finished before moving on.
 
@@ -93,7 +93,7 @@ ai-studio/
 | ClickUp list | One list for product tickets | Part 6 |
 | NAS protocol | NFS for TrueNAS, SMB for ZimaOS | Part 7 |
 | Drive scopes | `drive.readonly` plus `drive.file` | Part 8 |
-| Remotion and HyperFrames | Both allowed. Proof of concept compares them and sets which templates use which | Part 9 |
+| Remotion and HyperFrames | Both allowed. Decided 2026-11-29: HyperFrames renders every template for now (Apache-2.0, variables map onto the template). Remotion is not used. Reasons and measurements are in part 9, step 10 | Part 9 |
 | Default model | Anthropic, with OpenAI and Gemini available per agent | Part 3 |
 | LangChain.js and LangGraph.js versions | Verified on 2026-11-28 (see part 3). Pin exact versions in the lockfile. Done | Part 3 |
 

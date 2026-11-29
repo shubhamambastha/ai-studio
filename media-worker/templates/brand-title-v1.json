@@ -1,9 +1,21 @@
 {
   "id": "brand-title-v1",
   "version": 1,
-  "fonts": [{ "name": "DejaVu Sans" }],
-  "colours": { "primary": "#1F6FEB", "text": "#FFFFFF", "outline": "#000000" },
-  "lowerThird": { "style": "name-bar", "startSeconds": 2, "durationSeconds": 4 },
+  "fonts": [
+    {
+      "name": "DejaVu Sans"
+    }
+  ],
+  "colours": {
+    "primary": "#1F6FEB",
+    "text": "#FFFFFF",
+    "outline": "#000000"
+  },
+  "overlay": {
+    "engine": "hyperframes",
+    "project": "brand-title-v1.overlay",
+    "durationSeconds": 5
+  },
   "captionStyle": {
     "fontName": "DejaVu Sans",
     "fontSize": 22,

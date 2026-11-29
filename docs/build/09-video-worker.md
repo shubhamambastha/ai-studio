@@ -1,10 +1,10 @@
 # Part 9: Video render worker
 
-**Status:** in progress (2026-11-29). The render module is built in `media-worker/src/`: seven typed jobs, the `media` queue consumer, one brand template, and a pinned FFmpeg image. 47 tests pass against real FFmpeg, locally and inside the image with a 2 CPU, 2 GB limit (`cd media-worker && npm test`). A real BullMQ job through Redis also ran end to end with a fake API (`scripts/queue-smoke.ts`). Steps 1 to 9, 12 and 13 are done, with the gaps listed below. Still open:
-- **Steps 10 and 11 (Remotion or HyperFrames, template render):** not started. Step 10 needs a license check and a comparison you should be part of, and step 11 follows from it. No `render_template` job exists yet.
+**Status:** in progress (2026-11-29). The render module is built in `media-worker/src/`: eight typed jobs, the `media` queue consumer, one brand template with a title and lower-third overlay, and a pinned image with FFmpeg and Chromium. 55 tests pass against real FFmpeg and a real HyperFrames render, on your Mac and inside the image with no network and a 2 CPU limit (`cd media-worker && npm test`). The render tests also pass as UID 10001 on a read-only filesystem. A real BullMQ job through Redis ran end to end with a fake API (`scripts/queue-smoke.ts`). Steps 1 to 13 are done, with the gaps listed below. Still open:
 - **Step 13, the API side:** the worker calls three internal routes that part 2 has not built (see "Contract with part 2"). Until then the worker runs only against a fake API.
-- **Step 12, container limits and no network:** the per-job timeout, the kill and the scratch cleanup are done and tested. The CPU and memory limits and the blocked network are Compose settings, and there is no `media-worker` service in `docker-compose.yml` yet. It waits for part 7's mounts. The test image ran under `--cpus 2 --memory 2g`.
-- **Step 9, partly:** the caption style and the loudness target come from the template, and editing them changes the output (tested). `fonts`, `colours`, `intro`, `outro`, `lowerThird` and `safeMarginPercent` are validated but unused until step 11.
+- **Step 12, container limits and network:** the per-job timeout, the process-group kill (it reaches Chrome) and the scratch cleanup are done and tested. The CPU and memory limits and the blocked network are Compose settings, and there is no `media-worker` service in `docker-compose.yml` yet. It waits for part 7's mounts. The test image ran under `--network none --cpus 2 --memory 4g`.
+- **Step 9, partly:** the caption style, the loudness target, and the accent colour of the lower third come from the template, and editing them changes the output (tested). `fonts`, `intro`, `outro`, the other `colours` and `safeMarginPercent` are validated but unused.
+- **Not measured:** render time on your VM, and a manual review of one full render with real footage.
 - **Parts 7 and 8 are not started.** Inputs are read from `footage/`, `broll/` and `renders/` under `NAS_MOUNT_PATH`, and outputs are saved into `renders/` by a small `publish` function in `consumer.ts`. Part 7's storage module replaces it.
 
 **Location:** the render module in `media-worker/`
@@ -39,12 +39,13 @@ Run FFmpeg and template renders as isolated jobs: probe, proxy, cut, captions, l
 media-worker/
 ├── src/schemas.ts     job parameters (zod), the job message, the template format
 ├── src/ffmpeg.ts      pure functions: parameters in, FFmpeg arguments out. Parsers for probe, loudnorm and the detectors
-├── src/jobs.ts        one handler per job type, and `inPath` (which folders a job may read)
+├── src/jobs.ts        one handler per job type, `inPath` (which folders a job may read), and the renderer's environment
 ├── src/exec.ts        runs a program with no shell, kills it at the deadline
 ├── src/consumer.ts    the `media` queue consumer, pre-flight, publish, the API client
 ├── src/main.ts        starts the consumer
-├── templates/         brand-title-v1.json
-├── test/              47 tests on generated fixtures
+├── templates/         brand-title-v1.json, and brand-title-v1.overlay/ (its HyperFrames project)
+├── test/              55 tests on generated fixtures
+├── poc/               step 10's two proofs of concept (sources only)
 ├── scripts/queue-smoke.ts   one real job through Redis
 └── Dockerfile         targets: base, build, test, runtime
 ```
@@ -67,6 +68,10 @@ docker build --target test -t media-worker-test . && docker run --rm --cpus 2 --
 | The captions QC check always reports `skipped` | Reading text off a frame needs OCR or a person. The job tells you to review the thumbnail frames at the caption times |
 | Frame rate is the stream's nominal rate (`r_frame_rate`) | `avg_frame_rate` read 24.86 on a 25 fps file, because audio padding makes the stream a few milliseconds longer than its frames |
 | Scratch is removed after success and after a timeout, and kept after any other failure | The 24-hour retention sweep in part 7 removes the kept ones. A retry of the same job removes its own leftovers first |
+| A job's process group is killed on timeout, not just the process | HyperFrames starts Chrome. Killing only the CLI would leave Chrome running. The test counts Chromium processes while the job runs, and after the kill |
+| The render job refuses to run without `HYPERFRAMES_BROWSER_PATH` | Without it HyperFrames downloads its own 200 MB Chrome into the job's home folder. A worker with no network must fail with a clear reason instead. The image sets the path to its Chromium |
+| The renderer gets a minimal environment: `PATH`, a `HOME` inside scratch, telemetry off, update check off | It never sees `INTERNAL_SERVICE_TOKEN` or any other variable of the worker, and its caches die with the job |
+| Overlay text is plain text, 80 characters at most, with no angle brackets or control characters | It goes onto the picture through the template's variables. The check is defence in depth, on top of the renderer setting text content |
 | One job at a time | CPU render on 6 to 8 cores (README, "Open items") |
 | `-progress` output is turned into a 0 to 1 fraction, sent at most every 2 seconds | Progress is a courtesy. A failed progress call never fails the job |
 
@@ -75,6 +80,8 @@ Presets are the starting values from [../media-specs.md](../media-specs.md) and 
 ## FFmpeg build
 
 The image uses Debian bookworm's `ffmpeg` (5.1.x). Its build has `--enable-gpl`, `--enable-libx264` and `--enable-libass`, and not `--enable-nonfree`. GPL applies if you distribute the binary or a build that links it. Rendering your own videos on your own server doesn't distribute it. Check the licence again if you ever ship the image. Your Mac's Homebrew FFmpeg has no libass, so caption tests skip there.
+
+**Chromium.** The image installs Debian's `chromium` (156, bookworm). Chrome for Testing, which HyperFrames downloads by itself, has no Linux ARM64 build, and Debian's runs on both ARM64 and your x86_64 VM. HyperFrames starts Chrome without its sandbox unless `HYPERFRAMES_CHROME_SANDBOX=1`. That is acceptable here, because Chrome only opens our own template, with text we validated, and no network. It is not acceptable for anything that loads outside content.
 
 ## Build steps
 
@@ -148,7 +155,7 @@ Store templates as JSON in `media-worker/templates/`: fonts, colors, intro and o
 
 **Done when:** editing a template changes the output, with no code change.
 
-**Result:** partly done (see status). The template is validated, and font names can't carry a comma or a quote into an ASS style.
+**Result:** partly done (see status). The template is validated, and font names can't carry a comma or a quote into an ASS style. The loudness target, the caption style and `colours.primary` (the lower third's accent) drive the output, and the tests change each one and measure the difference. The overlay's timing and layout live in `templates/brand-title-v1.overlay/index.html`, so editing that file changes the output with no code change either.
 
 ### Step 10: Remotion or HyperFrames
 
@@ -158,11 +165,51 @@ Remotion's FAQ describes a free license for individuals and small teams up to th
 
 **Done when:** a decision is written here, with the reason.
 
+**Result: done (2026-11-29).** The same design was built twice (`media-worker/poc/`): a 5 second, 1080p, 30 fps transparent overlay with a title card and a name bar (lower third) that slides in, each taking its text and accent colour as variables. Both were rendered to ProRes 4444 with alpha and composited over a test pattern with FFmpeg. The frames match: the title is gone by 3.5 s, the name bar is mid-slide at 2 s and fully in at 3.5 s, and the edges are clean.
+
+| | HyperFrames 0.9.86 | Remotion 4.0.547 |
+|---|---|---|
+| **Licence** | Apache-2.0 (`LICENSE` in the repository, and the npm package). No size limits | Free for an individual, or a for-profit company of up to 3 employees (`LICENSE.md`). A company licence is required above that. The terms change in 5.0, so read them again then |
+| **Authoring** | Plain HTML, CSS and GSAP. Variables are declared in the file and passed as `--variables` JSON | React and TypeScript. Props are passed as `--props` JSON |
+| **Alpha output** | MOV (ProRes 4444) and WebM | ProRes 4444, and VP8 or VP9 WebM |
+| **Render time, 5 s overlay, M2 Max, warm** | 7.5 to 8 s, as MOV or WebM | 4.4 s as ProRes. 120 to 130 s as VP8 with alpha, which is encoder-bound. The first run took 142 s, including its Chrome download and bundling |
+| **Render time in the image** (arm64 Docker VM, 2 CPUs, software rendering) | 10 to 85 s, varying between runs. HyperFrames reports a low-memory profile and uses one capture worker | not run |
+| **Output size, 5 s ProRes 4444** | 19.8 MB | 19.1 MB |
+| **What it fetches** | The starter loads GSAP from a CDN, and the compiler fetches web fonts for the default family. Telemetry and an update check are on by default. It downloads its own Chrome if none is set. Each has a fix, listed below | Downloads a headless Chrome on first render, which must be baked into the image. Not tested without network |
+| **Maturity** | Young. 0.9.86 was current when this started and 0.9.106 was out by the time it finished | Mature, with a long release history |
+
+**Decision: HyperFrames renders every template for now.** Remotion is not used.
+- **The licence has no ceiling.** Remotion's free tier ends at 3 employees. You are one person today, so it would cost nothing now, but a template engine is a poor place to carry a future licence decision.
+- **The variables map straight onto the template.** The overlay reads `title`, `name`, `role` and `accent`, and the job fills them from its parameters and from `colours.primary` in the template JSON. The code never builds a markup string.
+- **Plain HTML is easy to review and edit** by hand or by an agent, and a template folder is a handful of small files.
+- **Speed doesn't separate them.** Remotion was faster in ProRes on the Mac, by 3 seconds on a 5 second clip. Titles and lower thirds are short, and both finish well inside the job limit.
+
+**What it costs:**
+- HyperFrames is young and moves fast. The version is pinned in `package.json` and the lockfile, and the render tests run on every upgrade. Treat an upgrade as a change to test, not a routine bump.
+- Remotion's ecosystem is larger, with more ready-made React components. If a future template needs that, the template JSON's `overlay.engine` is where a second engine plugs in. Only `hyperframes` exists today, and the job interface doesn't change.
+- Revisit this if a HyperFrames upgrade breaks a template, or if you need something it can't draw.
+
+**Templates by engine:** `brand-title-v1` (title card and lower third): HyperFrames.
+
+**Switches that make HyperFrames safe to run with no network** (all set by the render job or the image):
+- Vendor GSAP in `assets/` and declare fonts with `@font-face` to files in `assets/fonts/`, so nothing is fetched. The template does both. DejaVu Sans is free to redistribute (its licence is in the Debian package).
+- `HYPERFRAMES_NO_TELEMETRY=1`, `DO_NOT_TRACK=1` and `HYPERFRAMES_NO_UPDATE_CHECK=1`.
+- `HYPERFRAMES_BROWSER_PATH` to the image's Chromium.
+
+I did not send the HyperFrames skill's optional usage note, since it sends data to a third party and you hadn't agreed to it.
+
 ### Step 11: Template render
 
 Render the title or lower-third overlay with the chosen tool, then composite it with FFmpeg.
 
 **Done when:** the overlay appears in the final file.
+
+**Result: done.** The `render_template` job copies the template's overlay project into scratch, writes the variables (title, name, role, and the accent from `colours.primary`), renders a ProRes 4444 clip with alpha at a frame rate HyperFrames accepts, and lays it over the video. `startSeconds` says where the overlay begins. The output is as long as the video, whatever the overlay does at the end. The ProRes clip is temporary and is never published.
+- **The overlay is there when it should be.** For a 10 s video with `startSeconds: 1`, the frame at 0.5 s matches the plain render, the frame at 2.5 s differs from it, and the frame at 8 s matches it again.
+- **Editing the template changes the output.** `colours.primary` set to red instead of blue turns the bar red, measured on a frame.
+- **A template with no `overlay` is an error**, not a silent copy of the input.
+- **A timeout kills the renderer and Chrome.** The test watches Chromium start, then die.
+- **It ran in the image** with `--network none`, as UID 10001 on a read-only filesystem, with 2 CPUs.
 
 ### Step 12: Limits and timeouts
 
@@ -170,7 +217,7 @@ Set container CPU and memory limits, a per-job timeout, and a kill on timeout. C
 
 **Done when:** a job that runs too long is killed, and its scratch is removed.
 
-**Result:** done for the timeout, the kill and the scratch. A one-second limit on a real master render kills FFmpeg, leaves no output file, reports `timeout`, and removes the scratch folder. CPU and memory limits and the blocked network are Compose settings that wait for the service. The job's `limits.cpus` also sets FFmpeg's thread count.
+**Result:** done for the timeout, the kill and the scratch. A one-second limit on a real master render kills FFmpeg, leaves no output file, reports `timeout`, and removes the scratch folder. A four-second limit on a template render kills HyperFrames and its Chrome. CPU and memory limits and the blocked network are Compose settings that wait for the service. The job's `limits.cpus` also sets FFmpeg's thread count.
 
 ### Step 13: Job integration
 
@@ -189,12 +236,13 @@ The worker calls these. `media-worker/src/consumer.ts` (`MediaApi`) is the typed
 | `POST /internal/media-jobs/:jobId/progress` | `{ fraction }`, 0 to 1 |
 | `POST /internal/media-jobs/:jobId/result` | `{ runId, result, outputs: [{ path, sha256, bytes }] }`. `result` depends on the job type. A QC job returns `{ status, checks, probe }`. `path` is relative to the NAS mount. Idempotent: the same job can report twice |
 | `POST /internal/media-jobs/:jobId/failure` | `{ runId, kind: 'timeout' \| 'preflight' \| 'error', message }`. Reported on every failed attempt, including ones that will be retried |
-| **queue** `media` | Job data `{ jobId, runId, params, template?, limits? }`. `params` is one of the seven types in `src/schemas.ts`. Enqueue with `attempts` (the footage pipeline says 2 for `render`, 1 for `qc`) and a backoff |
+| **queue** `media` | Job data `{ jobId, runId, params, template?, limits? }`. `params` is one of the eight types in `src/schemas.ts`. `render_template` takes `{ input, output, preset, startSeconds?, title, name, role }`, and its result has the template version, the engine and the overlay render time. Enqueue with `attempts` (the footage pipeline says 2 for `render`, 1 for `qc`) and a backoff |
 
 ## Verification
 
 - Fixture clips with known durations, a black section, a silent section and no audio, generated by `test/fixtures.ts` with FFmpeg's test sources. Nothing binary is committed.
 - QC outputs for the fixtures are asserted in `test/jobs.test.ts`. They are not golden files.
+- Template render tests use a real HyperFrames render. They skip on a machine with no browser, and the image has one.
 - `scripts/queue-smoke.ts`: one real job through Redis and BullMQ.
 - **Not done:** a manual review of one full render with real footage.
 
@@ -202,13 +250,15 @@ The worker calls these. `media-worker/src/consumer.ts` (`MediaApi`) is the typed
 
 - CPU render time on your server. Not measured: the test clips are 10 seconds long. Measure it with real footage, once you know the hardware. The server specs decide whether this part needs its own machine.
 - Font licensing for captions and titles.
-- Remotion's and HyperFrames' license terms, which you must check before you rely on them.
+- Licences: checked on 2026-11-29 (see step 10). HyperFrames is Apache-2.0. Remotion is not used. Read Remotion's terms again before ever using it, since 5.0 changes them.
+- HyperFrames moves fast. Upgrade on purpose, with the tests.
+- Render time in the image is wide (10 to 85 s for a 5 second overlay on a limited Docker VM). Measure it on your VM, and set the job's `timeoutSeconds` from that.
 - FFmpeg build licensing depends on the codecs you enable. Note the build options you use.
 
 ## Done when
 
-- Steps 1 to 13 pass. Steps 1 to 9, 12 and 13 do, with the gaps in the status. Steps 10 and 11 are open.
-- A footage clip goes through probe, cut, captions, loudness, QC, and a template render, and the result is an artifact you can review.
+- Steps 1 to 13 pass, with the gaps in the status.
+- A footage clip goes through probe, cut, captions, loudness, QC, and a template render, and the result is an artifact you can review. Each of those jobs works and is tested on its own. They have not yet been chained on one real clip, because the pipeline that does it needs the API's media routes.
 
 ## See also
 

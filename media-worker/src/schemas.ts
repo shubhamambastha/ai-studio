@@ -72,6 +72,21 @@ const qc = z.object({
   targetLufs: z.number().min(-40).max(-5).optional(),
 });
 
+/** Text that goes onto the picture. No control characters or angle brackets, and short enough to fit the design. */
+const overlayText = z.string().min(1).max(80).regex(/^[^\u0000-\u001f<>]+$/, 'plain text');
+
+const renderTemplate = z.object({
+  type: z.literal('render_template'),
+  input: relPath,
+  output: outMp4,
+  preset,
+  /** Seconds into the video where the title and lower third begin. */
+  startSeconds: seconds.default(0),
+  title: overlayText,
+  name: overlayText,
+  role: overlayText,
+});
+
 const thumbnail = z.object({
   type: z.literal('thumbnail'),
   input: relPath,
@@ -80,7 +95,7 @@ const thumbnail = z.object({
   timestamps: z.array(seconds).min(1).max(20),
 });
 
-export const jobParams = z.discriminatedUnion('type', [probe, proxy, cutAndConcat, burnCaptions, normalizeLoudness, qc, thumbnail]);
+export const jobParams = z.discriminatedUnion('type', [probe, proxy, cutAndConcat, burnCaptions, normalizeLoudness, qc, renderTemplate, thumbnail]);
 export type JobParams = z.infer<typeof jobParams>;
 export type JobType = JobParams['type'];
 
@@ -113,7 +128,8 @@ export const template = z.object({
   colours: z.record(z.string(), hex).default({}),
   intro: z.object({ file: relPath, durationSeconds: seconds }).optional(),
   outro: z.object({ file: relPath, durationSeconds: seconds }).optional(),
-  lowerThird: z.object({ style: z.string().max(60), startSeconds: seconds, durationSeconds: seconds }).optional(),
+  /** The title and lower-third overlay: a HyperFrames project in `templates/<project>/`. Its timing is in its HTML. */
+  overlay: z.object({ engine: z.literal('hyperframes'), project: z.string().regex(/^[\w.-]{1,64}$/), durationSeconds: seconds }).optional(),
   captionStyle: z.object({
     fontName,
     fontSize: z.number().int().min(8).max(120),

@@ -1,26 +1,31 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deadline, run, TimeoutError } from '../src/exec.js';
 import * as ff from '../src/ffmpeg.js';
 import { inPath, runJob, type Ctx, type QcReport } from '../src/jobs.js';
 import { jobParams, mediaJob, template, type JobParams } from '../src/schemas.js';
-import { hasFilter, makeRoot } from './fixtures.js';
+import { hasChrome, hasFilter, makeRoot } from './fixtures.js';
 
 const tpl = template.parse(JSON.parse(readFileSync(new URL('../templates/brand-title-v1.json', import.meta.url), 'utf8')));
 let root: string;
 
 beforeAll(() => {
   root = makeRoot();
+  made.push(root);
 });
+
+const made: string[] = [];
+afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 const ctx = (over: Partial<Ctx> = {}): Ctx => ({
   root,
-  scratch: mkdtempSync(join(tmpdir(), 'scratch-')),
+  scratch: (made.push(mkdtempSync(join(tmpdir(), 'scratch-'))), made[made.length - 1]),
   template: tpl,
+  templatesDir: new URL('../templates', import.meta.url).pathname,
   limits: { timeoutSeconds: 60, cpus: 2, memoryMb: 2048 },
   deadline: deadline(60),
   progress: () => {},
@@ -243,6 +248,73 @@ describe('step 8: thumbnails', () => {
   it('refuses a timestamp past the end', async () => {
     await expect(go({ type: 'thumbnail', input: 'footage/tone-10s.mp4', outputPrefix: 'renders/t/late', timestamps: [10] })).rejects.toThrow(/past the end/);
   });
+});
+
+describe('step 11: template render', () => {
+  const live = hasChrome();
+  const text = { title: 'How I Edit Videos', name: 'Shubham Ambastha', role: 'Creator' };
+  const tmpl = (p: object) => ({ type: 'render_template', input: 'footage/tone-10s.mp4', preset: 'proxy', ...text, ...p }) as JobParams;
+  /** Mean absolute difference between the same frame of two videos, as 0 to 255 grey. */
+  const gray = (rel: string, t: number) =>
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', String(t), '-i', join(root, rel), '-frames:v', '1', '-vf', 'format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1e8 });
+  const diff = (a: string, b: string, t: number) => {
+    const x = gray(a, t), y = gray(b, t);
+    return x.reduce((n, v, i) => n + Math.abs(v - y[i]), 0) / x.length;
+  };
+  /** Average colour of a small box, as [r, g, b]. */
+  const colour = (rel: string, t: number, box: string) =>
+    [...execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', String(t), '-i', join(root, rel), '-frames:v', '1', '-vf', `crop=${box},scale=1:1,format=rgb24`, '-f', 'rawvideo', '-'])];
+
+  it('rejects text that could carry markup, and empty text', () => {
+    expect(jobParams.safeParse(tmpl({ title: '<script>alert(1)</script>' }).valueOf()).success).toBe(false);
+    expect(jobParams.safeParse(tmpl({ name: '' }).valueOf()).success).toBe(false);
+    expect(jobParams.safeParse(tmpl({ role: 'x'.repeat(81) }).valueOf()).success).toBe(false);
+  });
+  it.skipIf(!live)('shows the title and lower third only while the overlay plays, and keeps the length', { timeout: 600_000 }, async () => {
+    await go({ type: 'proxy', input: 'footage/tone-10s.mp4', output: 'renders/tpl/plain.mp4' });
+    const { result } = await go(tmpl({ output: 'renders/tpl/templated.mp4', startSeconds: 1 }), ctx({ limits: { timeoutSeconds: 400, cpus: 2, memoryMb: 2048 }, deadline: deadline(400) }));
+    expect(Math.abs(dur('renders/tpl/templated.mp4') - 10)).toBeLessThan(0.1);
+    expect(result).toMatchObject({ engine: 'hyperframes', template: 'brand-title-v1@1' });
+    // The overlay is 5 s and starts at 1 s: the title is up at 2.5 s, and nothing is added before 1 s or after 6 s.
+    expect(diff('renders/tpl/plain.mp4', 'renders/tpl/templated.mp4', 0.5)).toBeLessThan(1);
+    expect(diff('renders/tpl/plain.mp4', 'renders/tpl/templated.mp4', 2.5)).toBeGreaterThan(3);
+    expect(diff('renders/tpl/plain.mp4', 'renders/tpl/templated.mp4', 8)).toBeLessThan(1);
+  });
+  it.skipIf(!live)('takes its accent colour from the template: editing the JSON changes the output', { timeout: 900_000 }, async () => {
+    const bar = '4:20:97:425'; // w:h:x:y, the accent bar at 960x540 (192 px in from the left at 1080p)
+    const slow = { limits: { timeoutSeconds: 400, cpus: 2, memoryMb: 2048 }, deadline: deadline(400) };
+    await go(tmpl({ output: 'renders/tpl/blue.mp4', startSeconds: 0 }), ctx(slow));
+    await go(tmpl({ output: 'renders/tpl/red.mp4', startSeconds: 0 }), ctx({ ...slow, template: { ...tpl, colours: { ...tpl.colours, primary: '#FF0000' } } }));
+    const [br, , bb] = colour('renders/tpl/blue.mp4', 3, bar);
+    const [rr, , rb] = colour('renders/tpl/red.mp4', 3, bar);
+    expect(bb).toBeGreaterThan(br + 80); // blue bar
+    expect(rr).toBeGreaterThan(rb + 80); // red bar
+  });
+  it('a template with no overlay is an error, not a plain copy', async () => {
+    const { overlay: _, ...none } = tpl;
+    await expect(go(tmpl({ output: 'renders/tpl/x.mp4' }), ctx({ template: none }))).rejects.toThrow(/no overlay/);
+  });
+  it('refuses a start past the end of the video', async () => {
+    await expect(go(tmpl({ output: 'renders/tpl/x.mp4', startSeconds: 20 }))).rejects.toThrow(/past the end/);
+  });
+  it.skipIf(!live)('kills the renderer and its Chrome when the job times out', async () => {
+    // Counts renderer processes. Linux (the image has no pgrep) reads /proc, and macOS asks pgrep.
+    const chromes = () => {
+      if (existsSync('/proc/self')) return readdirSync('/proc').filter((d) => /^\d+$/.test(d)).filter((d) => { try { return /chromium/.test(readFileSync(`/proc/${d}/cmdline`, 'utf8').split('\0')[0]); } catch { return false; } }).length;
+      try { return execFileSync('pgrep', ['-f', 'chrome-headless-shell'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean).length; } catch { return 0; }
+    };
+    const before = chromes();
+    let seen = 0; // the most Chrome processes alive while the job ran: proves there was something to kill
+    const watch = setInterval(() => (seen = Math.max(seen, chromes() - before)), 200);
+    const c = ctx({ deadline: { at: Date.now() + 4000, seconds: 4 } });
+    await expect(runJob(c, jobParams.parse(tmpl({ output: 'renders/tpl/killed.mp4' })))).rejects.toBeInstanceOf(TimeoutError);
+    clearInterval(watch);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(seen).toBeGreaterThan(0);
+    expect(chromes()).toBeLessThanOrEqual(before);
+    expect(existsSync(join(root, 'renders/tpl/killed.mp4'))).toBe(false);
+  });
+  it.skipIf(live)('is skipped here: no Chrome for HyperFrames', () => {});
 });
 
 describe('step 12: limits', () => {
