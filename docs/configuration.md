@@ -15,7 +15,7 @@
 | Model registry | `worker/config/models.json` | The owner, in a commit | Yes |
 | Approval policies | The `approval_policies` table | The owner, in the Settings screen | Seeded values in migration `006` |
 | Agent configurations | The `agents` table | The owner, in the Agents screens | Seed files in `api/seed/agents/` |
-| Brand templates | `media-worker/templates/*.json` | The owner, in a commit | Yes |
+| Brand templates | `media-worker/templates/*.json`, and each template's overlay folder | The owner, in a commit | Yes |
 | Compose settings | `docker-compose.yml` | The owner, in a commit | Yes |
 
 ## Environment variables
@@ -43,6 +43,7 @@ Required means the service won't start without it.
 | `CONFIGURED_PROVIDERS` | `api` | No | Providers that have a key, for example `anthropic,openai`. Docker Compose derives it from the worker's keys, so the API never holds them |
 | `MODELS_PATH` | `api` | No | Where the model registry (`worker/config/models.json`) is mounted. Defaults to the file in the repository |
 | `INTERNAL_SERVICE_TOKEN` | `api`, `worker`, `media-worker` | Yes | Shared token for internal endpoints |
+| `API_URL` | `worker`, `media-worker` | No | Where the API's internal endpoints are, for example `http://api:3001/api/v1`. The worker and the media worker refuse to start without it |
 | `LOG_LEVEL` | all | No | `info` by default. `debug` may print more detail. Never enable it with prompts logged |
 
 ### Model providers
@@ -86,7 +87,9 @@ Required means the service won't start without it.
 |---|---|---|---|
 | `NAS_MOUNT_PATH` | `media-worker` | No | Default `/mnt/media` |
 | `SCRATCH_PATH` | `media-worker` | No | Default `/srv/ai-studio/scratch` |
-| `MIN_FREE_DISK_PERCENT` | `media-worker` | No | Default `20` |
+| `MIN_FREE_DISK_PERCENT` | `media-worker` | No | Default `20`. A job fails before it starts if the NAS has less free space than this |
+| `HYPERFRAMES_BROWSER_PATH` | `media-worker` | No | The Chromium that renders titles and lower thirds. The image sets it to `/usr/bin/chromium`. Set it yourself when you run outside the image. A template render refuses to run without it, because HyperFrames would otherwise download its own 200 MB browser |
+| `HYPERFRAMES_BIN` | `media-worker` | No | Tests only: use a different HyperFrames command. Leave unset. The version in `media-worker/package-lock.json` is the one that runs |
 
 ### Budgets and limits
 
@@ -102,7 +105,8 @@ Required means the service won't start without it.
 | File | Purpose |
 |---|---|
 | `worker/config/models.json` | Allowed models: provider, model ID, prices per million tokens, context size |
-| `media-worker/templates/*.json` | Brand templates: fonts, colours, intro and outro, caption style, loudness target |
+| `media-worker/templates/*.json` | Brand templates: fonts, colours, intro and outro, the overlay project, caption style, loudness target |
+| `media-worker/templates/<name>.overlay/` | A template's title and lower-third overlay: a HyperFrames project (HTML, vendored GSAP, font files). It must not fetch anything from the network |
 | `api/seed/agents/*.md` | Seed agent instructions |
 | `secrets/google-oauth-token.enc` | Encrypted Google refresh token (not committed) |
 | `db/migrations/*.sql` | Schema |

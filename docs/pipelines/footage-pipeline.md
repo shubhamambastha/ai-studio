@@ -36,7 +36,7 @@ Take footage you've shot for an approved script, produce a reviewed rough cut wi
 | `probeResults` | object per asset | Duration, streams, resolution, frame rate |
 | `transcriptArtifactId` | UUID | Optional. Filled when transcription runs |
 | `cutPlanArtifactId` | UUID | Filled by the cut planner |
-| `renderJobId` | string | The media job for the render |
+| `renderJobIds` | string array | The media jobs of the render, in order (see "Media job protocol") |
 | `qcReportArtifactId` | UUID | Filled after QC |
 | `previewAssetId` | UUID | The rendered file awaiting approval |
 | `deliveryExternalActionId` | UUID | The Drive upload, once proposed |
@@ -52,8 +52,8 @@ Take footage you've shot for an approved script, produce a reviewed rough cut wi
 | `transcribe` | optional action | proxy audio | `transcriptArtifactId` | no | 2 | skip. The cut plan is then built from visual sampling only, and the owner is told |
 | `cut_planner` | agent | script, `probeResults`, transcript | `cutPlanArtifactId` | no | 3 | fail step |
 | `gate_1_approve_cut` | gate | cut plan, proxy preview | decision, or a rework note | yes | none | after 2 reworks, owner chooses |
-| `render` | media job | approved cut plan, template | `renderJobId`, rendered file | no | 2 | fail step. Scratch is cleaned up |
-| `qc` | media job | rendered file | `qcReportArtifactId` | no | 1 | QC failure does not retry. It goes to gate 2 with the report |
+| `render` | media jobs, chained | approved cut plan, template | `renderJobIds`, rendered file | no | 2 per job | fail step. A timed-out job is killed with its renderer, and its scratch is removed |
+| `qc` | media jobs (`qc`, then `thumbnail`) | rendered file | `qcReportArtifactId` | no | 1 | QC failure does not retry. It goes to gate 2 with the report |
 | `gate_2_approve_preview` | gate | rendered file, QC report | decision, or a rework note | yes | none | rework returns to the cut planner or the render, as the owner chooses |
 | `deliver` | external action | `previewAssetId`, delivery folder | `deliveryExternalActionId` | yes, if the policy requires it | 3 | fail run after retries. The file stays in renders |
 | `persist_final` | deterministic | delivery result | asset and artifact records | no | 3 | fail run |
@@ -80,20 +80,42 @@ flowchart TD
 
 ## Media job protocol
 
-Each media job is a message on the `media` queue:
+Each media job is one operation, sent as a message on the `media` queue. The typed source is `media-worker/src/schemas.ts`, and the build notes are in [../build/09-video-worker.md](../build/09-video-worker.md).
 
 ```json
 {
   "jobId": "5d6e7f80-...",
   "runId": "c2d3e4f5-...",
-  "type": "render",
-  "inputs": { "assetIds": ["..."], "cutPlanArtifactId": "..." },
+  "params": {
+    "type": "cut_and_concat",
+    "input": "footage/2026-11-28_clip-a.mp4",
+    "output": "renders/2026-11-29_youtube_c2d3e4f5/cut_v1.mp4",
+    "preset": "master",
+    "segments": [{ "inSeconds": 12.4, "outSeconds": 31.0 }, { "inSeconds": 40.0, "outSeconds": 52.5 }]
+  },
   "template": "brand-title-v1",
   "limits": { "timeoutSeconds": 3600, "cpus": 4, "memoryMb": 6144 }
 }
 ```
 
-The media worker reports progress and the result through the internal endpoints. A job that exceeds its timeout is killed, and its scratch folder is removed.
+- **Paths, not asset IDs.** `input` and `output` are paths relative to the NAS mount. The pipeline looks up an asset ID through the API before it enqueues. Inputs come only from `footage/`, `broll/` and `renders/`, and outputs go only to `renders/`. An existing file is never overwritten with different content, so every re-render gets a new version in its name.
+- **No commands.** A job carries values (paths, seconds, text). It never carries a filter string or an argument list.
+- **Types:** `probe`, `proxy`, `cut_and_concat`, `burn_captions`, `render_template`, `normalize_loudness`, `qc`, `thumbnail`.
+- **Result.** The media worker reports progress, then the result, then or instead a failure, through the internal endpoints. The result lists each output file with its SHA-256 and size. A `qc` job's result is the QC report, which the API stores as the `qc_report` artifact. A failure carries a kind: `timeout`, `preflight` or `error`. Each failed attempt is reported, including ones that will be retried.
+- **Time and cleanup.** A job that exceeds its timeout is killed, with any renderer it started, and its scratch folder is removed.
+
+### The render node is a chain
+
+The `render` node runs these jobs in order. Each reads the file the one before it saved in `renders/<run>/`, and the pipeline picks the names.
+
+| Order | Job | Does | Skipped when |
+|---|---|---|---|
+| 1 | `cut_and_concat` | Cuts the kept segments of the approved cut plan and joins them, in the master preset | Never |
+| 2 | `burn_captions` | Burns in the captions with the template's style | The run has no burned-in captions |
+| 3 | `render_template` | Adds the title and lower third, starting at `startSeconds` | The template has no overlay |
+| 4 | `normalize_loudness` | Sets the loudness to the template's target, and copies the picture unchanged | Never |
+
+The `qc` node then runs `qc` on the result, and `thumbnail` on the caption times, so the owner can check burned-in captions by eye. The picture is re-encoded in steps 1 to 3. If that costs visible quality in a real render, merge the steps into one FFmpeg call.
 
 ## Cut plan rules
 
@@ -117,7 +139,8 @@ These run in the `qc` node. Thresholds are in [media-specs.md](../media-specs.md
 - Integrated loudness and true peak are within target.
 - No unintended black frames or long freezes.
 - Audio is present for the whole duration.
-- Captions, if burned in, appear at the right times on sampled frames.
+- Captions, if burned in: the `qc` job reports this check as skipped, because reading text off a frame needs OCR or a person. The `thumbnail` frames at the caption times go to gate 2 for the owner to look at.
+- Black frames, frozen frames and silence are flags for gate 2, not failures. Resolution, codec, audio, loudness, true peak and duration are failures.
 
 ## Outputs
 
@@ -154,7 +177,7 @@ These run in the `qc` node. Thresholds are in [media-specs.md](../media-specs.md
 ## Notes for the build
 
 - Keep media processing in `media-worker`. The worker only sends jobs and records results.
-- Start with the fixed FFmpeg templates. HyperFrames and Remotion come after the proof of concept in part 9.
+- Titles and lower thirds are rendered by HyperFrames, then composited by FFmpeg. Remotion is not used (decided 2026-11-29, see part 9, step 10).
 - The owner's finishing work in DaVinci Resolve is not part of this pipeline. The delivered file is the starting point for it.
 
 ## Editing loop (proposed)
