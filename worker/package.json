@@ -3,20 +3,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc --noEmit false --outDir dist && cp -R config dist/config",
     "test": "vitest run",
     "smoke": "tsx scripts/smoke.ts",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "start": "node dist/src/main.js",
+    "verify:docker": "node dist/scripts/verify-docker.js",
+    "dev": "tsx src/main.ts"
   },
   "dependencies": {
     "@langchain/anthropic": "1.6.6",
     "@langchain/core": "1.5.1",
     "@langchain/google-genai": "2.3.7",
+    "@langchain/langgraph": "1.7.5",
+    "@langchain/langgraph-checkpoint-postgres": "1.1.4",
     "@langchain/openai": "1.8.5",
+    "bullmq": "6.7.10",
+    "ioredis": "6.1.0",
+    "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

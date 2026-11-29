@@ -1,0 +1,92 @@
+import type { ModelCallRecord } from './llm/index.js';
+import type { EventType, RunContext, RunFlags, RunStatus, StepStatus } from './types.js';
+
+/**
+ * Everything the worker asks of the API. Product records are written only through here.
+ * The worker never sees a database role for `public`, so this is the only door.
+ * Part 2 must implement these (see docs/build/04-langgraph-worker.md, "Contract with part 2").
+ */
+export interface InternalApi {
+  getContext(runId: string): Promise<RunContext>;
+  getRunFlags(runId: string): Promise<RunFlags>;
+  listRunningRuns(): Promise<string[]>;
+  setRunStatus(runId: string, status: RunStatus, extra?: { error?: string; reason?: 'budget' | 'error' }): Promise<void>;
+  /** Idempotent on (runId, position): a replayed node gets the same step back. */
+  upsertStep(s: { runId: string; position: number; name: string; agentId?: string; input?: unknown }): Promise<{ id: string }>;
+  patchStep(id: string, p: StepPatch): Promise<void>;
+  saveArtifact(a: { runId: string; stepId?: string; kind: string; content: unknown }): Promise<{ id: string }>;
+  getArtifact(id: string): Promise<{ id: string; kind: string; content: unknown }>;
+  approveArtifact(id: string): Promise<void>;
+  /** Idempotent on `key`: re-opening after a resume returns the same approval with created=false. */
+  openApproval(a: { runId: string; stepId?: string; key: string; action: string; preview: unknown }): Promise<{ id: string; created: boolean }>;
+  recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }): Promise<void>;
+  recordToolCall(r: ToolCallRecord & { runId: string; stepId?: string }): Promise<void>;
+  postEvent(e: { runId: string; type: EventType; stepId?: string; data?: unknown }): Promise<void>;
+}
+
+export interface StepPatch {
+  status?: StepStatus;
+  output?: unknown;
+  attempts?: number;
+  provider?: string;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+  error?: string;
+}
+
+export interface ToolCallRecord {
+  toolName: string;
+  inputRedacted: unknown;
+  outputSummary: string;
+  status: 'ok' | 'error';
+  error?: string;
+  durationMs: number;
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** fetch with the service token and retries. Retries network errors, 429 and 5xx; never other 4xx. */
+export class HttpApi implements InternalApi {
+  constructor(
+    private baseUrl: string,
+    private token: string,
+    private o: { attempts?: number; backoffMs?: number; fetch?: typeof fetch } = {},
+  ) {}
+
+  private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const attempts = this.o.attempts ?? 3;
+    const f = this.o.fetch ?? fetch;
+    for (let n = 1; ; n++) {
+      try {
+        const res = await f(this.baseUrl + path, {
+          method,
+          headers: { 'content-type': 'application/json', 'x-internal-token': this.token },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
+        const err = new Error(`${method} ${path} -> ${res.status}`);
+        if (res.status !== 429 && res.status < 500) throw Object.assign(err, { permanent: true });
+        throw err;
+      } catch (e) {
+        if ((e as { permanent?: boolean }).permanent || n >= attempts) throw e;
+        await wait((this.o.backoffMs ?? 250) * 2 ** (n - 1));
+      }
+    }
+  }
+
+  getContext = (id: string) => this.call<RunContext>('GET', `/internal/runs/${id}/context`);
+  getRunFlags = (id: string) => this.call<RunFlags>('GET', `/internal/runs/${id}/flags`);
+  listRunningRuns = async () => (await this.call<{ ids: string[] }>('GET', '/internal/runs?status=running')).ids;
+  setRunStatus = (id: string, status: RunStatus, extra = {}) => this.call<void>('POST', `/internal/runs/${id}/status`, { status, ...extra });
+  upsertStep = (s: Parameters<InternalApi['upsertStep']>[0]) => this.call<{ id: string }>('POST', '/internal/steps', s);
+  patchStep = (id: string, p: StepPatch) => this.call<void>('PATCH', `/internal/steps/${id}`, p);
+  saveArtifact = (a: Parameters<InternalApi['saveArtifact']>[0]) => this.call<{ id: string }>('POST', '/internal/artifacts', a);
+  getArtifact = (id: string) => this.call<{ id: string; kind: string; content: unknown }>('GET', `/internal/artifacts/${id}`);
+  approveArtifact = (id: string) => this.call<void>('PATCH', `/internal/artifacts/${id}`, { approved: true });
+  openApproval = (a: Parameters<InternalApi['openApproval']>[0]) => this.call<{ id: string; created: boolean }>('POST', '/internal/approvals', a);
+  recordModelCall = (r: Parameters<InternalApi['recordModelCall']>[0]) => this.call<void>('POST', '/internal/model-calls', r);
+  recordToolCall = (r: Parameters<InternalApi['recordToolCall']>[0]) => this.call<void>('POST', '/internal/tool-calls', r);
+  postEvent = (e: Parameters<InternalApi['postEvent']>[0]) => this.call<void>('POST', '/internal/events', e);
+}
