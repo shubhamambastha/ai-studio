@@ -16,7 +16,7 @@ for (const m of readFileSync(join(root, 'docs/README.md'), 'utf8').matchAll(/\|\
 const group = p => ['README.md','ai-studio-plan.md','docs/FEATURES.md','docs/FLOWS.md','docs/architecture.md','docs/VIDEO-EDITING-EXPERIENCE.md'].includes(p) ? 'Start here'
   : p.startsWith('docs/build') ? 'Build guide' : p.startsWith('docs/pipelines') ? 'Pipelines'
   : p.startsWith('docs/adr') ? 'Decisions' : p.startsWith('docs/v2') ? 'v2' : p.startsWith('docs/templates') ? 'Templates' : 'Reference';
-const docs = rel.sort().map(p => ({ path: p, group: group(p), status: status[p] || null, visual: vis[p] || null,
+const docs = rel.sort().map(p => ({ path: p, group: group(p), status: status[p] || null, updated: statSync(join(root, p)).mtime.toISOString(), visual: vis[p] || null,
   md: readFileSync(join(root, p), 'utf8') }));
 writeFileSync(join(import.meta.dirname, 'data.js'), 'window.DOCS=' + JSON.stringify(docs) + ';');
 console.log(docs.length, 'docs;', docs.filter(d => !d.visual).map(d => d.path).join(', ') || 'all have visuals');

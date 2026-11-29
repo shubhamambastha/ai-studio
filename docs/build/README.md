@@ -1,6 +1,6 @@
 # AI Studio: Build Guide
 
-**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Parts 4 to 9 are not started.
+**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Part 4 is in progress: the engine, both pipeline definitions and the tests with a fake API are done, and the real-model and API-connected steps wait for a provider key and part 2's internal endpoints. Part 6 is in progress: the n8n service, both workflows, the idempotent API client and the backups are done and tested against mocks, and the real-account steps wait for you and for part 2's approvals. Parts 7 to 9 are not started.
 
 This guide breaks the build into parts. Each part has its own document with numbered steps. Every step ends with a **Done when** check, so you know it's finished before moving on.
 

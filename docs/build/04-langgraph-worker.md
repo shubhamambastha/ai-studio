@@ -1,6 +1,11 @@
 # Part 4: LangGraph worker
 
-**Status:** not started
+**Status:** in progress (2026-11-29). The engine is built in `worker/src/` and tested without the API or a model key: 31 new tests pass with a fake API and a fake model (`cd worker && npm test`), and `npm run build && npm run verify:docker` passes against the real Postgres (`langgraph` schema, `aistudio_worker` role) and Redis (BullMQ). Covered: steps 1, 2, 4, 5, 7 to 13, 16, and the checks in step 17. Still open:
+- **Steps 3, 12, 17, "in the API" halves:** the HTTP client is written and its retries are tested, but the endpoints it calls are part 2's. Rerun the checks once part 2 has them. See "Contract with part 2".
+- **Step 6:** needs a provider key. No key is set yet, so the real-model run waits.
+- **Steps 14 and 15:** both pipelines are defined (`worker/src/pipelines/`) and use `buildAgentGraph` for every agent, but a real run needs step 6 and part 2. `web_search`, `web_fetch`, `youtube_read` and `transcript_read` also wait for the integrations, so agents that list them run without those tools (the step input records `toolsUnavailable`).
+- **Not started:** a `worker` service in `docker-compose.yml`, and pruning checkpoints after 30 days.
+
 **Service:** `worker` (TypeScript, LangGraph.js, with LangChain.js utilities)
 **Features:** RN-01 to RN-06, AP-01 and AP-02 (engine side), ME-01, ME-02, ME-04, OB-01 to OB-06 (execution history and live updates), NF-03, NF-04
 **Decision:** [ADR 0001](../adr/0001-langchain-with-langgraph.md)
@@ -164,8 +169,55 @@ Every run must have a workflow record (the run), agent records (steps), model ca
 
 **Done when:** a failed run shows all of these in the API, and the totals match the model call records.
 
+## What was built, and what differs from the plan above
+
+| File | Role |
+|---|---|
+| `src/agent.ts` | `buildAgentGraph(config, deps)`: `agent`, `tools`, `check` and, when the config has an output schema, `structure`. A config with no tools skips the loop, one with no schema skips `structure` |
+| `src/pipeline.ts` | `buildPipeline(def, deps, checkpointer)`: node types `intake`, `agent`, `gate`, `persistFinal`, `notify`, plus rework, retry, cancel and budget |
+| `src/pipelines/` | The two definitions, as ordered lists of those node types |
+| `src/runner.ts` | `start`, `resume`, `retryStep`, `cancel`, `recover`. Sets the run status after the graph stops |
+| `src/api.ts` | `InternalApi` (the only door to product data), and `HttpApi` with retries |
+| `src/queue.ts`, `src/main.ts` | BullMQ consumer for `runs`, and startup (LangSmith check, checkpointer, recovery) |
+| `src/schemas.ts`, `memory.ts`, `tools.ts` | Zod versions of the output schemas, memory scope, native tools |
+
+Decisions made while building:
+
+- **Node retries skip model errors.** `callModel` already retries rate limits and overload 3 times, so a node retry on top would multiply the spend (3 x 3 calls). The node policy (3 attempts, doubling backoff) retries everything else: a failing API call, a tool error. A model error that survives `callModel` fails the step, and the owner can retry it (`retry-step`).
+- **A step's cost and tokens add up across its retries**, so the step total matches the model call records.
+- **Position numbers make replays safe.** Each step takes `nextPosition` from the state, and `POST /internal/steps` is idempotent on `(runId, position)`. A node that runs again after a crash or retry gets the same step row back. A rework gets a new position, so rejected attempts stay visible.
+- **Gates are idempotent before `interrupt()`**: the approval key is `runId:gate:reworkCount`, and `forced` for the forced choice. On resume the node runs again from its top, finds the approval already open, and does not emit `approval.opened` twice.
+- **The paused check looks at interrupts.** After a second `interrupt()` in the same node (the forced choice), `getState().next` is empty even though the run is paused. The runner checks the invoke result and the task interrupts too. Without that the run was reported `done`. A test covers it.
+- **`CREATE` on the database for the worker role.** `PostgresSaver.setup()` runs `CREATE SCHEMA IF NOT EXISTS`, and Postgres checks the database privilege before it checks whether the schema exists. `db/grants.sql` now grants `CREATE ON DATABASE` to `aistudio_worker`. The role still cannot read `public` (`db/verify.sql` checks this).
+- **Pipeline names** match the seeded rows: `youtube.ideas_to_script` and `product.idea_to_tickets`. Agents are looked up by their seeded name (`Idea Researcher`).
+- **Memory kinds:** `brand`, `fact` (research sources) and `feedback`, brand first, 6,000 characters at most. `feedback` is in because AGENTS.md says the writers read it.
+- **The product pipeline saves `ticket_batch`** (the kind in output-schemas.md), not `ticket_plan`.
+- **Picking an idea** (Gate 1 of the YouTube flow) travels as `decision.choice` on the resume job, and the next agent's prompt includes it.
+- **Not built:** `load_context` as a node (memories reach every agent through its prompt) and `actExternal` (parts 6 and 8).
+
+## Contract with part 2
+
+The worker calls these. The first group is in [api.md](../api.md). The second group is not in it yet, and part 2 has to add it. `worker/src/api.ts` is the typed source.
+
+| Endpoint | What the worker needs |
+|---|---|
+| `GET /internal/runs/:id/context` | `{ workspaceId, pipeline: { name, version }, input, budgetUsd, agents: { [agentName]: AgentConfig }, memories: [{ id, workspaceId, kind, content }] }`. `AgentConfig` is in `worker/src/types.ts` |
+| `POST /internal/steps` | Idempotent on `(runId, position)`. Returns `{ id }` |
+| `PATCH /internal/steps/:id` | `status`, `output`, `attempts`, `provider`, `model`, `inputTokens`, `outputTokens`, `costUsd`, `error` |
+| `POST /internal/approvals` | Idempotent on `key`. Returns `{ id, created }` |
+| `POST /internal/runs/:id/status` | `{ status, error?, reason?: 'budget' \| 'error' }` |
+| `POST /internal/model-calls`, `/tool-calls`, `/events` | `runId` and `stepId` added to the records in `src/llm/types.ts` and `src/api.ts` |
+| **new** `GET /internal/runs/:id/flags` | `{ cancelRequested, spentUsd }`. `spentUsd` is the sum of `model_calls`, so the budget guard sees spend from earlier attempts and earlier steps |
+| **new** `GET /internal/runs?status=running` | `{ ids }`, for crash recovery |
+| **new** `GET /internal/artifacts/:id`, `PATCH /internal/artifacts/:id` | Read content. `{ approved: true }` for `persistFinal` |
+| **queue** `runs` | Jobs `start` `{ runId }`, `resume` `{ runId, decision: { decision: 'approved' \| 'rejected', note?, choice? } }`, `retry-step` `{ runId }`, `cancel` `{ runId }` |
+
+The API sets `cancel_requested` on cancel and also enqueues `cancel`. A run waiting at a gate is set to `cancelled` by the worker, and a late `resume` for it stops at the first node.
+
 ## Verification
 
+- `cd worker && npm test`: graph and runner tests with an in-memory checkpointer, a fake model and a fake API.
+- `npm run build`, then run `dist/scripts/verify-docker.js` in a container on the compose network with `DATABASE_URL` (the `aistudio_worker` role) and `REDIS_URL` set. It checks the checkpoint tables, a start and resume through BullMQ, and recovery from a second process. Part 4's first run of this passed on 2026-11-29.
 - Graph tests with an in-memory checkpointer and a fake model.
 - Scenario scripts for approve, reject, budget, cancel, and crash recovery.
 - A manual run of each pipeline.

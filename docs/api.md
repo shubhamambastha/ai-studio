@@ -250,6 +250,14 @@ Create, edit and delete each write an audit event (`memory.created`, `memory.upd
 | `GET` | `/model-calls?runId=` | Model calls with tokens, cost, and totals |
 | `GET` | `/audit-events?action=&from=&to=&limit=&cursor=` | Audit log, newest first. See below |
 
+`runId` is required on the first and third, and an unknown run is `404`. They are read-only.
+
+**`GET /executions?runId=`** returns `{ executions, unassigned, totals }`. An execution is a step: `{ id, runId, position, name, agentId, agentName, status, attempts, provider, model, inputTokens, outputTokens, costUsd, error, startedAt, finishedAt, durationMs, modelCalls, toolCalls }`, in step order. `unassigned` holds calls that belong to no step. `GET /executions/:id` is one execution with its `input` and `output` added, which the list leaves out because they can be long.
+
+A **model call** is `{ id, stepId, provider, model, inputTokens, outputTokens, costUsd, latencyMs, status, errorClass, attempt, promptHash, promptChars, createdAt }`. The prompt is never stored: only its hash and size. A **tool call** is `{ id, stepId, toolName, inputRedacted, outputSummary, status, error, durationMs, createdAt }`.
+
+**`totals`** are summed from the model calls, which are the record of spend: `{ calls, inputTokens, outputTokens, costUsd, errors, byProvider, byStep }`. Each entry in `byProvider` and `byStep` (with the step's `name`) has the same five figures. `costUsd` is a string with four decimals. `GET /model-calls?runId=` returns `{ items, totals }` with the same totals.
+
 ### Audit log
 
 `GET /audit-events` returns `{ items, nextCursor }`. `limit` is 50 by default and 200 at most. Pass a returned `nextCursor` as `cursor` for the next, older page. `from` is inclusive and `to` is exclusive; both take a date or a date and time. `action` matches that action exactly, or every action under it: `approval` returns `approval.decided` and `approval.decision_reverted`.
@@ -290,6 +298,13 @@ Creating or changing an external action happens inside a run. There is no public
 ## Events
 
 `GET /runs/:id/events` streams server-sent events. Each event has a `type`, a `runId`, a `stepId` when relevant, a `sequence` number, and a `createdAt` time. Clients use `sequence` to detect gaps, and they can reconnect with `Last-Event-ID`.
+
+The stream needs the owner's cookie, like any other route, and answers `404` for an unknown run. The frame is `id: <sequence>`, `event: <type>` and `data: <the event as JSON, with the worker's payload under data>`. The first event of a run has sequence 1.
+
+- **Replay.** The last 500 events of a run are kept in Redis for 24 hours. A client that reconnects with `Last-Event-ID: n` gets every event after `n` first, then live ones, each once and in order. A client with no `Last-Event-ID` gets the whole kept history. If a run had more than 500 events, the oldest are gone and the first sequence the client sees is above 1, which is how it can tell.
+- **Heartbeat.** A comment line (`: keep-alive`) every 25 seconds, so a proxy doesn't close a quiet connection. Browsers' `EventSource` ignores it.
+- **Closing.** The stream stays open when the run finishes. The client closes it once it sees the run's last status. `GET /runs/:id` is the polling fallback.
+- **Source.** The worker posts events to `POST /internal/events`. The API numbers them, so a client sees them in the order the worker sent them.
 
 | Event type | When |
 |---|---|

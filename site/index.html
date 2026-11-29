@@ -29,7 +29,7 @@ blockquote{margin:1em 0;padding:2px 16px;border-left:4px solid var(--acc);backgr
 .pn{display:flex;justify-content:space-between;margin-top:48px;padding-top:16px;border-top:1px solid var(--line)}
 #th{position:fixed;right:16px;top:12px;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;z-index:5}
 @media(max-width:900px){aside{position:static;width:auto;max-height:40vh}main{margin:0;padding:16px}nav.toc{display:none}}
-</style></head><body>
+.upd{color:var(--mut,#667085);font-size:12px;margin:4px 0 12px}</style></head><body>
 <button id="th">◐</button>
 <aside><h1>◆ AI Studio Docs</h1><input id="q" placeholder="Search docs…"><div id="nav"></div></aside>
 <main><article id="doc"></article><nav class="toc" id="toc"></nav></main>
@@ -78,7 +78,8 @@ async function route(){
  let html=marked.parse(d.md,{renderer:r});
  const fr=''||(EMB[d.path]||[]).map(p=>all.find(a=>a.path===p)).filter(Boolean).map(a=>`<div class="card"><small>${a.title} · <a href="#${a.path}">open full</a></small><iframe allow="fullscreen" allowfullscreen src="${src(a)}"></iframe></div>`).join('');
  const vis=fr+(d.visual?`<div class="card"><small>Overview diagram</small><div class="mermaid">${d.visual.replace(/</g,'&lt;')}</div></div>`:'');
- html=html.replace(/(<\/h1>)/,`$1${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}${vis}`);
+ const up=d.updated?`<p class="upd">Last updated: ${new Date(d.updated).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</p>`:'';
+ html=html.replace(/(<\/h1>)/,`$1${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}${up}${vis}`);
  const i=D.indexOf(d),pn=`<div class="pn"><span>${D[i-1]?`<a href="#${D[i-1].path}">← ${D[i-1].title}</a>`:''}</span><span>${D[i+1]?`<a href="#${D[i+1].path}">${D[i+1].title} →</a>`:''}</span></div>`;
  el.innerHTML=html+pn;
  $('#toc').innerHTML=hs.map(([l,id,t])=>`<a class="h${l}" href="#${cur}::${id}" onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView()">${t}</a>`).join('');
