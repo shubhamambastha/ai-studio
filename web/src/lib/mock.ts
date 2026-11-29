@@ -1,11 +1,19 @@
 // Static data for the Step 1 shell. Replaced by the API client in Step 2.
-export type StepState = "done" | "waiting" | "running" | "queued";
-export type RunStep = { id: string; name: string; state: StepState; duration?: string; cost?: string; detail: string };
+export type StepState = "done" | "waiting" | "running" | "queued" | "failed";
+export type RunStep = {
+  id: string; name: string; state: StepState; duration?: string; cost?: string; detail: string;
+  retries?: number; error?: { summary: string; details: string };
+};
+export type RunDetail = {
+  id: string; name: string; workspace: string; pipeline: string; startedAt: string; spent: number; budget: number;
+  gate?: { title: string; summary: string }; steps: RunStep[];
+};
 
-export const run = {
+const run: RunDetail = {
   id: "run-1",
   name: "Home server tour",
   workspace: "YouTube",
+  pipeline: "Footage to edit package",
   startedAt: "14:02",
   spent: 0.43,
   budget: 2.0,
@@ -16,8 +24,34 @@ export const run = {
     { id: "s3", name: "Approve rough cut", state: "waiting", detail: "Waiting for your decision" },
     { id: "s4", name: "Render with brand template", state: "queued", detail: "Starts after approval" },
     { id: "s5", name: "Upload to Drive", state: "queued", detail: "Starts after render" },
-  ] satisfies RunStep[],
+  ],
 };
+
+// A failed run, to show retry. Matches its history on /runs/run-3/history.
+const run3: RunDetail = {
+  id: "run-3",
+  name: "Stack recommendation",
+  workspace: "Products",
+  pipeline: "PRD to tickets",
+  startedAt: "Yesterday, 18:12",
+  spent: 0.08,
+  budget: 1.5,
+  steps: [
+    { id: "t1", name: "Research", state: "done", duration: "1m", cost: "$0.08", detail: "1 model call · 1 tool call · 0 retries" },
+    {
+      id: "t2", name: "Stack pick", state: "failed", duration: "47s", cost: "$0.00", retries: 2, detail: "3 model calls · 0 tool calls · 2 retries",
+      error: {
+        summary: "The model provider kept rate limiting this step. It was retried 2 times, then stopped. Retry the step in a few minutes.",
+        details: "OpenAI responded 429 Too Many Requests on all 3 attempts. Retry-after: 30 s. No output was produced.",
+      },
+    },
+    { id: "t3", name: "Write the PRD", state: "queued", detail: "Starts after the stack pick" },
+    { id: "t4", name: "Your approval", state: "queued", detail: "Starts after the PRD" },
+    { id: "t5", name: "Create ClickUp tickets", state: "queued", detail: "Starts after approval" },
+  ],
+};
+
+export const runDetails: Record<string, RunDetail> = { [run.id]: run, [run3.id]: run3 };
 
 export type Approval = {
   id: string; title: string; workspace: string; run: string; step: string;

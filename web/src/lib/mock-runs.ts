@@ -27,3 +27,6 @@ export const runInputs: Record<string, Record<string, string>> = {
   "run-5": { topic: "Weekly idea scan", audience: "", length: "5-8 minutes", budget: "1" },
   "run-6": { folder: "/footage/launch-clips", notes: "", budget: "2" },
 };
+
+// Runs that have a run detail page in this mock. The rest only have a row here, and some have a history page.
+export const detailRunIds = ["run-1", "run-3"];
