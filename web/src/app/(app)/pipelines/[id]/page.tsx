@@ -8,7 +8,7 @@ import { StartRunButton } from "@/components/start-run";
 import { Cost } from "@/components/workflows-list";
 import { runTone } from "@/lib/format";
 import { pipelines } from "@/lib/mock-pipelines";
-import { runs } from "@/lib/mock-runs";
+import { runInputs, runs } from "@/lib/mock-runs";
 
 export const instant = false;
 export const generateStaticParams = () => pipelines.map((p) => ({ id: p.id }));
@@ -89,6 +89,7 @@ export default async function PipelinePage({ params }: PageProps<"/pipelines/[id
                   <span className="font-medium">{r.name}</span>
                   <Badge className={runTone[r.status]}>{r.status}</Badge>
                   <span className="ml-auto"><Cost spent={r.spent} budget={r.budget} /></span>
+                  {!p.missingKey && runInputs[r.id] && <StartRunButton p={p} initial={runInputs[r.id]} label="Run again" variant="outline" size="sm" />}
                   <span className="w-full text-sm text-muted-foreground">{r.started}</span>
                 </li>
               ))}

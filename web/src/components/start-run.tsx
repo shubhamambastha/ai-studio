@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Pipeline } from "@/lib/mock-pipelines";
 
-function StartForm({ p }: { p: Pipeline }) {
+function StartForm({ p, initial }: { p: Pipeline; initial?: Record<string, string> }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -31,13 +31,13 @@ function StartForm({ p }: { p: Pipeline }) {
         <div key={f.name} className={field}>
           <label htmlFor={f.name} className="text-sm font-medium">{f.label}{f.required && " *"}</label>
           {f.type === "textarea" ? (
-            <Textarea id={f.name} name={f.name} aria-invalid={!!errors[f.name]} aria-describedby={`${f.name}-h`} />
+            <Textarea id={f.name} name={f.name} defaultValue={initial?.[f.name]} aria-invalid={!!errors[f.name]} aria-describedby={`${f.name}-h`} />
           ) : f.type === "select" ? (
-            <select id={f.name} name={f.name} aria-describedby={`${f.name}-h`} className="h-9 rounded-lg border border-input bg-card px-3 text-sm">
+            <select id={f.name} name={f.name} defaultValue={initial?.[f.name]} aria-describedby={`${f.name}-h`} className="h-9 rounded-lg border border-input bg-card px-3 text-sm">
               {f.options?.map((o) => <option key={o}>{o}</option>)}
             </select>
           ) : (
-            <Input id={f.name} name={f.name} aria-invalid={!!errors[f.name]} aria-describedby={`${f.name}-h`} />
+            <Input id={f.name} name={f.name} defaultValue={initial?.[f.name]} aria-invalid={!!errors[f.name]} aria-describedby={`${f.name}-h`} />
           )}
           <p id={`${f.name}-h`} className="text-xs text-muted-foreground">{f.help}</p>
           {errors[f.name] && <p role="alert" className="text-sm text-destructive">{errors[f.name]}</p>}
@@ -45,7 +45,7 @@ function StartForm({ p }: { p: Pipeline }) {
       ))}
       <div className={field}>
         <label htmlFor="budget" className="text-sm font-medium">Budget (USD)</label>
-        <Input id="budget" name="budget" type="number" step="0.1" min="0" defaultValue={p.budget.default} aria-invalid={!!errors.budget} aria-describedby="budget-h" />
+        <Input id="budget" name="budget" type="number" step="0.1" min="0" defaultValue={initial?.budget ?? p.budget.default} aria-invalid={!!errors.budget} aria-describedby="budget-h" />
         <p id="budget-h" className="text-xs text-muted-foreground">Default ${p.budget.default}, maximum ${p.budget.max}. The run stops at this amount.</p>
         {errors.budget && <p role="alert" className="text-sm text-destructive">{errors.budget}</p>}
       </div>
@@ -55,18 +55,21 @@ function StartForm({ p }: { p: Pipeline }) {
 }
 
 // The "Start run" button and its side panel with the input form. Used on the list and on each pipeline's page.
-export function StartRunButton({ p }: { p: Pipeline }) {
+// `initial` pre-fills the form, for "Run again". The input is only a starting point, so it can still be edited.
+export function StartRunButton({ p, initial, label = "Start run", variant, size }: {
+  p: Pipeline; initial?: Record<string, string>; label?: string; variant?: "outline"; size?: "sm";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Start run</Button>
+      <Button variant={variant} size={size} onClick={() => setOpen(true)}>{label}</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>{p.name}</SheetTitle>
             <SheetDescription>{p.description}</SheetDescription>
           </SheetHeader>
-          <StartForm p={p} />
+          <StartForm p={p} initial={initial} />
         </SheetContent>
       </Sheet>
     </>

@@ -17,3 +17,13 @@ export const runs: RunRow[] = [
 ];
 
 export const monthlyBudget = 50;
+
+// The input each past run was started with, so it can be repeated. Keys match the pipeline's field names.
+export const runInputs: Record<string, Record<string, string>> = {
+  "run-1": { folder: "/footage/home-server", notes: "Keep the rack close-ups.", budget: "2" },
+  "run-2": { topic: "Why small teams are replacing spreadsheets", audience: "Small-team owners", length: "5-8 minutes", budget: "1" },
+  "run-3": { idea: "A studio app to plan and approve content.", budget: "1.5" },
+  "run-4": { topic: "Hooks for the spreadsheet video", audience: "", length: "Short (under 1 min)", budget: "1" },
+  "run-5": { topic: "Weekly idea scan", audience: "", length: "5-8 minutes", budget: "1" },
+  "run-6": { folder: "/footage/launch-clips", notes: "", budget: "2" },
+};
