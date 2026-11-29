@@ -9,7 +9,7 @@ import { selectMemories } from '../src/memory.js';
 import type { PipelineDef } from '../src/pipeline.js';
 import { redisConnection } from '../src/queue.js';
 import { Runner } from '../src/runner.js';
-import { brief, stack_options, ticket_batch } from '../src/schemas.js';
+import { brief, briefFromInput, stack_options, ticket_batch } from '../src/schemas.js';
 import { redactInput } from '../src/tools.js';
 import { FatalError, type AgentConfig, type MemoryItem } from '../src/types.js';
 import { agent, ai, FakeApi, FakeModel, memory, WS } from './fakes.js';
@@ -124,6 +124,7 @@ describe('steps 7 and 8: gates, resume and rework', () => {
     await runner.start('run-1');
     expect(api.run().status).toBe('waiting_approval');
     expect(api.approvals.size).toBe(1);
+    expect([...api.approvals.values()][0].stepId).toBe(api.stepsNamed('write')[0].id); // the gate names the step it reviews
     expect(api.artifacts[0].approved).toBe(false);
 
     await runner.resume('run-1', approve);
@@ -298,6 +299,39 @@ describe('step 13: crash recovery', () => {
   });
 });
 
+describe('step 13: a start job delivered twice', () => {
+  it('continues the thread instead of running the first step again', async () => {
+    const { api, runner, model } = setup(one, [ai('draft')]);
+    await runner.start('run-1');
+    await runner.start('run-1'); // the queue re-delivers a job a dead worker was holding
+    expect(model.calls).toBe(1);
+    expect(api.stepsNamed('write')).toHaveLength(1);
+    expect(api.run().status).toBe('waiting_approval');
+  });
+});
+
+describe('step 13: a resume job delivered twice', () => {
+  it('a decision for a gate that was already answered cannot answer the next gate', async () => {
+    const { api, runner } = setup(one, [ai('v1'), ai('v2')]);
+    await runner.start('run-1');
+    await runner.resume('run-1', reject('shorter'), 'appr-1'); // answers gate 0, reworks, opens appr-2
+    expect(api.approvals.has('run-1:gate_note:1')).toBe(true);
+    await runner.resume('run-1', approve, 'appr-1'); // the same job again, after a restart
+    expect(api.run().status).toBe('waiting_approval'); // still waiting for the owner
+    expect(api.artifacts.some((a) => a.approved)).toBe(false);
+    await runner.resume('run-1', approve, 'appr-2');
+    expect(api.run().status).toBe('done');
+  });
+  it('a resume with a wrong approval id does nothing, and one with no id still works', async () => {
+    const { api, runner } = setup(one, [ai('v1')]);
+    await runner.start('run-1');
+    await runner.resume('run-1', approve, 'not-this-one');
+    expect(api.run().status).toBe('waiting_approval');
+    await runner.resume('run-1', approve);
+    expect(api.run().status).toBe('done');
+  });
+});
+
 describe('step 16: memory scope', () => {
   const mems = [
     memory('1', WS, 'brand', 'OWN brand voice'),
@@ -349,6 +383,18 @@ describe('output schemas', () => {
   });
   it('brief fills the optional lists, so a short product input is enough', () => {
     expect(brief.parse({ name: 'n', problem: 'p', targetUsers: [{ persona: 'a', need: 'b' }] }).constraints).toEqual([]);
+  });
+});
+
+describe('step 15: product intake', () => {
+  it('turns the real run input into a valid brief', () => {
+    const b = briefFromInput({ idea: 'A tool that backs up home servers. It runs nightly.', targetUsers: 'Home lab owners', constraints: 'Solo developer', existingStack: 'Docker, Postgres' });
+    expect(b.name).toBe('A tool that backs up home servers');
+    expect(b.targetUsers[0].persona).toBe('Home lab owners');
+    expect(b.constraints).toEqual(['Solo developer']);
+    expect(b.assumptions).toEqual(['Existing stack: Docker, Postgres']);
+    expect(brief.safeParse(b).success).toBe(true);
+    expect(briefFromInput({ idea: 'x'.repeat(2000), targetUsers: 'y' }).problem).toHaveLength(1000);
   });
 });
 

@@ -77,6 +77,22 @@ export const brief = z.object({
   openQuestions: z.array(z.string()).default([]),
 });
 
+/**
+ * The product pipeline's run input (the `pipelines` row: idea, targetUsers, constraints, existingStack, all text)
+ * as a `brief`. No model: the owner's words are kept as they are, cut only to the brief's length limits.
+ */
+export function briefFromInput(input: unknown): z.infer<typeof brief> {
+  const i = z.object({ idea: z.string(), targetUsers: z.string(), constraints: z.string().optional(), existingStack: z.string().optional() }).parse(input);
+  const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  return brief.parse({
+    name: cut(i.idea.split(/[.\n]/)[0].trim() || i.idea, 100), // the first sentence is a fair working name
+    problem: cut(i.idea, 1000),
+    targetUsers: [{ persona: cut(i.targetUsers, 200), need: cut(i.idea, 300) }],
+    constraints: i.constraints ? [i.constraints] : [],
+    assumptions: i.existingStack ? [`Existing stack: ${i.existingStack}`] : [],
+  });
+}
+
 export const market_research = z.object({
   competitors: z
     .array(

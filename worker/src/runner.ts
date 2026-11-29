@@ -52,13 +52,25 @@ export class Runner {
         input: ctx.input,
         budget: { limitUsd: ctx.budgetUsd, spentUsd: flags.spentUsd },
       };
-      await this.execute(runId, ctx.pipeline.name, init);
+      // A `start` job the queue delivers again (a worker died holding it) must continue the thread, not begin it again.
+      const existing = await this.graph(ctx.pipeline.name).getState({ configurable: { thread_id: runId } });
+      await this.execute(runId, ctx.pipeline.name, existing.values?.runId === runId ? null : init);
     });
   }
 
-  resume(runId: string, decision: Decision) {
+  /**
+   * `approvalId` is the approval this decision answers. A queue can deliver a job twice (a worker died holding it), and a
+   * decision for a gate that was already answered must not answer the next gate, so it is dropped unless the thread is
+   * waiting on exactly that approval. Jobs without an id are applied as before.
+   */
+  resume(runId: string, decision: Decision, approvalId?: string) {
     return this.serial(runId, async () => {
       const ctx = await this.api.getContext(runId);
+      if (approvalId) {
+        const snap = await this.graph(ctx.pipeline.name).getState({ configurable: { thread_id: runId } });
+        const waiting = snap.tasks.flatMap((t: { interrupts: { value?: { approvalId?: string } }[] }) => t.interrupts.map((i) => i.value?.approvalId));
+        if (!waiting.includes(approvalId)) return void process.stderr.write(JSON.stringify({ evt: 'stale_resume_dropped', runId, approvalId }) + '\n');
+      }
       await this.api.postEvent({ runId, type: 'approval.decided', data: decision }).catch(() => {});
       await this.execute(runId, ctx.pipeline.name, new Command({ resume: decision }));
     });

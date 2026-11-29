@@ -5,7 +5,7 @@ import { runAgent } from './agent.js';
 import type { InternalApi } from './api.js';
 import { LlmError, type callModel, type CallSink, type ProviderCredentials, type ProviderId, type Registry } from './llm/index.js';
 import { memoryBlock, selectMemories } from './memory.js';
-import { brief } from './schemas.js';
+import { briefFromInput } from './schemas.js';
 import { makeTools } from './tools.js';
 import { CancelledError, FatalError, type Decision, type EventType, type RunFlags } from './types.js';
 
@@ -37,6 +37,7 @@ export const RunState = Annotation.Root({
   pipelineVersion: Annotation<number>(),
   input: Annotation<unknown>(),
   stepArtifacts: Annotation<Record<string, string>>(merge<string>()),
+  stepIds: Annotation<Record<string, string>>(merge<string>()), // step key -> the API's step id, so a gate can name the step it reviews
   choices: Annotation<Record<string, string>>(merge<string>()),
   currentGate: Annotation<string>(last('')),
   reworkCount: Annotation<Record<string, number>>(merge<number>()),
@@ -174,6 +175,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
         tallies.delete(k);
         return {
           stepArtifacts: { [item.key]: art.id },
+          stepIds: { [item.key]: step.id },
           nextPosition: position + 1,
           budget: { limitUsd: s.budget.limitUsd, spentUsd: spent },
           reviewerNote: '',
@@ -195,12 +197,12 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
   function intake(item: Extract<Item, { type: 'intake' }>) {
     return async (s: RunStateT) => {
       await checkCancel(s.runId);
-      const content = brief.parse(s.input); // no model: the owner's own words, checked
+      const content = briefFromInput(s.input); // no model: the owner's own words, reshaped
       const step = await api.upsertStep({ runId: s.runId, position: s.nextPosition, name: item.key, input: s.input });
       const art = await api.saveArtifact({ runId: s.runId, stepId: step.id, kind: item.kind, content });
       await api.patchStep(step.id, { status: 'done', output: { artifactId: art.id } });
       await emit(s.runId, 'artifact.created', step.id, { artifactId: art.id, kind: item.kind });
-      return { stepArtifacts: { [item.key]: art.id }, nextPosition: s.nextPosition + 1 };
+      return { stepArtifacts: { [item.key]: art.id }, stepIds: { [item.key]: step.id }, nextPosition: s.nextPosition + 1 };
     };
   }
 
@@ -214,7 +216,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
 
       // Everything before interrupt() runs again on resume, so it must be idempotent: the approval key does that.
       const open = async (suffix: string, action: string, extra: object) => {
-        const ap = await api.openApproval({ runId: s.runId, key: `${s.runId}:${item.key}:${suffix}`, action, preview: { ...preview, ...extra } });
+        const ap = await api.openApproval({ runId: s.runId, stepId: s.stepIds[item.reviews], key: `${s.runId}:${item.key}:${suffix}`, action, preview: { ...preview, ...extra } });
         if (ap.created) await emit(s.runId, 'approval.opened', undefined, { approvalId: ap.id, gate: item.key, ...extra });
         return ap;
       };

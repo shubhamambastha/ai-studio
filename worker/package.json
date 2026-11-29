@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit false --outDir dist && cp -R config dist/config",
+    "build": "rm -rf dist && tsc --noEmit false --outDir dist && cp -R config dist/config",
     "test": "vitest run",
     "smoke": "tsx scripts/smoke.ts",
     "lint": "tsc --noEmit",

@@ -22,7 +22,7 @@ export class FakeApi implements InternalApi {
   runs = new Map<string, { status: RunStatus; cancelRequested: boolean; error?: string; reason?: string }>();
   steps: ({ id: string; runId: string; position: number; name: string } & StepPatch & { input?: unknown })[] = [];
   artifacts: { id: string; runId: string; stepId?: string; kind: string; content: unknown; approved: boolean }[] = [];
-  approvals = new Map<string, { id: string; key: string; action: string; preview: unknown }>();
+  approvals = new Map<string, { id: string; key: string; action: string; preview: unknown; stepId?: string }>();
   modelCalls: (ModelCallRecord & { runId: string; stepId?: string })[] = [];
   toolCalls: (ToolCallRecord & { runId: string; stepId?: string })[] = [];
   events: { type: EventType; runId: string; data?: unknown }[] = [];
@@ -80,7 +80,7 @@ export class FakeApi implements InternalApi {
   async openApproval(a: { runId: string; stepId?: string; key: string; action: string; preview: unknown }) {
     const had = this.approvals.get(a.key);
     if (had) return { id: had.id, created: false };
-    const row = { id: `appr-${this.approvals.size + 1}`, key: a.key, action: a.action, preview: a.preview };
+    const row = { id: `appr-${this.approvals.size + 1}`, key: a.key, action: a.action, preview: a.preview, stepId: a.stepId };
     this.approvals.set(a.key, row);
     return { id: row.id, created: true };
   }

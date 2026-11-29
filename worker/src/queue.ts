@@ -5,7 +5,7 @@ import type { Decision } from './types.js';
 /** Jobs on the `runs` queue, as the API enqueues them. */
 export type RunJob =
   | { name: 'start'; data: { runId: string } }
-  | { name: 'resume'; data: { runId: string; decision: Decision } }
+  | { name: 'resume'; data: { runId: string; approvalId?: string; decision: Decision } }
   | { name: 'retry-step'; data: { runId: string } }
   | { name: 'cancel'; data: { runId: string } };
 
@@ -22,7 +22,7 @@ export function startConsumer(redisUrl: string, runner: Runner, concurrency = 2)
       const j = job as unknown as RunJob;
       switch (j.name) {
         case 'start': return void (await runner.start(j.data.runId));
-        case 'resume': return void (await runner.resume(j.data.runId, j.data.decision));
+        case 'resume': return void (await runner.resume(j.data.runId, j.data.decision, j.data.approvalId));
         case 'retry-step': return void (await runner.retryStep(j.data.runId));
         case 'cancel': return void (await runner.cancel(j.data.runId));
         default: throw new Error(`Unknown job: ${(job as { name: string }).name}`);
