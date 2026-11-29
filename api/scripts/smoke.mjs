@@ -140,6 +140,28 @@ if (!token) {
   check('artifact approve (204)', (await worker('PATCH', `/internal/artifacts/${art.id}`, { approved: true })).status === 204);
   check('artifact approve rejects anything but true', (await worker('PATCH', `/internal/artifacts/${art.id}`, { approved: false })).status === 400);
 
+  // The owner reads artifacts back: a library list without content, and one artifact in full.
+  const sources = [{ id: 'S1', title: 'Workflow survey', url: 'https://example.com/survey', retrievedAt: '2026-11-28T10:00:00Z', kind: 'article' }];
+  const scriptArt = (await worker('POST', '/internal/artifacts', { runId: id, stepId: s1.id, kind: 'script', content: { title: 'My script', script: [{ section: 'Hook', text: 'Hello.' }], sources } })).body;
+  const lib = await call('GET', `/artifacts?runId=${id}`);
+  const libIds = (lib.body.items ?? []).map((a) => a.id);
+  check('artifact list: newest first, both artifacts of the run', lib.status === 200 && libIds[0] === scriptArt.id && libIds.includes(art.id), JSON.stringify(libIds));
+  const listed = lib.body.items.find((a) => a.id === art.id);
+  check('a list item has no content, and a title from the run', !('content' in listed) && listed.title === 'Smoke test: home server backups' && listed.kind === 'ideas' && listed.workspaceTitle === 'YouTube' && listed.pipelineName === 'youtube.ideas_to_script' && listed.approved === true, JSON.stringify(listed));
+  check("a script's own title wins", lib.body.items.find((a) => a.id === scriptArt.id).title === 'My script');
+  check('filter by kind', (await call('GET', `/artifacts?runId=${id}&kind=script`)).body.items.map((a) => a.id).join() === scriptArt.id);
+  check('filter by approved', (await call('GET', `/artifacts?runId=${id}&approved=true`)).body.items.map((a) => a.id).join() === art.id && (await call('GET', `/artifacts?runId=${id}&approved=false`)).body.items.map((a) => a.id).join() === scriptArt.id);
+  check('filter by workspace', (await call('GET', `/artifacts?workspaceId=${wsB.id}&runId=${id}`)).body.items.length === 0 && (await call('GET', `/artifacts?workspaceId=${wsA.id}&runId=${id}`)).body.items.length === 2);
+  const pg1 = (await call('GET', `/artifacts?runId=${id}&limit=1`)).body;
+  const pg2 = (await call('GET', `/artifacts?runId=${id}&limit=1&cursor=${pg1.nextCursor}`)).body;
+  check('cursor paging, no overlap', pg1.items[0].id === scriptArt.id && pg2.items[0].id === art.id && pg2.nextCursor === null);
+  check('future start date -> nothing', (await call('GET', `/artifacts?runId=${id}&from=2999-01-01`)).body.items.length === 0);
+  check('bad cursor, bad filters -> 400', (await call('GET', '/artifacts?cursor=zzz')).status === 400 && (await call('GET', '/artifacts?workspaceId=x')).status === 400 && (await call('GET', '/artifacts?approved=maybe')).status === 400);
+  const full = (await call('GET', `/artifacts/${scriptArt.id}`)).body;
+  check('one artifact: content, sources, checksum, approval state', full.content?.script?.[0]?.text === 'Hello.' && full.sources?.length === 1 && full.sources[0].url === 'https://example.com/survey' && /^[0-9a-f]{64}$/.test(full.checksum) && full.approved === false && full.runId === id, JSON.stringify(full).slice(0, 250));
+  check('an artifact with no sources has an empty list', (await call('GET', `/artifacts/${art.id}`)).body.sources?.length === 0);
+  check('an unknown artifact, and a malformed id -> 404', (await call('GET', '/artifacts/00000000-0000-4000-8000-000000000000')).status === 404 && (await call('GET', '/artifacts/nope')).status === 404);
+
   const gate = { runId: id, stepId: s1.id, key: `${id}:gate1:0`, action: 'approve_idea', preview: { ideas: [] } };
   const a1 = (await worker('POST', '/internal/approvals', gate)).body;
   const a2 = (await worker('POST', '/internal/approvals', gate)).body;

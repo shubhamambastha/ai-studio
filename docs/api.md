@@ -222,8 +222,14 @@ The response is `{ id, decision, note, choice, decidedAt, run: { id, status } }`
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/artifacts?workspaceId=&kind=&runId=` | List |
+| `GET` | `/artifacts?workspaceId=&kind=&runId=&approved=&from=&to=&limit=&cursor=` | List, newest first, without content |
 | `GET` | `/artifacts/:id` | Content, metadata, and sources |
+
+Read-only: the worker writes artifacts through `/internal/artifacts`. The list returns `{ items, nextCursor }`. `limit` is 50 by default and 200 at most. `approved` is `true` or `false`. `from` is inclusive and `to` is exclusive. All filters are optional.
+
+A list item is `{ id, workspaceId, workspaceTitle, runId, pipelineName, stepId, kind, title, approved, approvedAt, createdAt }`. An artifact has no title of its own, so `title` is the artifact's own `title` when its content has one (a script does), otherwise what the run was about (its `topic` or `idea`), otherwise its `kind`.
+
+`GET /artifacts/:id` adds `content` (the structured output, as in [output-schemas.md](output-schemas.md)), `metadata`, `checksum`, `uri` (media only), and `sources`: the `sources` list inside the content, or `[]` when it has none. A missing artifact and a malformed ID both answer `404`.
 
 ## Memories
 
