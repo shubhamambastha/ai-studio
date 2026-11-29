@@ -15,8 +15,9 @@ export class ApprovalsService {
   async decide(id: string, d: Decision) {
     const { runId, previousRunStatus } = await this.approvals.decide(id, d);
     try {
-      // The job id makes a repeated enqueue of the same decision a no-op.
-      await this.queue.add('resume', { runId, decision: { decision: d.decision, note: d.note, choice: d.choice } }, { jobId: `resume-${id}` });
+      // The job id makes a repeated enqueue of the same decision a no-op. The approval id lets the worker drop a
+      // re-delivered job whose gate was already answered (worker/src/runner.ts, resume).
+      await this.queue.add('resume', { runId, approvalId: id, decision: { decision: d.decision, note: d.note, choice: d.choice } }, { jobId: `resume-${id}` });
     } catch {
       await this.approvals.revert(id, runId, previousRunStatus);
       throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'The decision could not be queued, so it was not saved. Try again shortly.' });
