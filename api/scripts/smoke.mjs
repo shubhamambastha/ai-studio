@@ -245,6 +245,95 @@ if (!token) {
     console.log('skip cancel and retry job checks (docker compose not available here)', String(e).slice(0, 100));
   }
 
+  // --- Execution history: steps with their calls, and totals by run, step and provider ---
+  await worker('POST', '/internal/model-calls', { ...mc, status: 'error', errorClass: 'rate_limit', inputTokens: 0, outputTokens: 0, costUsd: 0, attempt: 2 });
+  const step2 = (await worker('POST', '/internal/steps', { runId: id, position: 2, name: 'scriptwriter', agentId: ctx.agents['Scriptwriter'].id })).body.id;
+  await worker('PATCH', `/internal/steps/${step2}`, { status: 'done' });
+  await worker('POST', '/internal/model-calls', { ...mc, stepId: step2, provider: 'openai', model: 'gpt-5.4', inputTokens: 200, outputTokens: 100, costUsd: 0.0007 });
+  const hist = (await call('GET', `/executions?runId=${id}`));
+  const [e1, e2] = hist.body.executions ?? [];
+  check('executions: steps in order, with agent name, calls and duration', hist.status === 200 && e1?.name === 'idea_researcher' && e1.agentName === 'Idea Researcher' && e1.modelCalls.length === 2 && e1.toolCalls.length === 1 && typeof e1.durationMs === 'number' && e2?.name === 'scriptwriter' && e2.modelCalls.length === 1, JSON.stringify(hist.body).slice(0, 300));
+  const t = hist.body.totals;
+  check('totals: tokens and cost for the run (cost is a 4-place string)', t?.calls === 3 && t.inputTokens === 1200 && t.outputTokens === 600 && t.costUsd === '0.0130' && t.errors === 1, JSON.stringify(t));
+  const prov = Object.fromEntries((t?.byProvider ?? []).map((p) => [p.provider, p]));
+  check('totals by provider', prov.anthropic?.calls === 2 && prov.anthropic.costUsd === '0.0123' && prov.anthropic.errors === 1 && prov.openai?.calls === 1 && prov.openai.costUsd === '0.0007', JSON.stringify(t?.byProvider));
+  check('totals by step, with the step name', t?.byStep.map((s) => `${s.name}:${s.calls}:${s.costUsd}`).join() === 'idea_researcher:2:0.0123,scriptwriter:1:0.0007', JSON.stringify(t?.byStep));
+  const call1 = e1?.modelCalls[0];
+  check('a model call has a prompt hash and size, and no prompt', call1?.promptHash === 'abc' && call1.promptChars === 4000 && !Object.keys(call1).some((k) => /^prompt(Text)?$|^messages$/.test(k)), JSON.stringify(call1));
+  check('a tool call has its redacted input and an output summary', e1?.toolCalls[0]?.inputRedacted?.apiKey === '[redacted]' && e1.toolCalls[0].outputSummary === '[]');
+  const one = await call('GET', `/executions/${s1.id}`);
+  check('one execution adds its input and output', one.status === 200 && one.body.input?.topic === 'x' && one.body.output?.artifactId === art.id && one.body.modelCalls.length === 2, JSON.stringify(one.body).slice(0, 200));
+  const mcs = (await call('GET', `/model-calls?runId=${id}`)).body;
+  check('model-calls: every call with the same totals', mcs.items?.length === 3 && mcs.totals?.costUsd === '0.0130');
+  check('a run with no calls has zero totals', (await call('GET', `/model-calls?runId=${c1}`)).body.totals.costUsd === '0.0000');
+  check('executions without runId -> 400', (await call('GET', '/executions')).status === 400);
+  check('executions of an unknown run -> 404', (await call('GET', '/executions?runId=00000000-0000-4000-8000-000000000000')).status === 404);
+  check('an unknown execution -> 404', (await call('GET', '/executions/00000000-0000-4000-8000-000000000000')).status === 404);
+
+  // --- Live stream: events arrive in order, quickly, and a reconnect picks up where it left off ---
+  const openStream = async (rid, lastId) => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15_000); // never hang the smoke test
+    const res = await fetch(`${base}/runs/${rid}/events`, { signal: abort.signal, headers: { origin, cookie, ...(lastId ? { 'last-event-id': String(lastId) } : {}) } });
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    return {
+      status: res.status,
+      type: res.headers.get('content-type'),
+      // Reads until `n` events have arrived, or `ms` has passed.
+      async read(n, ms = 3000) {
+        const got = [];
+        const deadline = Date.now() + ms;
+        while (got.length < n && Date.now() < deadline) {
+          const chunk = await Promise.race([reader.read(), new Promise((r) => setTimeout(() => r(null), Math.max(1, deadline - Date.now())))]);
+          if (!chunk || chunk.done) break;
+          buf += decoder.decode(chunk.value, { stream: true });
+          let cut;
+          while ((cut = buf.indexOf('\n\n')) >= 0) {
+            const frame = buf.slice(0, cut);
+            buf = buf.slice(cut + 2);
+            if (frame.startsWith(':')) continue; // heartbeat comment
+            const field = (name) => frame.split('\n').find((l) => l.startsWith(`${name}:`))?.slice(name.length + 1).trim();
+            got.push({ id: field('id'), type: field('event'), data: JSON.parse(field('data')), at: Date.now() });
+          }
+        }
+        return got;
+      },
+      close: () => { clearTimeout(timer); return reader.cancel().catch(() => {}); },
+    };
+  };
+  const sr = await newRun('Smoke stream');
+  const post = (type, data) => worker('POST', '/internal/events', { runId: sr, type, data });
+  check('stream without a cookie -> 401', (await fetch(`${base}/runs/${sr}/events`)).status === 401);
+  check('stream of an unknown run -> 404', (await call('GET', '/runs/00000000-0000-4000-8000-000000000000/events')).status === 404);
+
+  const live = await openStream(sr);
+  check('stream opens as text/event-stream', live.status === 200 && live.type?.startsWith('text/event-stream'), `${live.status} ${live.type}`);
+  const t0 = Date.now();
+  await post('step.started', { name: 'idea_researcher' });
+  await post('model.turn', { inputTokens: 1000, outputTokens: 500, costUsd: '0.0123' });
+  await post('step.finished', { status: 'done' });
+  const first = await live.read(3);
+  check('a connected client gets step and model-turn events in order', first.map((e) => e.type).join() === 'step.started,model.turn,step.finished' && first.map((e) => e.id).join() === '1,2,3', JSON.stringify(first.map((e) => [e.id, e.type])));
+  check('they arrive within a second', first.length === 3 && first[2].at - t0 < 1000, `${first[2]?.at - t0} ms`);
+  check('an event carries type, run, sequence and time', first[1].data.type === 'model.turn' && first[1].data.runId === sr && first[1].data.sequence === 2 && !!first[1].data.createdAt && first[1].data.data.costUsd === '0.0123');
+  await live.close();
+
+  await post('approval.opened', { key: 'k' }); // while no client is connected
+  await post('step.started', { name: 'next' });
+  const again2 = await openStream(sr, 2);
+  const missed = await again2.read(3);
+  check('a reconnect with Last-Event-ID gets what it missed, in order', missed.map((e) => e.id).join() === '3,4,5', JSON.stringify(missed.map((e) => [e.id, e.type])));
+  await post('run.status_changed', { status: 'running' });
+  const next = await again2.read(1);
+  check('and then keeps receiving live events', next[0]?.id === '6' && next[0].type === 'run.status_changed', JSON.stringify(next));
+  await again2.close();
+  const fresh = await openStream(sr);
+  check('a new client gets the whole history', (await fresh.read(6)).map((e) => e.id).join() === '1,2,3,4,5,6');
+  await fresh.close();
+  check('GET /runs/:id still works as the polling fallback', (await call('GET', `/runs/${sr}`)).status === 200);
+
   // --- Audit log: what the owner can read, and that nobody can change it ---
   const sw = (await call('GET', '/agents')).body.find((a) => a.name === 'Scriptwriter');
   const swFull = (await call('GET', `/agents/${sw.id}`)).body;

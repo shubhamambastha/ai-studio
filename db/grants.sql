@@ -15,3 +15,8 @@ grant select, insert on audit_events, model_calls, tool_calls to aistudio_app;
 create schema if not exists langgraph authorization aistudio;
 grant usage, create on schema langgraph to aistudio_worker;
 revoke all on schema public from aistudio_worker;
+
+-- PostgresSaver.setup() runs CREATE SCHEMA IF NOT EXISTS langgraph, and Postgres checks the database-level
+-- CREATE privilege before it checks whether the schema exists. Without this the worker cannot start (part 4, step 1).
+-- It still has no access to `public`, which verify.sql checks.
+do $$ begin execute format('grant create on database %I to aistudio_worker', current_database()); end $$;

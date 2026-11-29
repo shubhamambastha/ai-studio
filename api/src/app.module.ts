@@ -10,12 +10,13 @@ import { N8nModule } from './n8n/n8n.module.js';
 import { HealthController } from './health/health.controller.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RunsModule } from './runs/runs.module.js';
+import { ExecutionsModule } from './executions/executions.module.js';
 import { InternalModule } from './internal/internal.module.js';
 import { MemoriesModule } from './memories/memories.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, AuditModule, MemoriesModule, InternalModule, N8nModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, AuditModule, ExecutionsModule, MemoriesModule, InternalModule, N8nModule], controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

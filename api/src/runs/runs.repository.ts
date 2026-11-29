@@ -47,6 +47,10 @@ export class RunsRepository {
     return { items: items.map((run) => (delete run._ts, run)), nextCursor };
   }
 
+  async exists(id: string) {
+    return ((await this.pool.query('select 1 from runs where id = $1', [id])).rowCount ?? 0) > 0;
+  }
+
   async get(id: string) {
     const [run, steps, approvals, totals] = await Promise.all([
       this.pool.query(`select ${RUN} from runs r join pipelines p on p.id = r.pipeline_id where r.id = $1`, [id]),
