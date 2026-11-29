@@ -25,3 +25,18 @@ export const integrations = [
   { name: "Telegram", health: "Healthy", reauth: false },
   { name: "YouTube", health: "Sign-in expired", reauth: true },
 ];
+
+// MOCK: stands in for POST /settings/test-connection. Answers from the mock data above, after a short wait.
+export type TestResult = { ok: boolean; message: string };
+
+export async function testConnection(kind: "provider" | "integration", name: string): Promise<TestResult> {
+  await new Promise((r) => setTimeout(r, 700));
+  if (kind === "provider") {
+    const p = providers.find((x) => x.name === name);
+    return p?.keySet ? { ok: true, message: `Reached ${name}. The key works.` } : { ok: false, message: "No key is set. Add one to the server's .env file, then test again." };
+  }
+  const i = integrations.find((x) => x.name === name);
+  if (i?.health === "Healthy") return { ok: true, message: `Reached ${name}.` };
+  if (i?.reauth) return { ok: false, message: "The sign-in expired. Reauthorise, then test again." };
+  return { ok: false, message: "Not set up yet. Finish setting it up, then test again." };
+}
