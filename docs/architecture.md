@@ -21,8 +21,8 @@ AI Studio is a self-hosted system on a Proxmox host. A single owner uses it from
 | `api` | NestJS, TypeScript | Product data, auth, approvals, audit, internal endpoints | `db`, `redis` |
 | `worker` | LangGraph.js, LangChain.js | Agent and pipeline execution, checkpoints, the LLM layer | `api` (internal), `db` (`langgraph` schema), `redis`, model providers, `media-worker` (through the queue) |
 | `media-worker` | Node, FFmpeg, ClamAV | File intake, checksums, scans, retention, renders | `redis`, `api` (internal), NAS mount, Google Drive |
-| `n8n` | n8n | Notifications and ClickUp actions | `api` (webhooks), Telegram or email, ClickUp |
-| `db` | PostgreSQL 16 with pgvector | All product data, retrieval, n8n's database | Internal network only |
+| `n8n` (your own server, outside Compose) | n8n | Notifications and ClickUp actions | `api` (webhooks), Telegram or email, ClickUp |
+| `db` | PostgreSQL 16 with pgvector | All product data and retrieval | Internal network only |
 | `redis` | Redis 7.4 | Job queues, live-event channel | Internal network only |
 | `migrate` | Node, one-off job | Applies migrations and grants | `db` |
 
@@ -89,7 +89,7 @@ Only the API writes product records. Workers call its internal endpoints. The on
 
 ## Deployment
 
-The VM runs Docker Compose with these services: `proxy`, `web`, `api`, `worker`, `media-worker`, `n8n`, `db`, `redis`, and `migrate` (a one-off job). Only `proxy` has a published port, and it's bound to the Tailscale address. Named volumes hold the database, Redis, and n8n data. The NAS is mounted on the host and passed to `media-worker` read-only or read-write by folder. Images are pinned.
+The VM runs Docker Compose with these services: `proxy`, `web`, `api`, `worker`, `media-worker`, `db`, `redis`, and `migrate` (a one-off job). Only `proxy` has a published port, and it's bound to the Tailscale address. Named volumes hold the database and Redis data. n8n runs on a separate server that you already operate. The NAS is mounted on the host and passed to `media-worker` read-only or read-write by folder. Images are pinned.
 
 ## Failure behaviour
 

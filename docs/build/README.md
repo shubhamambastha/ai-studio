@@ -1,6 +1,6 @@
 # AI Studio: Build Guide
 
-**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Part 4 is in progress: the engine, both pipeline definitions and the tests with a fake API are done, and the real-model and API-connected steps wait for a provider key and part 2's internal endpoints. Part 6 is in progress: the n8n service, both workflows, the idempotent API client and the backups are done and tested against mocks, and the real-account steps wait for you and for part 2's approvals. Parts 7 to 9 are not started.
+**Status:** Final for parts 1 to 9. Part 1 passes on real PostgreSQL 16 and Redis 7.4 in Docker (still to run on the VM). Part 2 is in progress. Part 3 is in progress: the code and mocked tests are done, and the live-provider steps wait for API keys. Part 4 is in progress: the engine and both pipelines run end to end against the real API, Postgres and Redis with a scripted model, and only the real-model steps wait for a provider key. Part 6 is in progress: both workflows and the idempotent API client are done and tested against mocks. n8n runs on your own server, so setting it up and the real-account steps wait for you, and step 4 waits for part 2's approvals. Parts 7 and 8 are not started. Part 9 is in progress: the render module in `media-worker/` runs seven FFmpeg job types on the `media` queue and passes its tests against real FFmpeg, with a fake API. The Remotion or HyperFrames decision (steps 10 and 11) and the API's media routes are open.
 
 This guide breaks the build into parts. Each part has its own document with numbered steps. Every step ends with a **Done when** check, so you know it's finished before moving on.
 
@@ -65,9 +65,10 @@ ai-studio/
 ├── web/                part 5: Next.js UI
 ├── n8n/workflows/      part 6: exported n8n workflows (no credentials)
 └── media-worker/       parts 7 to 9
-    ├── storage/        NAS file handling, Drive transfers, checksums, retention
-    ├── render/         FFmpeg jobs and template renders
-    └── templates/      brand templates as JSON
+    ├── src/            part 9: FFmpeg jobs and the queue consumer. Part 7 and 8's storage code goes here too
+    ├── templates/      brand templates as JSON
+    ├── test/           fixtures made with FFmpeg, and the tests
+    └── Dockerfile      pinned FFmpeg image
 ```
 
 ## Ground rules

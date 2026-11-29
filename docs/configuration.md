@@ -72,14 +72,12 @@ Required means the service won't start without it.
 | `GOOGLE_DRIVE_FOLDER_ID` | `media-worker` | No | Footage folder |
 | `GOOGLE_DRIVE_DELIVERY_FOLDER_ID` | `media-worker` | No | Folder for finished files |
 | `GOOGLE_CLIENT_ID` | `media-worker` | No | OAuth client ID. The client secret is in the secret file |
-| `CLICKUP_LIST_ID` | `api`, `n8n` | No | List that receives product tickets |
+| `CLICKUP_LIST_ID` | `api` | No | List that receives product tickets |
 | `YOUTUBE_API_KEY` | `worker` | Yes | YouTube Data API key, for competitor reads |
-| `NOTIFY_TELEGRAM_CHAT_ID` | `n8n` | No | Chat for notifications |
-| `N8N_ENCRYPTION_KEY` | `n8n` | Yes | Encrypts n8n's saved credentials. Back it up |
-| `N8N_WEBHOOK_SECRET` | `n8n`, `api` | Yes | Checked on every webhook |
-| `N8N_DB_PASSWORD` | `n8n`, `migrate` | Yes | n8n's database role |
-| `N8N_WEBHOOK_URL` | `api` | No | Base address of n8n's production webhooks. Compose sets `http://n8n:5678/webhook` |
-| `CLICKUP_API_URL` | `n8n` | No | Tests only: points ClickUp calls at `n8n/mock-services.mjs`. Leave unset |
+| `NOTIFY_TELEGRAM_CHAT_ID` | your n8n server | No | Chat for notifications. Set in n8n's environment, not in `.env` |
+| `N8N_WEBHOOK_SECRET` | `api`, and your n8n server | Yes | Sent by the API and checked by the workflows on every webhook. The same value in both places |
+| `N8N_WEBHOOK_URL` | `api` | No | Production webhook address of your n8n, such as `https://n8n.example.com/webhook`. Reachable from the api container |
+| `CLICKUP_API_URL` | your n8n server | No | Tests only: points ClickUp calls at `n8n/mock-services.mjs`. Leave unset |
 | `CLICKUP_TEST_LIST_ID` | `n8n/test-webhooks.mjs` | No | A throwaway list for the real-mode webhook test. Never the product list |
 
 ### Media

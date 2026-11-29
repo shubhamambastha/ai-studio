@@ -18,7 +18,7 @@ Everything runs in Docker Compose on one Ubuntu VM, on a Proxmox host. Access is
 | Secrets | `.env` in the project folder, and the encrypted token file under `secrets/` |
 | Database | The `db-data` Docker volume |
 | Redis data | The `redis-data` volume |
-| n8n data | The n8n volume and the `n8n` database |
+| n8n data | On your n8n server, backed up there. The workflows are also in `n8n/workflows/` |
 | Footage | `/mnt/media/footage` on the VM (the NAS share) |
 | Renders | `/mnt/media/renders` |
 | Scratch | `/srv/ai-studio/scratch`, on the local SSD |
@@ -41,7 +41,7 @@ To roll back: stop the services, restore the previous image tags, and if a migra
 
 ## Backups
 
-- **What:** a nightly dump of the `aistudio` database and the `n8n` database, plus the encryption key file for n8n and the `.env` file (stored in the password manager, not on the NAS).
+- **What:** a nightly dump of the `aistudio` database, plus the `.env` file (stored in the password manager, not on the NAS).
 - **When:** 03:00 each night.
 - **Where:** `/mnt/media/backups`, on the NAS.
 - **How:** `pg_dump` in custom format, piped through `age` for encryption.
@@ -50,7 +50,7 @@ To roll back: stop the services, restore the previous image tags, and if a migra
 
 ### Restore
 
-1. Stop the services that write data: `docker compose stop api worker media-worker n8n`.
+1. Stop the services that write data: `docker compose stop api worker media-worker`.
 2. Decrypt the dump with `age`.
 3. Restore into a fresh database: `pg_restore --clean --if-exists -d aistudio <file>`.
 4. Start the services again, and run the migration job, which should apply nothing new.

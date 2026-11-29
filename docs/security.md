@@ -15,7 +15,7 @@
 | Model provider keys (Anthropic, OpenAI, Google) | Spending and access to your accounts |
 | Google Drive token | Read access to your footage folder and write access to the delivery folder |
 | ClickUp token, Telegram token, email credentials | Access to your tracker and your messages |
-| Database passwords, Redis password, n8n encryption key | Access to every record |
+| Database passwords, Redis password | Access to every record |
 | Product data, memories, drafts | Private business and creative work |
 | Footage and renders | Private source material and unreleased videos |
 | Owner session | Full control of the dashboard |

@@ -77,7 +77,7 @@ async function route(){
   const t2=parts.join('/');return all.some(a=>a.path===t2)?`<a href="#${t2}">${x}</a>`:`<a href="../${t2}" target="_blank">${x}</a>`};
  let html=marked.parse(d.md,{renderer:r});
  const fr=''||(EMB[d.path]||[]).map(p=>all.find(a=>a.path===p)).filter(Boolean).map(a=>`<div class="card"><small>${a.title} · <a href="#${a.path}">open full</a></small><iframe allow="fullscreen" allowfullscreen src="${src(a)}"></iframe></div>`).join('');
- const vis=fr+(d.visual?`<div class="card"><small>Overview diagram</small><div class="mermaid">${d.visual.replace(/</g,'&lt;')}</div></div>`:'');
+ const vis=fr+(d.visual&&!/!\[[^\]]*\]\([^)]*images\/|```mermaid/.test(d.md)?`<div class="card"><small>Overview diagram</small><div class="mermaid">${d.visual.replace(/</g,'&lt;')}</div></div>`:'');
  const up=d.updated?`<p class="upd">Last updated: ${new Date(d.updated).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</p>`:'';
  html=html.replace(/(<\/h1>)/,`$1${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}${up}${vis}`);
  const i=D.indexOf(d),pn=`<div class="pn"><span>${D[i-1]?`<a href="#${D[i-1].path}">← ${D[i-1].title}</a>`:''}</span><span>${D[i+1]?`<a href="#${D[i+1].path}">${D[i+1].title} →</a>`:''}</span></div>`;

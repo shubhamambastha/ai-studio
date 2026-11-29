@@ -1,10 +1,10 @@
 # Part 4: LangGraph worker
 
-**Status:** in progress (2026-11-29). The engine is built in `worker/src/` and tested without the API or a model key: 31 new tests pass with a fake API and a fake model (`cd worker && npm test`), and `npm run build && npm run verify:docker` passes against the real Postgres (`langgraph` schema, `aistudio_worker` role) and Redis (BullMQ). Covered: steps 1, 2, 4, 5, 7 to 13, 16, and the checks in step 17. Still open:
-- **Steps 3, 12, 17, "in the API" halves:** the HTTP client is written and its retries are tested, but the endpoints it calls are part 2's. Rerun the checks once part 2 has them. See "Contract with part 2".
+**Status:** in progress (2026-11-29). The engine is built in `worker/src/`. 35 new tests pass with a fake API and a fake model (`cd worker && npm test`). It also runs end to end against the real API, Postgres (`langgraph` schema, `aistudio_worker` role) and Redis: `worker/scripts/e2e-worker.ts` is the real worker process with a scripted model, and `worker/scripts/e2e-driver.mjs` plays the owner through the public API (see "Verification"). That run covers both pipelines, approve and one rework, budget, cancel, the ordered event stream, step and model-call totals, and a real kill and restart of the worker. Steps 1 to 5, 7 to 13, 16 and 17 are done. Still open:
 - **Step 6:** needs a provider key. No key is set yet, so the real-model run waits.
-- **Steps 14 and 15:** both pipelines are defined (`worker/src/pipelines/`) and use `buildAgentGraph` for every agent, but a real run needs step 6 and part 2. `web_search`, `web_fetch`, `youtube_read` and `transcript_read` also wait for the integrations, so agents that list them run without those tools (the step input records `toolsUnavailable`).
+- **Steps 14 and 15, "with a real model":** both pipelines run end to end with the scripted model, and the product flow ends with an approved `ticket_batch`. A run with real model output waits for step 6. `web_search`, `web_fetch`, `youtube_read` and `transcript_read` also wait for the integrations, so agents that list them run without those tools (the step input records `toolsUnavailable`).
 - **Not started:** a `worker` service in `docker-compose.yml`, and pruning checkpoints after 30 days.
+- **Part 2 gap:** `GET /artifacts` (listed in [api.md](../api.md)) is not built, so the end-to-end driver checks the approved artifact in SQL.
 
 **Service:** `worker` (TypeScript, LangGraph.js, with LangChain.js utilities)
 **Features:** RN-01 to RN-06, AP-01 and AP-02 (engine side), ME-01, ME-02, ME-04, OB-01 to OB-06 (execution history and live updates), NF-03, NF-04
@@ -193,11 +193,15 @@ Decisions made while building:
 - **Memory kinds:** `brand`, `fact` (research sources) and `feedback`, brand first, 6,000 characters at most. `feedback` is in because AGENTS.md says the writers read it.
 - **The product pipeline saves `ticket_batch`** (the kind in output-schemas.md), not `ticket_plan`.
 - **Picking an idea** (Gate 1 of the YouTube flow) travels as `decision.choice` on the resume job, and the next agent's prompt includes it.
+- **A resume job names its approval.** BullMQ delivers a job again if a worker dies holding it. After a restart the run may already be at the next gate, and the old decision would answer a gate the owner never saw. The job carries `approvalId`, and `Runner.resume` drops it unless the thread is waiting on exactly that approval. The end-to-end run kills the worker while a `resume` job is active and checks that the re-delivered job is dropped with gate 2 still open.
+- **A `start` job delivered twice continues the thread.** If the thread already has checkpoints, `start` runs it from the checkpoint instead of from the first node.
+- **Gates name the step they review** (`stepId` on `POST /internal/approvals`), so the approval inbox shows the step.
+- **The product intake maps the run input to the brief.** The pipeline's input is `idea`, `targetUsers`, `constraints`, `existingStack` (all text). `briefFromInput` turns it into a `brief`: the first sentence is the working name, and long text is cut to the brief's limits. The first version parsed the input as a brief directly and would have failed every product run.
 - **Not built:** `load_context` as a node (memories reach every agent through its prompt) and `actExternal` (parts 6 and 8).
 
 ## Contract with part 2
 
-The worker calls these. The first group is in [api.md](../api.md). The second group is not in it yet, and part 2 has to add it. `worker/src/api.ts` is the typed source.
+The worker calls these. `worker/src/api.ts` is the typed source. Part 2 has implemented all of it (`api/src/internal/`, `api/src/approvals/approvals.service.ts`), and the end-to-end run checks the two together. The rows marked new are not in [api.md](../api.md) yet.
 
 | Endpoint | What the worker needs |
 |---|---|
@@ -207,17 +211,18 @@ The worker calls these. The first group is in [api.md](../api.md). The second gr
 | `POST /internal/approvals` | Idempotent on `key`. Returns `{ id, created }` |
 | `POST /internal/runs/:id/status` | `{ status, error?, reason?: 'budget' \| 'error' }` |
 | `POST /internal/model-calls`, `/tool-calls`, `/events` | `runId` and `stepId` added to the records in `src/llm/types.ts` and `src/api.ts` |
-| **new** `GET /internal/runs/:id/flags` | `{ cancelRequested, spentUsd }`. `spentUsd` is the sum of `model_calls`, so the budget guard sees spend from earlier attempts and earlier steps |
-| **new** `GET /internal/runs?status=running` | `{ ids }`, for crash recovery |
-| **new** `GET /internal/artifacts/:id`, `PATCH /internal/artifacts/:id` | Read content. `{ approved: true }` for `persistFinal` |
-| **queue** `runs` | Jobs `start` `{ runId }`, `resume` `{ runId, decision: { decision: 'approved' \| 'rejected', note?, choice? } }`, `retry-step` `{ runId }`, `cancel` `{ runId }` |
+| `GET /internal/runs/:id/flags` (new) | `{ cancelRequested, spentUsd }`. `spentUsd` is the sum of `model_calls`, so the budget guard sees spend from earlier attempts and earlier steps |
+| `GET /internal/runs?status=running` (new) | `{ ids }`, for crash recovery |
+| `GET /internal/artifacts/:id`, `PATCH /internal/artifacts/:id` (new) | Read content. `{ approved: true }` for `persistFinal` |
+| **queue** `runs` | Jobs `start` `{ runId }`, `resume` `{ runId, approvalId, decision: { decision: 'approved' \| 'rejected', note?, choice? } }`, `retry-step` `{ runId }`, `cancel` `{ runId }` |
 
 The API sets `cancel_requested` on cancel and also enqueues `cancel`. A run waiting at a gate is set to `cancelled` by the worker, and a late `resume` for it stops at the first node.
 
 ## Verification
 
 - `cd worker && npm test`: graph and runner tests with an in-memory checkpointer, a fake model and a fake API.
-- `npm run build`, then run `dist/scripts/verify-docker.js` in a container on the compose network with `DATABASE_URL` (the `aistudio_worker` role) and `REDIS_URL` set. It checks the checkpoint tables, a start and resume through BullMQ, and recovery from a second process. Part 4's first run of this passed on 2026-11-29.
+- `npm run build`, then `dist/scripts/verify-docker.js` in a container on the compose network (`DATABASE_URL` for `aistudio_worker`, `REDIS_URL`): checkpoint tables in `langgraph`, a start and resume through BullMQ, recovery from a second process, all with the fake API.
+- **End to end with the real API.** Build the API image and run it on the compose network with its own `INTERNAL_SERVICE_TOKEN`, `SESSION_SECRET` and an argon2 `OWNER_PASSWORD_HASH`. Run `dist/scripts/e2e-worker.js` in a second container with `API_URL`, and then `OWNER_PASSWORD=... node worker/scripts/e2e-driver.mjs`. With `PRODUCT=1` it runs the product pipeline. With `CRASH=1` (and the worker started with `E2E_DELAY_MS=2500`) it kills the worker mid-step and restarts it. The runs it creates have topics starting `E2E:`, and they, and their checkpoints, should be deleted afterwards. Run on 2026-11-29: all checks pass.
 - Graph tests with an in-memory checkpointer and a fake model.
 - Scenario scripts for approve, reject, budget, cancel, and crash recovery.
 - A manual run of each pipeline.

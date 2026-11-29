@@ -24,7 +24,7 @@ Hold all product data reliably, apply schema changes in a controlled way, and ru
 
 - Database host `db`, port 5432, on the internal Docker network only.
 - Redis host `redis`, port 6379, internal only, with a password.
-- Schemas: `public` for product data, `langgraph` for checkpoints. The `n8n` database for n8n is created in part 6.
+- Schemas: `public` for product data, `langgraph` for checkpoints. n8n keeps its own database on its own server (part 6).
 
 ## Configuration
 
@@ -34,7 +34,6 @@ Hold all product data reliably, apply schema changes in a controlled way, and ru
 | `DB_APP_PASSWORD` | Role `aistudio_app`, used by the API |
 | `DB_WORKER_PASSWORD` | Role `aistudio_worker`, used by the worker |
 | `REDIS_PASSWORD` | Redis password |
-| `N8N_DB_PASSWORD` | Role used by n8n (part 6) |
 
 Use letters and digits only in `POSTGRES_PASSWORD`, so the connection string stays valid.
 
@@ -157,7 +156,7 @@ Changing the embedding model means changing the dimension, and then re-indexing 
 
 ### Step 11: Backups
 
-- Nightly `pg_dump -Fc` for the `aistudio` database. Add the `n8n` database when part 6 creates it.
+- Nightly `pg_dump -Fc` for the `aistudio` database. n8n is backed up on its own server.
 - Write the dumps to the NAS `backups/` folder (see [07-nas-media-storage.md](07-nas-media-storage.md)).
 - Encrypt each dump with `age` or GPG before it leaves the VM.
 - Keep 14 daily dumps.

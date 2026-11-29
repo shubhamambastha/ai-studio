@@ -130,6 +130,8 @@ Use an SMTP account through n8n if you prefer email. The same rules apply: messa
 
 **Purpose:** a single place for the connectors that are simplest in n8n: notifications and ClickUp.
 
+**Where it runs:** on your own server, outside this project's Docker Compose. The API reaches it by `N8N_WEBHOOK_URL`.
+
 **Contract:** the API calls two webhooks, `notify` and `clickup-create`. Each request carries the shared secret header. The workflows are exported to `n8n/workflows/` without credentials. The request and response shapes are in [build/06-n8n.md](build/06-n8n.md).
 
 **Retries:** a failed ClickUp task is retried by the API, which sends only the tasks that have not succeeded. n8n's own retry setting is off for ClickUp, because it re-runs the whole node and would create the successful tasks a second time. Telegram sends one message per call, so its retry is on.

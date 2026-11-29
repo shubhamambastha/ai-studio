@@ -45,7 +45,7 @@
 
 ### Security and records
 
-- [ ] **Password manager:** ready to hold the database passwords, the Redis password, the n8n encryption key, the session secret, and the owner password.
+- [ ] **Password manager:** ready to hold the database passwords, the Redis password, the session secret, and the owner password.
 - [ ] **Git:** the project folder is a git repository, and `.env` and `secrets/` are ignored.
 - [ ] **Backup destination:** the NAS backup folder exists, and an encryption key for `age` is created and stored safely.
 
