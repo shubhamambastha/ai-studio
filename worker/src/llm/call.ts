@@ -71,7 +71,11 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
   const base = o.model ?? createChatModel(cfg, creds, reg);
   // The factories cover all three providers, and each implements bindTools and withStructuredOutput.
   const runnable: any = schema
-    ? base.withStructuredOutput(schema, { includeRaw: true })
+    ? base.withStructuredOutput(schema, {
+        includeRaw: true,
+        // Claude 5 rejects the forced tool choice the default method uses (400, checked 2026-11-29), so use Anthropic's native JSON schema mode.
+        ...(cfg.provider === 'anthropic' ? { method: 'jsonSchema' as const } : {}),
+      })
     : o.tools?.length
       ? base.bindTools!(o.tools)
       : base;
@@ -131,7 +135,11 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
       const note = `Your last answer did not match the required schema: ${check.error.message.slice(0, 500)}. Answer again, matching the schema exactly.`;
       ({ raw, parsed } = await invokeOnce([...o.messages, new HumanMessage(note)]));
       check = schema.safeParse(parsed);
-      if (!check.success) throw new LlmError('invalid_output', 'Model output did not match the schema after one retry');
+      if (!check.success) {
+        // Paths and rule messages only, never the model's text, so the failed step says which rule was broken.
+        const why = check.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
+        throw new LlmError('invalid_output', `Model output did not match the schema after one retry (${why})`);
+      }
     }
     parsed = check.data;
   }

@@ -22,7 +22,8 @@ export function createChatModel(cfg: AgentModelConfig, creds: ProviderCredential
 
   switch (cfg.provider) {
     case 'anthropic':
-      return new ChatAnthropic({ ...base, maxTokens: cfg.maxOutputTokens });
+      // Claude 5 models reject `temperature` (400 "deprecated for this model", checked 2026-11-29 on all four), so it is not sent.
+      return new ChatAnthropic({ model: cfg.model, apiKey: creds.apiKey, maxRetries: 0, ...opts, maxTokens: cfg.maxOutputTokens });
     case 'openai':
       return new ChatOpenAI({ ...base, maxTokens: cfg.maxOutputTokens, timeout: cfg.timeoutMs });
     case 'openai_compatible':

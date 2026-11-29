@@ -94,6 +94,7 @@ export class InternalRepository {
     if (p.status) {
       // Timing follows from the status, so the worker doesn't have to send it.
       const n = entries.findIndex(([k]) => k === 'status') + 2;
+      if (p.status === 'done' && p.error === undefined) sets.push('error = null'); // a retried step that succeeded drops its old error
       sets.push(
         `started_at = case when $${n}::text = 'running' then coalesce(started_at, now()) else started_at end`,
         `finished_at = case when $${n}::text in ('done', 'failed', 'skipped') then now() else finished_at end`,

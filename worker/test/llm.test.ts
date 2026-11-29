@@ -83,7 +83,7 @@ describe('step 4: factories', () => {
   it('builds each provider with the settings it was given, and makes no request', () => {
     const base = { temperature: 0.3, maxOutputTokens: 777, timeoutMs: 4000 };
     const a: any = createChatModel({ ...base, provider: 'anthropic', model: 'claude-haiku-5-5' }, creds);
-    expect([a.model, a.temperature, a.maxTokens]).toEqual(['claude-haiku-5-5', 0.3, 777]);
+    expect([a.model, a.temperature, a.maxTokens]).toEqual(['claude-haiku-5-5', undefined, 777]); // Claude 5 rejects temperature
     const o: any = createChatModel({ ...base, provider: 'openai', model: 'gpt-5.4' }, creds);
     expect([o.model, o.temperature, o.maxTokens, o.timeout]).toEqual(['gpt-5.4', 0.3, 777, 4000]);
     const g: any = createChatModel({ ...base, provider: 'gemini', model: 'gemini-3.1-flash-lite' }, creds);
