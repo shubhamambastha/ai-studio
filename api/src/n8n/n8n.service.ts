@@ -53,6 +53,7 @@ export class N8nService {
   constructor(private readonly actions: ExternalActionsService) {}
 
   private async post(path: string, body: object, timeoutMs: number) {
+    if (!config.n8n.webhookUrl) throw new Error('N8N_WEBHOOK_URL is not set');
     if (!config.n8n.webhookSecret) throw new Error('N8N_WEBHOOK_SECRET is not set');
     const res = await fetch(`${config.n8n.webhookUrl}/${path}`, {
       method: 'POST',

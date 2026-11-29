@@ -8,6 +8,7 @@ import { ConflictException } from '@nestjs/common';
 import pg from 'pg';
 
 process.env.SESSION_SECRET ??= 's'.repeat(32);
+process.env.N8N_WEBHOOK_URL = 'http://n8n.test/webhook';
 process.env.N8N_WEBHOOK_SECRET = 'test-secret';
 process.env.CLICKUP_LIST_ID = '901000000001';
 const { ExternalActionsService } = await import('./external-actions.service.js');

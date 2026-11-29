@@ -1,5 +1,5 @@
 // Applies numbered SQL migrations in order, then grants.sql. Safe to run repeatedly.
-// Required env: DATABASE_URL (owner role), DB_APP_PASSWORD, DB_WORKER_PASSWORD, N8N_DB_PASSWORD.
+// Required env: DATABASE_URL (owner role), DB_APP_PASSWORD, DB_WORKER_PASSWORD.
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,11 +9,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, 'migrations');
 const LOCK_KEY = 424242;
 
-const { DATABASE_URL, DB_APP_PASSWORD, DB_WORKER_PASSWORD, N8N_DB_PASSWORD } = process.env;
+const { DATABASE_URL, DB_APP_PASSWORD, DB_WORKER_PASSWORD } = process.env;
 if (!DATABASE_URL) fail('DATABASE_URL is required');
-if (!DB_APP_PASSWORD || !DB_WORKER_PASSWORD || !N8N_DB_PASSWORD) {
-  fail('DB_APP_PASSWORD, DB_WORKER_PASSWORD and N8N_DB_PASSWORD are required');
-}
+if (!DB_APP_PASSWORD || !DB_WORKER_PASSWORD) fail('DB_APP_PASSWORD and DB_WORKER_PASSWORD are required');
 
 function fail(message) {
   console.error(`migrate: ${message}`);
@@ -27,19 +25,11 @@ async function ensureRoles(client) {
   for (const [name, password] of [
     ['aistudio_app', DB_APP_PASSWORD],
     ['aistudio_worker', DB_WORKER_PASSWORD],
-    ['n8n', N8N_DB_PASSWORD], // owns its own database, created below. No access to aistudio tables.
   ]) {
     const { rowCount } = await client.query('select 1 from pg_roles where rolname = $1', [name]);
     if (rowCount === 0) await client.query(`create role ${name} login`);
     await client.query(`alter role ${name} with login password ${literal(password)}`);
   }
-}
-
-// n8n keeps its workflows, credentials and executions in a separate database (part 6, step 1).
-// CREATE DATABASE cannot run inside a transaction, so this runs outside the migration loop.
-async function ensureN8nDatabase(client) {
-  const { rowCount } = await client.query("select 1 from pg_database where datname = 'n8n'");
-  if (rowCount === 0) await client.query('create database n8n owner n8n');
 }
 
 const client = new pg.Client({ connectionString: DATABASE_URL });
@@ -48,7 +38,6 @@ await client.connect();
 try {
   await client.query('select pg_advisory_lock($1)', [LOCK_KEY]);
   await ensureRoles(client);
-  await ensureN8nDatabase(client);
   await client.query(`
     create table if not exists schema_migrations (
       name       text primary key,
