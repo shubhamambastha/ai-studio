@@ -27,6 +27,7 @@ FROM build AS test
 ENV HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium
 COPY vitest.config.ts ./
 COPY test ./test
+COPY scripts ./scripts
 CMD ["npx", "vitest", "run"]
 
 FROM base AS runtime

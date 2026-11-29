@@ -4,7 +4,7 @@
 - **Step 13, the API side:** the worker calls three internal routes that part 2 has not built (see "Contract with part 2"). Until then the worker runs only against a fake API.
 - **Step 12, container limits and network:** the per-job timeout, the process-group kill (it reaches Chrome) and the scratch cleanup are done and tested. The CPU and memory limits and the blocked network are Compose settings, and there is no `media-worker` service in `docker-compose.yml` yet. It waits for part 7's mounts. The test image ran under `--network none --cpus 2 --memory 4g`.
 - **Step 9, partly:** the caption style, the loudness target, and the accent colour of the lower third come from the template, and editing them changes the output (tested). `fonts`, `intro`, `outro`, the other `colours` and `safeMarginPercent` are validated but unused.
-- **Not measured:** render time on your VM, and a manual review of one full render with real footage.
+- **Not done:** a run of the chain on real footage, a manual review of that render, and render time on your VM. The chain has run on a generated clip (see "Running the whole chain").
 - **Parts 7 and 8 are not started.** Inputs are read from `footage/`, `broll/` and `renders/` under `NAS_MOUNT_PATH`, and outputs are saved into `renders/` by a small `publish` function in `consumer.ts`. Part 7's storage module replaces it.
 
 **Location:** the render module in `media-worker/`
@@ -47,6 +47,7 @@ media-worker/
 ├── test/              55 tests on generated fixtures
 ├── poc/               step 10's two proofs of concept (sources only)
 ├── scripts/queue-smoke.ts   one real job through Redis
+├── scripts/chain.ts         the whole render chain on one clip (`npm run chain`)
 └── Dockerfile         targets: base, build, test, runtime
 ```
 
@@ -55,6 +56,33 @@ Run the tests: `npm test` runs on a machine whose FFmpeg has the `subtitles` fil
 ```bash
 docker build --target test -t media-worker-test . && docker run --rm --cpus 2 --memory 2g media-worker-test
 ```
+
+## Running the whole chain
+
+`npm run chain` runs probe, cut, captions, title and lower third, loudness, QC and thumbnails on one clip. It goes through the real consumer path (pre-flight, run, publish, scratch cleanup) with a fake API, so it covers everything except the API and the queue. With no options it makes a 10 second test clip and a temporary NAS folder. On real footage:
+
+```bash
+npm run chain -- --root /mnt/media --input footage/clip.mp4 --captions footage/clip.srt --segments 12-31,40-52.5 --name "Your Name" --role "Creator"
+```
+
+It prints each QC check, the time of each step, and the path of the final file, which stays in `renders/<run>/` with its intermediate files and three thumbnails. It skips captions when the FFmpeg has no `subtitles` filter, and the overlay when there is no browser, and says so. The exit code is 1 when QC fails. In the image, with captions and the overlay and no network:
+
+```bash
+docker build --target test -t media-worker-test . && docker run --rm --network none --cpus 2 --memory 4g media-worker-test npx tsx scripts/chain.ts
+```
+
+**First result (2026-11-29, generated clip).** An 8.5 second cut of a 10 second 720p clip came out as a 1080p, 25 fps master of 6.2 MB. Every QC check passed: loudness −13.99 LUFS, true peak −10.7 dBTP, duration within 0.02 s of the plan. Frames of the file show the burned-in caption (white with an outline, bottom centre), the title card fading out, and the lower third with the blue accent bar and the template font.
+
+| Step | Mac (M2 Max, no captions) | Image (arm64 Docker VM, 2 CPUs) |
+|---|---|---|
+| cut | 2.4 s | 5.5 s |
+| captions | not run | 5.5 s |
+| title and lower third | 9.4 s | 26.0 s |
+| loudness | 1.0 s | 1.2 s |
+| QC and thumbnails | 1.1 s | 2.5 s |
+| **total, for 8.5 s of video** | **13.9 s** | **40.8 s** |
+
+The overlay is more than half of the time. It costs about the same for any video length, because it renders a fixed 5 second clip, so on a long video it matters little. Cut, captions and loudness grow with the length. Measure again on your VM with real footage before you set the job timeouts.
 
 ## Decisions made while building
 
@@ -244,21 +272,21 @@ The worker calls these. `media-worker/src/consumer.ts` (`MediaApi`) is the typed
 - QC outputs for the fixtures are asserted in `test/jobs.test.ts`. They are not golden files.
 - Template render tests use a real HyperFrames render. They skip on a machine with no browser, and the image has one.
 - `scripts/queue-smoke.ts`: one real job through Redis and BullMQ.
-- **Not done:** a manual review of one full render with real footage.
+- `scripts/chain.ts`: the whole chain on one clip, in the image too. Not done: a manual review of one render of real footage.
 
 ## Risks and open questions
 
-- CPU render time on your server. Not measured: the test clips are 10 seconds long. Measure it with real footage, once you know the hardware. The server specs decide whether this part needs its own machine.
+- CPU render time on your server. Measured only on this Mac and a limited Docker VM, on a generated 8.5 second clip (14 s and 41 s, see "Running the whole chain"). Run `npm run chain` with real footage on your VM, once you know the hardware. The server specs decide whether this part needs its own machine.
 - Font licensing for captions and titles.
 - Licences: checked on 2026-11-29 (see step 10). HyperFrames is Apache-2.0. Remotion is not used. Read Remotion's terms again before ever using it, since 5.0 changes them.
 - HyperFrames moves fast. Upgrade on purpose, with the tests.
-- Render time in the image is wide (10 to 85 s for a 5 second overlay on a limited Docker VM). Measure it on your VM, and set the job's `timeoutSeconds` from that.
+- Render time in the image is wide (10 to 85 s for a 5 second overlay on a limited Docker VM). Measure it on your VM with `npm run chain`, and set the job's `timeoutSeconds` from that.
 - FFmpeg build licensing depends on the codecs you enable. Note the build options you use.
 
 ## Done when
 
 - Steps 1 to 13 pass, with the gaps in the status.
-- A footage clip goes through probe, cut, captions, loudness, QC, and a template render, and the result is an artifact you can review. Each of those jobs works and is tested on its own. They have not yet been chained on one real clip, because the pipeline that does it needs the API's media routes.
+- A footage clip goes through probe, cut, captions, loudness, QC, and a template render, and the result is an artifact you can review. Each of those jobs works and is tested on its own. They have been chained on a generated clip (`npm run chain`), not yet on real footage. The pipeline that chains them for real needs the API's media routes.
 
 ## See also
 
