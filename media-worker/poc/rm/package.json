@@ -1,0 +1,1 @@
+{"name":"rm-poc","private":true,"type":"module","dependencies":{"@remotion/cli":"4.0.547","@types/react":"19.3.3","react":"19.3.1","react-dom":"19.3.1","remotion":"4.0.547","typescript":"7.0.2"}}

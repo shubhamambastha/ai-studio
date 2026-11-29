@@ -1,0 +1,18 @@
+{
+  "id": "brand-title-v1",
+  "version": 1,
+  "fonts": [{ "name": "DejaVu Sans" }],
+  "colours": { "primary": "#1F6FEB", "text": "#FFFFFF", "outline": "#000000" },
+  "lowerThird": { "style": "name-bar", "startSeconds": 2, "durationSeconds": 4 },
+  "captionStyle": {
+    "fontName": "DejaVu Sans",
+    "fontSize": 22,
+    "primaryColour": "#FFFFFF",
+    "outlineColour": "#000000",
+    "outline": 2,
+    "marginV": 28,
+    "alignment": 2
+  },
+  "loudnessTargetLufs": -14,
+  "safeMarginPercent": 10
+}
