@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { workspaceFor } from "@/lib/nav";
@@ -16,11 +17,12 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-8">
       <SidebarTrigger className="md:hidden" />
-      <span className="font-medium">{workspaceFor(pathname)}</span>
+      <span className="mr-auto font-medium">{workspaceFor(pathname)}</span>
+      <ThemeToggle />
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={count ? `Notifications, ${count} new` : "Notifications"}
-          className="relative ml-auto grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="relative grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Bell className="size-5" />
           {count > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground">{count}</span>}

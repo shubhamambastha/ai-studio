@@ -22,7 +22,7 @@ const label: Record<State, string> = {
 const tone: Record<State, string> = {
   done: "bg-secondary text-secondary-foreground",
   waiting: "bg-accent text-accent-foreground",
-  running: "bg-primary/15 text-primary",
+  running: "bg-primary/15 text-[#005A8A] dark:text-primary",
   queued: "bg-muted text-muted-foreground",
   failed: "bg-destructive/15 text-destructive",
   cancelled: "bg-muted text-muted-foreground",

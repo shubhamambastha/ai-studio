@@ -20,7 +20,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: () =
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange}
       className={cn("relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring", checked ? "border-primary bg-primary" : "border-input bg-muted")}>
-      <span className={cn("absolute top-0.5 size-4.5 rounded-full bg-card shadow transition-all", checked ? "left-5.5" : "left-0.5")} />
+      <span className={cn("absolute top-0.5 size-4.5 rounded-full bg-white shadow transition-all", checked ? "left-5.5" : "left-0.5")} />
     </button>
   );
 }

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const statusTone: Record<SceneStatus, string> = {
   unchanged: "bg-muted text-muted-foreground",
   modified: "bg-accent text-accent-foreground",
-  "pending review": "bg-primary/15 text-primary",
+  "pending review": "bg-primary/15 text-[#005A8A] dark:text-primary",
   approved: "bg-secondary text-secondary-foreground",
 };
 const lineActions = ["Remove", "Shorten", "Add zoom", "Add B-roll", "Highlight"] as const;
@@ -81,7 +81,7 @@ export function EditingWorkspace({ runId, title, transcript, initialVersions }: 
         <div className="flex flex-col gap-4">
           <Card>
             <CardContent className="flex flex-col gap-3">
-              <div className="relative grid aspect-video place-items-center rounded-lg bg-foreground text-background">
+              <div className="relative grid aspect-video place-items-center rounded-lg bg-[#03045E] text-white">
                 <div className="text-center">
                   <div className="text-3xl font-semibold tabular-nums">{clock(time)}</div>
                   <div className="text-sm opacity-80">V{view.n} · Scene {here.n}: {here.summary}</div>

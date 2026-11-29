@@ -86,40 +86,44 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* dark theme from the same palette: 03045E navy and 0077B6 blue as surfaces, 00B4D8 cyan as the accent colour,
+     CAF0F8 and 90E0EF for text and highlights. Darker tints of the navy are derived for the page and cards. */
+  --background: #060720;
+  --foreground: #E6F7FC;
+  --card: #0C0E3A;
+  --card-foreground: #E6F7FC;
+  --popover: #0C0E3A;
+  --popover-foreground: #E6F7FC;
+  --primary: #00B4D8;
+  --primary-foreground: #03045E;
+  --secondary: #14185A;
+  --secondary-foreground: #CAF0F8;
+  --muted: #14185A;
+  --muted-foreground: #9DB4DA;
+  --accent: #0B4A78;
+  --accent-foreground: #CAF0F8;
+  --destructive: #FF8A8A;
+  --border: #20266F;
+  --input: #20266F;
+  --ring: #00B4D8;
+  --chart-1: #90E0EF;
+  --chart-2: #00B4D8;
+  --chart-3: #0077B6;
+  --chart-4: #CAF0F8;
+  --chart-5: #9DB4DA;
+  --sidebar: #04051A;
+  --sidebar-foreground: #E6F7FC;
+  --sidebar-primary: #00B4D8;
+  --sidebar-primary-foreground: #03045E;
+  --sidebar-accent: #0B4A78;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #14185A;
+  --sidebar-ring: #00B4D8;
 }
 
 @layer base {
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
   * {
     @apply border-border outline-ring/50;
   }
