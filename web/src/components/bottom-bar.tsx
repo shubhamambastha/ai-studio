@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { CheckCheck, Ellipsis, Home, Workflow } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isActive } from "@/lib/nav";
-import { approvals } from "@/lib/mock";
+import { usePendingApprovals } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { title: "Home", href: "/", icon: Home },
-  { title: "Approvals", href: "/approvals", icon: CheckCheck, badge: approvals.length },
+  { title: "Approvals", href: "/approvals", icon: CheckCheck },
   { title: "Runs", href: "/workflows", icon: Workflow },
 ];
 // Per docs/ui-screens.md, More holds these four.
@@ -24,12 +24,14 @@ const more = [
 // Phone navigation. Hidden from the md breakpoint up, where the sidebar takes over.
 export function BottomBar() {
   const pathname = usePathname();
+  const pending = usePendingApprovals();
   const item = "relative flex flex-col items-center gap-0.5 py-2 text-xs focus-visible:outline-2 focus-visible:outline-ring";
   const moreActive = more.some((m) => isActive(pathname, m.href));
 
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background md:hidden">
-      {tabs.map(({ title, href, icon: Icon, badge }) => {
+      {tabs.map(({ title, href, icon: Icon }) => {
+        const badge = href === "/approvals" ? pending : undefined;
         const active = isActive(pathname, href);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "font-semibold text-primary" : "text-muted-foreground")}>

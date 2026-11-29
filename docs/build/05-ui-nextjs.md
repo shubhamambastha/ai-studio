@@ -1,6 +1,6 @@
 # Part 5: UI (Next.js)
 
-**Status:** Step 1 in progress (`web/` scaffolded; component library: shadcn/ui)
+**Status:** Steps 1 and 3 done: shell, sign-in and sign-out against the real API, and the redirect for logged-out visitors. Step 2 started: the typed client (`web/src/lib/api.ts`) is in place and the dashboard's workspace list and approvals count read from the API. The other screens still use mock data and move over one at a time. The browser calls `/api/v1`, which Next passes to the API at `API_URL` (default `http://localhost:3001`). Component library: shadcn/ui.
 **Service:** `web` (Next.js, App Router, TypeScript)
 **Features:** PL-01 to PL-03, PL-05, AG-01 to AG-03, RN-01 to RN-06, AP-01 to AP-04, ME-01 to ME-04
 

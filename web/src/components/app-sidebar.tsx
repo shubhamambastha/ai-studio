@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronsUpDown, Layers, LogOut } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuBadge,
@@ -9,12 +9,22 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { logout } from "@/lib/auth";
 import { isActive, nav } from "@/lib/nav";
+import { usePendingApprovals } from "@/lib/workspaces";
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const close = () => setOpenMobile(false);
+  const router = useRouter();
+  const pending = usePendingApprovals();
+
+  async function signOut() {
+    close();
+    try { await logout(); } catch { /* the session is dropped on the next request either way */ }
+    router.push("/logout");
+  }
 
   return (
     <Sidebar>
@@ -27,7 +37,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu className="p-2">
-          {nav.map(({ title, href, icon: Icon, badge, children }) => (
+          {nav.map(({ title, href, icon: Icon, children }) => (
             <SidebarMenuItem key={href}>
               <SidebarMenuButton
                 size="lg"
@@ -36,7 +46,7 @@ export function AppSidebar() {
               >
                 <Icon /> {title}
               </SidebarMenuButton>
-              {badge ? <SidebarMenuBadge className="bg-accent text-accent-foreground">{badge}</SidebarMenuBadge> : null}
+              {href === "/approvals" && pending ? <SidebarMenuBadge className="bg-accent text-accent-foreground">{pending}</SidebarMenuBadge> : null}
               {children && (
                 <SidebarMenuSub>
                   {children.map((c) => (
@@ -63,7 +73,7 @@ export function AppSidebar() {
             <ChevronsUpDown className="size-4 text-sidebar-foreground/70" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-56">
-            <DropdownMenuItem render={<Link href="/logout" onClick={close} />}><LogOut /> Sign out</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void signOut()}><LogOut /> Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarFooter>

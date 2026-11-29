@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Cost } from "@/components/workflows-list";
+import { WorkspacesPanel } from "@/components/workspaces-panel";
 import { age, runTone } from "@/lib/format";
 import { approvals } from "@/lib/mock";
 import { integrations } from "@/lib/mock-settings";
@@ -71,6 +72,8 @@ export default function Dashboard() {
           </CardContent></Card>
         </section>
       )}
+
+      <WorkspacesPanel />
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
