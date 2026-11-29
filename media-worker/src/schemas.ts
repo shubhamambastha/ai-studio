@@ -99,6 +99,18 @@ export const jobParams = z.discriminatedUnion('type', [probe, proxy, cutAndConca
 export type JobParams = z.infer<typeof jobParams>;
 export type JobType = JobParams['type'];
 
+/** A Drive ID: letters, digits, `-` and `_`. It goes into a Drive query, so nothing else gets through. */
+const driveId = z.string().regex(/^[\w-]{10,100}$/, 'a Drive ID');
+
+/** Part 8. These run on the same queue but never touch FFmpeg: the Drive module in `drive/` handles them. */
+export const driveParams = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('drive_list'), folderId: driveId }),
+  z.object({ type: z.literal('drive_intake'), fileId: driveId }),
+  z.object({ type: z.literal('drive_deliver'), input: relPath.regex(/^renders\//, 'a renders/ path'), deliveryFolderId: driveId }),
+]);
+export type DriveParams = z.infer<typeof driveParams>;
+export const isDriveParams = (p: { type: string }): p is DriveParams => p.type.startsWith('drive_');
+
 /** Hard ceilings. A job can ask for less, never more. */
 export const limits = z.object({
   timeoutSeconds: z.number().int().min(1).max(14_400).default(3600),
@@ -111,7 +123,7 @@ export type Limits = z.infer<typeof limits>;
 export const mediaJob = z.object({
   jobId: z.string().regex(/^[\w-]{1,64}$/), // becomes a folder name, so plain characters only
   runId: z.string().min(1).max(64),
-  params: jobParams,
+  params: z.discriminatedUnion('type', [...jobParams.options, ...driveParams.options]),
   template: z.string().regex(/^[\w-]{1,64}$/).default('brand-title-v1'),
   limits: limits.default(() => limits.parse({})),
 });

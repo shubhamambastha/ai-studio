@@ -8,7 +8,8 @@
     "lint": "tsc --noEmit",
     "start": "node dist/src/main.js",
     "dev": "tsx src/main.ts",
-    "chain": "tsx scripts/chain.ts"
+    "chain": "tsx scripts/chain.ts",
+    "drive-auth": "tsx scripts/drive-auth.ts"
   },
   "dependencies": {
     "bullmq": "6.7.10",

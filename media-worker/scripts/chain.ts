@@ -39,6 +39,8 @@ const api: MediaApi = {
   progress: async () => {},
   complete: async (id, r) => void (done[id] = r),
   fail: async (id, r) => console.error(`  ! ${id} failed (${r.kind}): ${r.message}`),
+  registerAsset: async () => { throw new Error('not used here'); },
+  integrationHealth: async () => {},
 };
 const deps = {
   api, root, scratch: mkdtempSync(join(tmpdir(), 'chain-scratch-')), templatesDir: new URL('../templates', import.meta.url).pathname,

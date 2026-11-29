@@ -15,6 +15,8 @@ const api: MediaApi = {
   progress: async (id, f) => void log.push(`progress ${id} ${f}`),
   complete: async (id, r) => void log.push(`complete ${id} ${JSON.stringify(r.outputs)}`),
   fail: async (id, r) => void log.push(`fail ${id} ${r.kind}: ${r.message}`),
+  registerAsset: async () => { throw new Error('not used here'); },
+  integrationHealth: async () => {},
 };
 const consumer = startConsumer(url, { api, root, scratch: mkdtempSync(join(tmpdir(), 'scr-')), templatesDir: new URL('../templates', import.meta.url).pathname, minFreeDiskPercent: 0 });
 const queue = new Queue('media', { connection: redisConnection(url) });

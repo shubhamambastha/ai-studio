@@ -14,6 +14,13 @@ class FakeApi implements MediaApi {
   progress = async (_: string, f: number) => void this.progressCalls.push(f);
   complete = async (jobId: string, r: { runId: string; result: unknown; outputs: PublishedFile[] }) => void this.completed.push({ jobId, ...r });
   fail = async (jobId: string, r: { runId: string; kind: string; message: string }) => void this.failed.push({ jobId, ...r });
+  assets: Parameters<MediaApi['registerAsset']>[0][] = [];
+  health: [string, string, string | undefined][] = [];
+  registerAsset = async (a: Parameters<MediaApi['registerAsset']>[0]) => {
+    this.assets.push(a);
+    return { id: `asset-${this.assets.length}` };
+  };
+  integrationHealth = async (p: string, h: string, reason?: string) => void this.health.push([p, h, reason]);
 }
 
 let root: string, scratch: string, api: FakeApi, deps: Deps;
