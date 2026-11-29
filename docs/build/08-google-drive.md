@@ -1,6 +1,6 @@
 # Part 8: Google Drive
 
-**Status:** the code is done and passes its tests against a fake Drive server (40 tests). Nothing has run against real Google yet: steps 1, 2 and 10 are yours (Google Cloud setup, the consent, the production switch), and steps 3 to 9 still need one live run each (see "Still to do"). The API routes the module calls (assets and integration health) are not built, as with part 9.
+**Status:** the code is done and passes its tests against a fake Drive server (40 tests). Nothing has run against real Google yet: steps 1, 2 and 10 are yours (Google Cloud setup, the consent, the production switch), and steps 3 to 9 still need one live run each (see "Still to do"). The API routes it calls (assets and integration health) and an Authorize button in Settings are built too, but their database tests have not run (they need `DATABASE_URL`).
 **Location:** the storage module in `media-worker/`
 **Features:** IN-01 (Drive connector), YT-05 (footage intake), YT-08 (delivery)
 
@@ -128,17 +128,28 @@ Move the consent screen to production publishing status. Regenerate the refresh 
 
 **Done when:** the token refreshes after the first week, and the date is noted in the project log.
 
-## Contract with part 2
+## Contract with part 2 (built)
 
-None of these exist in the API yet. `media-worker/src/consumer.ts` (`MediaApi`) is the typed source. All take `X-Internal-Token`.
+`media-worker/src/consumer.ts` (`MediaApi`) is the typed source. All take `X-Internal-Token`. The API side is in `api/src/internal/` and `api/src/integrations/`, and the full list is in [../api.md](../api.md).
 
 | Endpoint | Body and answer |
 |---|---|
-| `POST /internal/assets` | `{ source: 'drive', sourceRef, storageUri, mimeType, sizeBytes, sha256 }`. Answers `{ id }`. Idempotent on `source` + `sourceRef` + `sha256`: a repeat returns the same row |
-| `POST /internal/integrations/google_drive/health` | `{ health: 'healthy' \| 'needs_reauth', reason? }`. Updates `integrations.health`. Sends one `notify` through n8n (title and link only) when the value changes to `needs_reauth`, and not again until it has been `healthy` |
+| `POST /internal/assets` | `{ source: 'drive', sourceRef, storageUri, mimeType, sizeBytes, sha256 }`. Answers `{ id }`. Idempotent on `source` + `sourceRef` + `sha256` |
+| `POST /internal/integrations/google_drive/health` | `{ health: 'healthy' \| 'needs_reauth', reason? }`. Updates `integrations.health`. Sends one `notify` through n8n (title and link only) when the value turns to `needs_reauth`, and not again until it has been `healthy` |
 | **queue** `media` | `drive_list { folderId }`, `drive_intake { fileId }`, `drive_deliver { input: 'renders/…', deliveryFolderId }`. Results: the file list, the intake record plus `assetId`, and `{ driveFileId, link, alreadyDelivered }` |
 
-The pipeline enqueues `drive_deliver` only after the `drive.upload` approval. The worker does not check for it. The `integrations` row (`provider = 'google_drive'`, `credential_ref` = the file's path) is created by the API's setup.
+The pipeline enqueues `drive_deliver` only after the `drive.upload` approval. The worker does not check for it. The `integrations` row is created by the first health report or by authorizing in Settings.
+
+## Authorize in Settings
+
+Instead of `npm run drive-auth` on a laptop, you can authorize from the app. Both write the same encrypted file.
+
+1. In Google Cloud, create an OAuth client of type **Web application** (not Desktop). Add the redirect address Settings shows, which is `PUBLIC_ORIGIN` + `/api/v1/integrations/google_drive/callback`.
+2. Set `DRIVE_CREDENTIALS_FILE` and `DRIVE_CREDENTIAL_KEY` on the API, with the same values the media worker uses, and make the file's folder readable and writable by both (a shared mount or volume).
+3. Settings, Integrations, Google Drive, **Authorize**. Enter the client ID and secret, continue to Google, allow access. You come back to Settings with the result.
+4. **Test connection** asks Google for an access token with the saved refresh token. A revoked token turns the row to "Needs reauthorization", and the same Authorize button (now **Reauthorize**) fixes it. The media worker reads the file again on its next token refresh, so it needs no restart.
+
+The client secret is held in a ten-minute encrypted pending file while you are at Google, never in the address. The callback needs your session cookie and a matching one-time state. The delivery folder still has to be one the app made (`npm run drive-auth -- --create-delivery-folder` makes it) until the in-app flow can create it.
 
 ## Verification
 
@@ -151,7 +162,7 @@ The pipeline enqueues `drive_deliver` only after the `drive.upload` approval. Th
 - Steps 1, 2 and 10, and one live run of steps 3 to 9 on a small test folder, including one file with a Unicode name and one file outside the folder.
 - The multi-gigabyte intake over a network you interrupt.
 - A first-week check that the production token still refreshes. Put the date in the project log.
-- The API routes and the UI state in the contract above. Intake does not queue validation itself (part 7): the pipeline's next step does.
+- Run the API's database tests (`DATABASE_URL`), the Authorize flow against Google with a real Web client, and the Settings screen in a browser. Intake does not queue validation itself (part 7): the pipeline's next step does.
 
 ## Risks and open questions
 

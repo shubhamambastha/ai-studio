@@ -23,4 +23,11 @@ export const config = {
     webhookSecret: process.env.N8N_WEBHOOK_SECRET ?? '',
     clickupListId: process.env.CLICKUP_LIST_ID ?? '',
   },
+  // Google Drive (part 8). The same encrypted file the media worker reads: the API writes it when you authorize in Settings.
+  drive: {
+    credentialsFile: process.env.DRIVE_CREDENTIALS_FILE ?? '',
+    credentialKey: process.env.DRIVE_CREDENTIAL_KEY ?? '',
+    footageFolderId: process.env.GOOGLE_DRIVE_FOLDER_ID ?? '',
+    deliveryFolderId: process.env.GOOGLE_DRIVE_DELIVERY_FOLDER_ID ?? '',
+  },
 };

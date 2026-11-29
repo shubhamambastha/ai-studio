@@ -72,8 +72,8 @@ Required means the service won't start without it.
 |---|---|---|---|
 | `GOOGLE_DRIVE_FOLDER_ID` | `media-worker` | No | Footage folder |
 | `GOOGLE_DRIVE_DELIVERY_FOLDER_ID` | `media-worker` | No | Folder for finished files |
-| `DRIVE_CREDENTIALS_FILE` | `media-worker` | No | Path to the encrypted file that holds the OAuth client ID, client secret and refresh token. Written by `npm run drive-auth`. Unset: Drive jobs fail with a clear message |
-| `DRIVE_CREDENTIAL_KEY` | `media-worker` | Yes | 64 hex characters (`openssl rand -hex 32`). Decrypts that file. Keep it in `.env`, not next to the file |
+| `DRIVE_CREDENTIALS_FILE` | `media-worker`, `api` | No | Path to the encrypted file that holds the OAuth client ID, client secret and refresh token. Written by `npm run drive-auth`. Unset: Drive jobs fail with a clear message |
+| `DRIVE_CREDENTIAL_KEY` | `media-worker`, `api` | Yes | 64 hex characters (`openssl rand -hex 32`). Decrypts that file. Keep it in `.env`, not next to the file |
 | `CLICKUP_LIST_ID` | `api` | No | List that receives product tickets |
 | `YOUTUBE_API_KEY` | `worker` | Yes | YouTube Data API key, for competitor reads |
 | `NOTIFY_TELEGRAM_CHAT_ID` | your n8n server | No | Chat for notifications. Set in n8n's environment, not in `.env` |

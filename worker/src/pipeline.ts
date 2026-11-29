@@ -1,7 +1,8 @@
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
-import { Annotation, END, interrupt, START, StateGraph, type BaseCheckpointSaver, type RetryPolicy } from '@langchain/langgraph';
+import { Annotation, END, interrupt, isGraphInterrupt, START, StateGraph, type BaseCheckpointSaver, type RetryPolicy } from '@langchain/langgraph';
 import { runAgent } from './agent.js';
+import { ticketsToTasks } from './clickup.js';
 import type { InternalApi } from './api.js';
 import { LlmError, type callModel, type CallSink, type ProviderCredentials, type ProviderId, type Registry } from './llm/index.js';
 import { memoryBlock, selectMemories } from './memory.js';
@@ -16,6 +17,7 @@ export type Item =
   | { type: 'agent'; key: string; agent: string; kind: string; inputs: string[] } // inputs: 'input' (the run input) or earlier step keys
   | { type: 'gate'; key: string; reviews: string; reworkTo: string }
   | { type: 'persistFinal'; key: string; artifact: string }
+  | { type: 'actClickUp'; key: string; tickets: string; stories: string } // creates the approved ticket plan in ClickUp (FLOWS Flow 6)
   | { type: 'notify'; key: string }; // does nothing until part 6
 
 export interface PipelineDef {
@@ -238,6 +240,69 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
     };
   }
 
+  /**
+   * FLOWS Flow 6 for ClickUp: preview, gate, then one send keyed on run, step and batch. The API decides whether the policy asks
+   * for approval, so turning approval off in settings skips the gate. Everything before `interrupt()` runs again on resume and
+   * on a retry, so each call here is safe to repeat: the API sends nothing twice and, after a partial failure, only what failed.
+   */
+  function actClickUp(item: Extract<Item, { type: 'actClickUp' }>) {
+    return async (s: RunStateT) => {
+      await checkCancel(s.runId);
+      const need = (key: string) => s.stepArtifacts[key] ?? (() => { throw new FatalError(`"${item.key}" needs an artifact from "${key}"`); })();
+      const tasks = ticketsToTasks((await api.getArtifact(need(item.tickets))).content, (await api.getArtifact(need(item.stories))).content);
+      const position = s.nextPosition;
+      const step = await api.upsertStep({ runId: s.runId, position, name: item.key, input: { tasks: tasks.length } });
+      const k = `${s.runId}:${position}`;
+      const attempt = (attempts.get(k) ?? 0) + 1;
+      attempts.set(k, attempt);
+      await api.patchStep(step.id, { status: 'running', attempts: attempt });
+      await emit(s.runId, 'step.started', step.id, { step: item.key, attempt });
+
+      try {
+        let r = await api.createClickUpTasks({ runId: s.runId, stepId: step.id, tasks });
+        if (r.status === 'needs_approval') {
+          const preview = {
+            epics: tasks.filter((t) => !t.parentRef).length,
+            tickets: tasks.filter((t) => t.parentRef).length,
+            tasks: tasks.map((t) => ({ ref: t.ref, name: t.name, parentRef: t.parentRef, points: t.points })),
+          };
+          const ap = await api.openApproval({ runId: s.runId, stepId: step.id, key: `${s.runId}:${item.key}`, action: 'clickup.create_tasks', preview });
+          if (ap.created) await emit(s.runId, 'approval.opened', undefined, { approvalId: ap.id, gate: item.key });
+          await api.patchStep(step.id, { status: 'waiting_approval' });
+          const d = interrupt<unknown, Decision>({ approvalId: ap.id, gate: item.key, preview });
+          if (d.decision !== 'approved') {
+            // The plan was approved at the gate before. Declining only this send leaves the plan as it is and creates nothing.
+            await api.patchStep(step.id, { status: 'skipped', output: { declined: true } });
+            await emit(s.runId, 'step.finished', step.id, { step: item.key, status: 'skipped' });
+            attempts.delete(k);
+            return { nextPosition: position + 1 };
+          }
+          await api.patchStep(step.id, { status: 'running' });
+          r = await api.createClickUpTasks({ runId: s.runId, stepId: step.id, tasks, approvalId: ap.id });
+        }
+        if (r.status === 'needs_approval') throw new FatalError('The API still asks for approval after it was given');
+        // Some tasks failed: throw, so the node retries and the API sends only those. Out of retries, the run fails with the first reason.
+        if (r.status === 'partial') throw new Error(r.error ?? 'Some ClickUp tasks failed');
+
+        const art = await api.saveArtifact({ runId: s.runId, stepId: step.id, kind: 'clickup_result', content: { listId: r.listId, created: r.results.map(({ ref, id, url }) => ({ ref, id, url })) } });
+        await api.patchStep(step.id, { status: 'done', output: { artifactId: art.id, created: r.results.length } });
+        await emit(s.runId, 'artifact.created', step.id, { artifactId: art.id, kind: 'clickup_result' });
+        await emit(s.runId, 'step.finished', step.id, { step: item.key, status: 'done' });
+        attempts.delete(k);
+        return { stepArtifacts: { [item.key]: art.id }, stepIds: { [item.key]: step.id }, nextPosition: position + 1 };
+      } catch (e) {
+        // Pausing for approval is not a failed try, and LangGraph runs the node again on resume: don't count it.
+        if (isGraphInterrupt(e)) attempts.set(k, attempt - 1);
+        else if (!retryable(e) || attempt >= (policy.maxAttempts ?? 3)) {
+          await api.patchStep(step.id, { status: 'failed', error: msg(e), attempts: attempt });
+          await emit(s.runId, 'step.finished', step.id, { step: item.key, status: 'failed', error: msg(e), attempts: attempt });
+          attempts.delete(k);
+        }
+        throw e;
+      }
+    };
+  }
+
   function persistFinal(item: Extract<Item, { type: 'persistFinal' }>) {
     return async (s: RunStateT) => {
       await checkCancel(s.runId);
@@ -258,6 +323,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
       case 'intake': g.addNode(item.key, intake(item), { retryPolicy: policy }); break;
       case 'gate': g.addNode(item.key, gate(item)); break;
       case 'persistFinal': g.addNode(item.key, persistFinal(item), { retryPolicy: policy }); break;
+      case 'actClickUp': g.addNode(item.key, actClickUp(item), { retryPolicy: policy }); break;
       case 'notify': g.addNode(item.key, async () => ({})); break;
     }
     if (item.type === 'gate') {

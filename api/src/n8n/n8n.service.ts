@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { config } from '../config.js';
 import { ExternalActionsService } from './external-actions.service.js';
 
@@ -7,6 +7,7 @@ export interface Context {
   workspaceId?: string;
   runId?: string;
   stepId?: string;
+  approvalId?: string;
 }
 
 // Titles and links only. Never content from an artifact (docs/integrations.md).
@@ -102,5 +103,27 @@ export class N8nService {
       },
     );
     return { complete: out.complete, results: (out.response as { results: TaskResult[] }).results };
+  }
+
+  /**
+   * The worker's door to ClickUp (POST /internal/clickup/tasks). With no `approvalId` it answers `needs_approval` while the policy
+   * asks for one and the key has none, and sends nothing. Otherwise it sends once per key. After a partial failure the same
+   * call sends only the tasks that failed.
+   */
+  async createForRun(a: { runId: string; stepId?: string; approvalId?: string; tasks: ClickUpTask[] }) {
+    // A setup problem is the owner's to fix, and retrying cannot help: 422, with the reason in words.
+    if (!config.n8n.webhookUrl || !config.n8n.webhookSecret) throw new UnprocessableEntityException('N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET are not set');
+    if (!config.n8n.clickupListId) throw new UnprocessableEntityException('CLICKUP_LIST_ID is not set');
+    const workspaceId = await this.actions.workspaceOf(a.runId);
+    const key = clickUpKey(a.runId, a.stepId ?? 'none', a.tasks);
+    if (!a.approvalId && (await this.actions.needsApproval('clickup.create_tasks', key, workspaceId))) return { status: 'needs_approval' as const };
+    const out = await this.createClickUpTasks(key, a.tasks, { workspaceId, runId: a.runId, stepId: a.stepId, approvalId: a.approvalId });
+    const failed = out.results.filter((r) => !r.ok);
+    return {
+      status: out.complete ? ('done' as const) : ('partial' as const),
+      listId: config.n8n.clickupListId,
+      results: out.results,
+      error: failed.length ? `${failed.length} of ${out.results.length} tasks failed. First: ${failed[0].ref}: ${failed[0].error}` : undefined,
+    };
   }
 }

@@ -5,7 +5,7 @@ import { AgentsRepository } from '../agents/agents.repository.js';
 import { config } from '../config.js';
 import { InjectPool } from '../db/db.module.js';
 import { redact } from './redact.js';
-import type { ModelCall, OpenApproval, PatchStep, SaveArtifact, SetRunStatus, ToolCall, UpsertStep } from './internal.schema.js';
+import type { ModelCall, OpenApproval, RegisterAsset, PatchStep, SaveArtifact, SetRunStatus, ToolCall, UpsertStep } from './internal.schema.js';
 
 // Patch field -> column. Only these names ever reach the SQL text.
 const STEP_COLUMN: Record<keyof PatchStep, string> = {
@@ -171,5 +171,17 @@ export class InternalRepository {
 
   private async exists(table: 'runs', id: string) {
     return ((await this.pool.query(`select 1 from ${table} where id = $1`, [id])).rowCount ?? 0) > 0;
+  }
+
+  /** Idempotent on source + source_ref + sha256 (migration 011): a repeat after a lost reply returns the same id. */
+  async registerAsset(a: RegisterAsset) {
+    const { rows } = await this.pool.query(
+      `insert into assets (storage_uri, mime_type, size_bytes, sha256, source, source_ref) values ($1, $2, $3, $4, $5, $6)
+       on conflict (source, source_ref, sha256) where source_ref is not null and sha256 is not null
+       do update set storage_uri = excluded.storage_uri
+       returning id`,
+      [a.storageUri, a.mimeType ?? null, a.sizeBytes, a.sha256, a.source, a.sourceRef],
+    );
+    return { id: rows[0].id as string };
   }
 }

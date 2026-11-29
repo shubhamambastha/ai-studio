@@ -11,7 +11,8 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { approvalPolicy, integrations, notifyEvents, providers, testConnection, type TestResult } from "@/lib/mock-settings";
+import { IntegrationsSection } from "@/components/integrations-section";
+import { approvalPolicy, notifyEvents, providers, testConnection, type TestResult } from "@/lib/mock-settings";
 
 const ok = "bg-secondary text-secondary-foreground";
 const bad = "bg-destructive/15 text-destructive";
@@ -28,7 +29,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: () =
 // "Test connection" with its result shown beside it. The result is announced politely and stays until the next test.
 function useTests() {
   const [results, setResults] = useState<Record<string, TestResult | "busy">>({});
-  async function run(kind: "provider" | "integration", name: string) {
+  async function run(kind: "provider", name: string) {
     const key = `${kind}:${name}`;
     setResults((r) => ({ ...r, [key]: "busy" }));
     const res = await testConnection(kind, name);
@@ -37,7 +38,7 @@ function useTests() {
   return { results, run };
 }
 
-function TestControl({ kind, name, tests }: { kind: "provider" | "integration"; name: string; tests: ReturnType<typeof useTests> }) {
+function TestControl({ kind, name, tests }: { kind: "provider"; name: string; tests: ReturnType<typeof useTests> }) {
   const r = tests.results[`${kind}:${name}`];
   return (
     <>
@@ -141,16 +142,7 @@ export function SettingsView() {
       </Section>
 
       <Section id="integrations" title="Integrations">
-        <ul>
-          {integrations.map((i) => (
-            <li key={i.name} className="flex flex-wrap items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-              <span className="flex-1 font-medium">{i.name}</span>
-              <Badge className={i.health === "Healthy" ? ok : bad}>{i.health}</Badge>
-              {i.reauth && <Button variant="outline" size="sm">Reauthorise</Button>}
-              <TestControl kind="integration" name={i.name} tests={tests} />
-            </li>
-          ))}
-        </ul>
+        <IntegrationsSection />
       </Section>
 
       <AlertDialog open={dlg} onOpenChange={setDlg}>

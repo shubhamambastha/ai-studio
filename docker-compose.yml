@@ -66,9 +66,14 @@ services:
       N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
       CLICKUP_LIST_ID: ${CLICKUP_LIST_ID:-}
+      # Google Drive (part 8): the API writes this encrypted file when you authorize in Settings, and the media worker reads it.
+      DRIVE_CREDENTIALS_FILE: /secrets/drive/credentials.enc
+      DRIVE_CREDENTIAL_KEY: ${DRIVE_CREDENTIAL_KEY:-}
     volumes:
       # The model registry is shared with the worker, which prices calls from the same file.
       - ./worker/config/models.json:/app/config/models.json:ro
+      # Point the media worker's DRIVE_CREDENTIALS_FILE at credentials.enc in this folder. Never commit it.
+      - ${DRIVE_CREDENTIALS_DIR:-./secrets/drive}:/secrets/drive
     depends_on:
       db:
         condition: service_healthy

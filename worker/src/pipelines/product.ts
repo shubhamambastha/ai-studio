@@ -1,6 +1,6 @@
 import type { PipelineDef } from '../pipeline.js';
 
-// FLOWS Flow 3: product idea to an approved ticket plan. Creating the ClickUp tasks is part 6, so the flow ends at Gate 3.
+// FLOWS Flow 3: product idea to an approved ticket plan. After Gate 3 the approved plan is created in ClickUp (part 6), behind the `clickup.create_tasks` approval policy.
 export const product: PipelineDef = {
   name: 'product.idea_to_tickets',
   version: 1,
@@ -14,6 +14,7 @@ export const product: PipelineDef = {
     { type: 'agent', key: 'story_writer', agent: 'Story Writer', kind: 'user_stories', inputs: ['product_manager'] },
     { type: 'agent', key: 'ticket_planner', agent: 'Ticket Planner', kind: 'ticket_batch', inputs: ['product_manager', 'story_writer'] },
     { type: 'gate', key: 'gate_tickets', reviews: 'ticket_planner', reworkTo: 'ticket_planner' },
+    { type: 'actClickUp', key: 'act_clickup', tickets: 'ticket_planner', stories: 'story_writer' },
     { type: 'persistFinal', key: 'persist_final', artifact: 'ticket_planner' },
   ],
 };

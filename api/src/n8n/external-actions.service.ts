@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
@@ -10,6 +10,8 @@ export interface ActionRef {
   workspaceId?: string;
   runId?: string;
   stepId?: string;
+  /** An approval the owner already gave for this action. Needed when the policy asks for approval. */
+  approvalId?: string;
 }
 
 export interface SendOutcome {
@@ -35,19 +37,52 @@ export class ExternalActionsService {
     return rows[0]?.requires_approval ?? true;
   }
 
+  async workspaceOf(runId: string): Promise<string> {
+    const { rows } = await this.pool.query('select workspace_id from runs where id = $1', [runId]);
+    if (!rows[0]) throw new NotFoundException('Run not found');
+    return rows[0].workspace_id;
+  }
+
+  // True while a call with this key still needs an approval: the policy asks for one, and the key has no row that got past it.
+  async needsApproval(actionType: string, key: string, workspaceId?: string): Promise<boolean> {
+    if (!(await this.requiresApproval(actionType, workspaceId))) return false;
+    const { rows } = await this.pool.query('select status from external_actions where idempotency_key = $1', [key]);
+    return !(rows[0] && ['approved', 'running', 'succeeded', 'failed'].includes(rows[0].status));
+  }
+
+  // ponytail: an approval is tied to the run and the action type, and the key ties the send to the batch. That is enough while the batch
+  // is fixed before the approval opens. If a batch can change after approval, store the batch hash on the approval and compare it here.
+  private async assertApproved(a: ActionRef) {
+    const { rows } = await this.pool.query(
+      `select 1 from approvals where id = $1 and run_id = $2 and requested_action = $3 and decision = 'approved'`,
+      [a.approvalId, a.runId ?? null, a.actionType],
+    );
+    if (!rows[0]) throw new ForbiddenException(`approval ${a.approvalId} does not approve ${a.actionType} for this run`);
+  }
+
   // Runs `send` unless the key already succeeded, in which case it returns the stored response.
   // `send` receives the response stored by an earlier, partly failed attempt.
   // ponytail: a crash between "running" and the outcome leaves the row running, and it is refused
   // from then on, because the call may have gone through. Clear it by hand after checking the target.
   async run(a: ActionRef, request: object, send: (previous: unknown) => Promise<SendOutcome>) {
-    const status = (await this.requiresApproval(a.actionType, a.workspaceId)) ? 'awaiting_approval' : 'pending';
+    const needs = await this.requiresApproval(a.actionType, a.workspaceId);
+    if (needs && a.approvalId) await this.assertApproved(a);
+    const approved = needs && !!a.approvalId;
+    const status = approved ? 'approved' : needs ? 'awaiting_approval' : 'pending';
     const json = JSON.stringify(request);
     await this.pool.query(
-      `insert into external_actions (idempotency_key, workspace_id, run_id, step_id, provider, action_type, status, request)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)
+      `insert into external_actions (idempotency_key, workspace_id, run_id, step_id, provider, action_type, status, request, approval_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        on conflict (idempotency_key) do nothing`,
-      [a.key, a.workspaceId ?? null, a.runId ?? null, a.stepId ?? null, a.provider, a.actionType, status, json],
+      [a.key, a.workspaceId ?? null, a.runId ?? null, a.stepId ?? null, a.provider, a.actionType, status, json, approved ? a.approvalId : null],
     );
+    // A row made earlier without an approval (waiting) moves on once the owner has approved.
+    if (approved) {
+      await this.pool.query(
+        `update external_actions set status = 'approved', approval_id = $2, updated_at = now() where idempotency_key = $1 and status = 'awaiting_approval'`,
+        [a.key, a.approvalId],
+      );
+    }
     const { rows: [row] } = await this.pool.query(
       'select id, status, response, request = $2::jsonb as same from external_actions where idempotency_key = $1',
       [a.key, json],

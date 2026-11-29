@@ -1,3 +1,4 @@
+import type { ClickUpOutcome, ClickUpTask } from './clickup.js';
 import type { ModelCallRecord } from './llm/index.js';
 import type { EventType, RunContext, RunFlags, RunStatus, StepStatus } from './types.js';
 
@@ -19,6 +20,12 @@ export interface InternalApi {
   approveArtifact(id: string): Promise<void>;
   /** Idempotent on `key`: re-opening after a resume returns the same approval with created=false. */
   openApproval(a: { runId: string; stepId?: string; key: string; action: string; preview: unknown }): Promise<{ id: string; created: boolean }>;
+  /**
+   * Sends the tasks to ClickUp through the API, once per run, step and batch. With no `approvalId` the API answers `needs_approval`
+   * when the policy asks for approval and none has been given. Send the id of an approved approval to go ahead.
+   * Calling again after a partial failure sends only the tasks that failed.
+   */
+  createClickUpTasks(a: { runId: string; stepId?: string; tasks: ClickUpTask[]; approvalId?: string }): Promise<ClickUpOutcome>;
   recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }): Promise<void>;
   recordToolCall(r: ToolCallRecord & { runId: string; stepId?: string }): Promise<void>;
   postEvent(e: { runId: string; type: EventType; stepId?: string; data?: unknown }): Promise<void>;
@@ -66,8 +73,11 @@ export class HttpApi implements InternalApi {
           body: body === undefined ? undefined : JSON.stringify(body),
         });
         if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
-        const err = new Error(`${method} ${path} -> ${res.status}`);
-        if (res.status !== 429 && res.status < 500) throw Object.assign(err, { permanent: true });
+        const permanent = res.status !== 429 && res.status < 500;
+        // A 4xx says why ("CLICKUP_LIST_ID is not set"), and retrying cannot change it, so the reason goes into the error.
+        const why = permanent ? ((await res.json().catch(() => null)) as { message?: unknown } | null)?.message : undefined;
+        const err = new Error(`${method} ${path} -> ${res.status}${typeof why === 'string' ? `: ${why}` : ''}`);
+        if (permanent) throw Object.assign(err, { permanent: true });
         throw err;
       } catch (e) {
         if ((e as { permanent?: boolean }).permanent || n >= attempts) throw e;
@@ -86,6 +96,7 @@ export class HttpApi implements InternalApi {
   getArtifact = (id: string) => this.call<{ id: string; kind: string; content: unknown }>('GET', `/internal/artifacts/${id}`);
   approveArtifact = (id: string) => this.call<void>('PATCH', `/internal/artifacts/${id}`, { approved: true });
   openApproval = (a: Parameters<InternalApi['openApproval']>[0]) => this.call<{ id: string; created: boolean }>('POST', '/internal/approvals', a);
+  createClickUpTasks = (a: Parameters<InternalApi['createClickUpTasks']>[0]) => this.call<ClickUpOutcome>('POST', '/internal/clickup/tasks', a);
   recordModelCall = (r: Parameters<InternalApi['recordModelCall']>[0]) => this.call<void>('POST', '/internal/model-calls', r);
   recordToolCall = (r: Parameters<InternalApi['recordToolCall']>[0]) => this.call<void>('POST', '/internal/tool-calls', r);
   postEvent = (e: Parameters<InternalApi['postEvent']>[0]) => this.call<void>('POST', '/internal/events', e);

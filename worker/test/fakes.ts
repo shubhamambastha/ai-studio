@@ -1,4 +1,5 @@
 import { AIMessage, type BaseMessage } from '@langchain/core/messages';
+import type { ClickUpOutcome, ClickUpTask } from '../src/clickup.js';
 import type { InternalApi, StepPatch, ToolCallRecord } from '../src/api.js';
 import type { ModelCallRecord } from '../src/llm/index.js';
 import type { AgentConfig, EventType, MemoryItem, RunContext, RunFlags, RunStatus } from '../src/types.js';
@@ -83,6 +84,22 @@ export class FakeApi implements InternalApi {
     const row = { id: `appr-${this.approvals.size + 1}`, key: a.key, action: a.action, preview: a.preview, stepId: a.stepId };
     this.approvals.set(a.key, row);
     return { id: row.id, created: true };
+  }
+  clickup = { needsApproval: true, approvedBy: [] as (string | undefined)[], created: [] as string[], failRefs: new Set<string>(), calls: 0, error: undefined as string | undefined };
+  async createClickUpTasks(a: { runId: string; stepId?: string; tasks: ClickUpTask[]; approvalId?: string }): Promise<ClickUpOutcome> {
+    this.clickup.calls++;
+    if (this.clickup.error) throw new Error(this.clickup.error);
+    if (this.clickup.needsApproval && !a.approvalId && !this.clickup.approvedBy.length) return { status: 'needs_approval' };
+    if (a.approvalId) this.clickup.approvedBy.push(a.approvalId);
+    // Like the API: a task that already exists is not made again, and only the failed ones are tried.
+    const results = a.tasks.map((t) => {
+      if (this.clickup.created.includes(t.ref)) return { ref: t.ref, ok: true, id: `cu-${t.ref}`, url: `https://clickup.test/t/${t.ref}` };
+      if (this.clickup.failRefs.has(t.ref)) return { ref: t.ref, ok: false, error: 'ClickUp said no' };
+      this.clickup.created.push(t.ref);
+      return { ref: t.ref, ok: true, id: `cu-${t.ref}`, url: `https://clickup.test/t/${t.ref}` };
+    });
+    const bad = results.filter((r) => !r.ok);
+    return { status: bad.length ? 'partial' : 'done', listId: 'list-1', results, error: bad.length ? `${bad.length} of ${results.length} tasks failed` : undefined };
   }
   async recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }) {
     this.modelCalls.push(r);

@@ -1,5 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { UuidPipe } from '../errors/uuid.pipe.js';
+import { DRIVE, IntegrationsService } from '../integrations/integrations.service.js';
+import * as ih from '../integrations/integrations.schema.js';
+import { N8nService } from '../n8n/n8n.service.js';
 import { RunEvents } from './events.js';
 import { Internal } from './internal.decorator.js';
 import { InternalRepository } from './internal.repository.js';
@@ -13,6 +16,8 @@ export class InternalController {
   constructor(
     private readonly repo: InternalRepository,
     private readonly events: RunEvents,
+    private readonly n8n: N8nService,
+    private readonly integrations: IntegrationsService,
   ) {}
 
   @Get('runs/:id/context')
@@ -84,5 +89,24 @@ export class InternalController {
   @HttpCode(204)
   event(@Body({ schema: s.event }) body: s.RunEvent) {
     return this.events.publish(body);
+  }
+
+  // Part 6 and 8. The worker's ClickUp step, the media worker's asset rows, and the health of a connected account.
+  @Post('clickup/tasks')
+  @HttpCode(200)
+  clickup(@Body({ schema: s.clickupTasks }) body: s.ClickupTasks) {
+    return this.n8n.createForRun(body);
+  }
+
+  @Post('assets')
+  registerAsset(@Body({ schema: s.registerAsset }) body: s.RegisterAsset) {
+    return this.repo.registerAsset(body);
+  }
+
+  @Post('integrations/:provider/health')
+  @HttpCode(204)
+  async integrationHealth(@Param('provider') provider: string, @Body({ schema: ih.integrationHealth }) body: ih.IntegrationHealth) {
+    if (provider !== DRIVE) throw new NotFoundException('Integration not found');
+    await this.integrations.setHealth(DRIVE, body.health, body.reason);
   }
 }

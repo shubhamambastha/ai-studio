@@ -11,7 +11,7 @@
 
 ## Purpose
 
-Take a product idea through research, a stack choice, a PRD, user stories, and a ticket plan. Each stage is approved before the next one starts. Creating the tickets in ClickUp is a separate action, added in the Next phase.
+Take a product idea through research, a stack choice, a PRD, user stories, and a ticket plan. Each stage is approved before the next one starts. After the last gate the approved plan is created in ClickUp as a separate, approved action (`act_clickup`).
 
 ## Input
 
@@ -53,6 +53,7 @@ Take a product idea through research, a stack choice, a PRD, user stories, and a
 | `story_writer` | agent | approved PRD | `storiesArtifactId` | no | 3 | fail step |
 | `ticket_planner` | agent | stories | `ticketsArtifactId` | no | 3 | fail step. Plan checks run here |
 | `gate_3_approve_tickets` | gate | `ticketsArtifactId` and the check report | decision, or a rework note | yes | none | after 2 reworks, owner chooses |
+| `act_clickup` | external action | approved tickets, user stories | `clickup_result` artifact (list ID, and each task's ID and link) | yes, if the `clickup.create_tasks` policy asks | 3 | fail step. Tasks already created are not made again |
 | `persist_final` | deterministic | approved tickets | final artifact status, approval record | no | 3 | fail run |
 | `notify` | action | run result | notification record | no | 3 | log and continue |
 
@@ -131,5 +132,7 @@ Approved competitor URLs go to memory as `fact` items. Approved decisions (the s
 
 ## Notes for the build
 
-- The ticket batch is the input to the ClickUp action in the Next phase. The action uses the approved batch exactly, and its idempotency key is derived from the run, the step, and the batch hash.
+- The ticket batch is the input to the ClickUp action (`act_clickup`, `worker/src/clickup.ts`). The action uses the approved batch exactly, and its idempotency key is derived from the run, the step, and the batch hash. Each epic that has tickets becomes a parent task, and each ticket a subtask of its epic, with story points, `bug` or `spike` and its labels as tags, and its stories and dependencies written into the description (ClickUp dependencies are not set).
+- The step shows the exact task list for approval before anything is sent. Declining it skips the step, creates nothing, and still finishes the run, because the plan itself was approved at gate 3. Turning off approval for `clickup.create_tasks` removes the second gate.
+- If some tasks fail, the step retries (3 tries) and the API sends only the failed ones, under the parents that now exist. Out of tries, the run fails with the first reason, and retrying the step finishes the rest.
 - "Shipping" is out of scope for this pipeline. Coding agents are a later feature (see [agents.md](../agents.md) and [v2/skill-engine.md](../v2/skill-engine.md)).

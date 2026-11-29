@@ -54,7 +54,7 @@ erDiagram
 
 **`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. The executable graph lives in code.
 
-**`integrations`:** third-party connections. Columns: `id`, `provider`, `credential_ref` (a pointer to a secret, never the secret), `scopes` (text array), `health` (default `unknown`), `created_at`.
+**`integrations`:** third-party connections. Columns: `id`, `provider`, `credential_ref` (a pointer to a secret, never the secret), `scopes` (text array), `health` (default `unknown`), `health_reason`, `health_changed_at`, `notified_at` (when the owner was told it needs reauthorization; cleared when healthy again), `created_at`. One row per provider (migration 011).
 
 **`approval_policies`:** whether an action type needs approval. Columns: `id`, `workspace_id` (null for all workspaces), `action_type`, `requires_approval`, `updated_at`. Seeded with: `clickup.create_tasks` (yes), `drive.upload` (yes), `footage.delete` (yes), `publish.social` (yes), `notify` (no).
 

@@ -294,6 +294,19 @@ Policy changes will be audited when `PATCH /approval-policies/:id` is built.
 
 Creating or changing an external action happens inside a run. There is no public endpoint for it.
 
+## Integrations
+
+The owner's side of the connected accounts. The Settings screen uses these. Writes need the app's `Origin`, like every write.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/integrations` | `[{ id, name, health, reason?, authorize, canTest, hint }]` for `google_drive`, `clickup` and `notifications`. `health` is `healthy`, `needs_reauth`, `configured`, `error`, `not_set_up` or `unknown`. `authorize` is `app` (the button works here) or `n8n` (the credential is in n8n) |
+| `POST` | `/integrations/google_drive/authorize` | `{ clientId, clientSecret }`. Saves them encrypted for ten minutes and answers `{ url, redirectUri }`: the consent address to open, and the redirect address to register in Google Cloud. `422` if `DRIVE_CREDENTIALS_FILE` and `DRIVE_CREDENTIAL_KEY` are not set on the API |
+| `GET` | `/integrations/google_drive/callback` | Where Google sends the browser (`code`, `state`). Needs the owner's cookie and a state that matches, once. Saves the refresh token, encrypted, in `DRIVE_CREDENTIALS_FILE`, marks Drive healthy, audits `integration.authorized`, and answers `303` to `/settings?integration=google_drive&status=` with `ok`, `denied`, `state`, `exchange`, `no_refresh_token` or `config` |
+| `POST` | `/integrations/:id/test` | `google_drive` asks Google for an access token with the saved refresh token and answers `{ ok, message, health? }`, updating the stored health. The others answer that they are checked when used |
+
+ClickUp and notifications can't be authorized here: their credentials are in n8n (part 6). Their health comes from the last external action of that provider.
+
 ## Approval policies and settings
 
 | Method | Path | Notes |
@@ -345,6 +358,9 @@ These are for the worker and the media worker only. They require `X-Internal-Tok
 | `POST` | `/internal/tool-calls` | Record one tool call. Secret-looking keys in the input are masked again here |
 | `POST` | `/internal/events` | Publish one event: it gets a per-run sequence number, goes on a capped Redis list, and is published for live subscribers |
 | `POST` | `/internal/external-actions` | Create or update an external action record |
+| `POST` | `/internal/clickup/tasks` | `{ runId, stepId?, approvalId?, tasks }`. The ticket plan as ClickUp tasks (`ref`, `name`, `description?`, `parentRef?`, `points?`, `tags?`; refs unique, a parent is a task without a parent). With the `clickup.create_tasks` policy on and no approval given, answers `{ status: 'needs_approval' }` and writes nothing. With an approved `approvalId` for this run it sends once per run, step and batch, and answers `{ status: 'done' \| 'partial', listId, results, error? }`. Calling again sends only the tasks that failed. A policy-off workspace needs no `approvalId`. `403` for an approval that is pending, rejected or another run's. `422` with the reason when n8n or `CLICKUP_LIST_ID` is not set |
+| `POST` | `/internal/assets` | `{ source, sourceRef, storageUri, mimeType?, sizeBytes, sha256 }`. Answers `{ id }`. Idempotent on `source` + `sourceRef` + `sha256` (migration 011): a retry returns the same row, and an edited Drive file is a new one |
+| `POST` | `/internal/integrations/google_drive/health` | `{ health: 'healthy' \| 'needs_reauth', reason? }`, from the media worker. Updates `integrations`. Sends one notification through n8n when it turns to `needs_reauth`, and another only after it has been healthy and failed again. `204` |
 
 Calls that return nothing answer `204`. A reference to a row that doesn't exist (a bad `runId` or `stepId`) returns `400` `REFERENCE_NOT_FOUND`. Model and tool calls aren't deduplicated: a retry after a lost response records the call twice.
 
