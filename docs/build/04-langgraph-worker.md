@@ -1,9 +1,8 @@
 # Part 4: LangGraph worker
 
 **Status:** in progress (2026-11-29). The engine is built in `worker/src/`. 35 new tests pass with a fake API and a fake model (`cd worker && npm test`). It also runs end to end against the real API, Postgres (`langgraph` schema, `aistudio_worker` role) and Redis: `worker/scripts/e2e-worker.ts` is the real worker process with a scripted model, and `worker/scripts/e2e-driver.mjs` plays the owner through the public API (see "Verification"). That run covers both pipelines, approve and one rework, budget, cancel, the ordered event stream, step and model-call totals, and a real kill and restart of the worker. Steps 1 to 17 are done. A real Anthropic key was added on 2026-11-29, and both pipelines ran end to end with real models: the YouTube run (approve, one rework, approved script) cost $0.83 and the product run (three gates, 16 tickets) cost $0.70, with no failed model calls. The real model found three problems the fakes could not, all fixed: Claude 5 rejects `temperature` (not sent to Anthropic now), rejects forced tool choice (structured output uses Anthropic's `jsonSchema` method), and a step that succeeded on retry kept its old error text (the API clears it). One rework attempt returned output that failed the schema twice, and a retry passed. The error now names the failed rules. Still open:
-- **Research tools:** `web_search`, `web_fetch`, `youtube_read` and `transcript_read` wait for the integrations. Agents that list them run without them (the step input records `toolsUnavailable`), so the research is the model's own knowledge, and it says so.
-- **Not started:** a `worker` service in `docker-compose.yml`, and pruning checkpoints after 30 days.
-- **Part 2 gap:** `GET /artifacts` (listed in [api.md](../api.md)) is not built, so the end-to-end driver checks the approved artifact in SQL.
+- **Research tools, built 2026-11-29** (`worker/src/research/`, 25 tests, `npm run smoke:research`). `web_search`, `web_fetch` and `transcript_read` ran against the real world, and a real YouTube pipeline run used search for ideas and fetch for the competitor step. `youtube_read` is tested against a fake Data API only, because no `YOUTUBE_API_KEY` is set yet: run `npm run smoke:research` with the key to check it live. Details are in "Research tools" below.
+- **Not started:** pruning checkpoints after 30 days.
 
 **Service:** `worker` (TypeScript, LangGraph.js, with LangChain.js utilities)
 **Features:** RN-01 to RN-06, AP-01 and AP-02 (engine side), ME-01, ME-02, ME-04, OB-01 to OB-06 (execution history and live updates), NF-03, NF-04
@@ -178,7 +177,9 @@ Every run must have a workflow record (the run), agent records (steps), model ca
 | `src/runner.ts` | `start`, `resume`, `retryStep`, `cancel`, `recover`. Sets the run status after the graph stops |
 | `src/api.ts` | `InternalApi` (the only door to product data), and `HttpApi` with retries |
 | `src/queue.ts`, `src/main.ts` | BullMQ consumer for `runs`, and startup (LangSmith check, checkpointer, recovery) |
+| `Dockerfile`, `worker` in `docker-compose.yml` | The worker as a Compose service on the internal network (no published port, non-root, `restart: unless-stopped`). It takes the worker database role, Redis, the API address, `INTERNAL_SERVICE_TOKEN` and the provider keys. LangSmith variables are not passed. Run with `docker compose up -d --build worker`. Checked 2026-11-29: it starts, and a real run reached its first gate and cancelled |
 | `src/schemas.ts`, `memory.ts`, `tools.ts` | Zod versions of the output schemas, memory scope, native tools |
+| `src/research/` | The backends of the four research tools (see "Research tools"). `scripts/smoke-research.ts` runs each one once against the real world |
 
 Decisions made while building:
 
@@ -226,6 +227,23 @@ The API sets `cancel_requested` on cancel and also enqueues `cancel`. A run wait
 - Scenario scripts for approve, reject, budget, cancel, and crash recovery.
 - A manual run of each pipeline.
 - A check that the worker refuses to start with LangSmith variables set (part 3, step 2).
+
+## Research tools
+
+An agent gets a tool only if its allowlist names it **and** the tool is set up. A tool that is not set up is left out and recorded in the step input as `toolsUnavailable`. Everything these tools return is marked `untrusted: true` and carries its address and the time it was read. The agent prompt treats it as quoted data, never as instructions.
+
+| Tool | Set up by | Behaviour |
+|---|---|---|
+| `web_search({ query })` | The Anthropic key (no other setting) | One search through Anthropic's built-in search tool (`web_search_20250305`, `max_uses` 1), run as a small call on the cheapest Anthropic model. Returns the answer, up to 8 results (title, address, age) and citations. It goes through the model layer, so it is retried, budget-checked and recorded in `model_calls`. The $0.01 search fee ($10 per 1,000 searches, Anthropic's pricing page, 2026-11-29) is added to the record of the call that searched, so step cost and run spend include it. A failed search is not billed. The backend sits behind one function (`SearchFn`): a search API can replace it without touching agents |
+| `web_fetch({ url })` | `FETCH_ALLOWED_HOSTS` (comma-separated hosts; subdomains are included). Empty switches the tool off | https only, default port only, no credentials in the address. The host must be on the list. Private, loopback, link-local, carrier-grade NAT and reserved addresses are refused, in IPv4 and IPv6 forms (mapped, NAT64, 6to4, Teredo). The check runs when the connection is made, so a name that changes its answer later does not help, and again for every redirect (at most 3, each checked like a new request). 1 MB and 10 s caps, text types only, scripts and styles removed, 20,000 characters returned. A generic user agent, no cookies |
+| `youtube_read({ channel?, videos?, maxVideos? })` | `YOUTUBE_API_KEY` | Reads a channel's latest uploads (`channels.list`, `playlistItems.list`, `videos.list`: 3 units) and/or videos by ID or address (1 unit). `search.list` (100 units) is never used, so a channel is given as an @handle, a channel ID or a youtube.com address. Each run has a unit budget (`YOUTUBE_RUN_UNITS`, default 100), and the tool reports when it is used up. Answers are cached for a week in memory (lost on a restart; move to Redis if that matters). The key is sent as Google documents and never appears in an error |
+| `transcript_read({ artifactId, offset? })` | Nothing | Reads an artifact of kind `transcript` in the run's own workspace, 20,000 characters at a time (`nextOffset` continues). Anything else gets one message, "Not a transcript in this workspace", so it does not reveal other workspaces. The transcript format is not specified yet (Part 9), so the content is returned as text or as JSON. This needed `workspaceId` on `GET /internal/artifacts/:id` |
+
+**Checked live on 2026-11-29.** `npm run smoke:research`: one search (8 results, recorded cost $0.0118 with the fee), one fetch of `example.com`, and refusals for a host not on the list, `127.0.0.1`, `169.254.169.254` and `http://`. In a real YouTube run through the Compose stack: the Idea Researcher searched once and cited its sources, and the Competitor Analyst fetched the restic release post and the GitHub release page. The run cost $0.23 before cancel, and the cancel took effect.
+
+**Two things the live run showed.**
+- **Output limits.** Search makes the model's answer longer, and Claude 5 thinking counts against the limit. The Idea Researcher failed at 2,000 output tokens: the JSON was cut off, so it failed the schema twice. The seeded default is now 4,000, and a cut-off answer is reported as "cut off at the agent's max output tokens: raise it". Re-seeding never changes an existing agent, so an existing install raises it in the agent's settings.
+- **Budget inside a step.** The agent's own spend is tracked inside the loop, but a search's cost is only added to the step when the search returns. A step can therefore pass its budget by up to the cost of one search ($0.01 plus tokens) before the next model call stops it.
 
 ## Risks and open questions
 

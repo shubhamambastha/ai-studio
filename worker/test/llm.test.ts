@@ -221,6 +221,11 @@ describe('step 9: structured output', () => {
     await expect(p).rejects.toMatchObject({ errorClass: 'invalid_output' });
     expect(model.calls).toBe(2);
   });
+  it('says so when the bad answer was cut off at the output limit', async () => {
+    const cutOff = { raw: new AIMessage({ content: '{"title": "a', usage_metadata: { input_tokens: 100, output_tokens: 2000, total_tokens: 2100 }, response_metadata: { stop_reason: 'max_tokens' } }), parsed: null };
+    const { p } = run([cutOff, cutOff], { cfg: sc });
+    await expect(p).rejects.toThrow(/cut off at the agent's max output tokens/);
+  });
 });
 
 describe('step 8: tool calls', () => {

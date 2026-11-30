@@ -75,7 +75,7 @@ describe('step 5: agent loop with a tool', () => {
     const api = new FakeApi({ workspaceId: WS, pipeline: { name: 'x', version: 1 }, input: {}, budgetUsd: 5, agents: {}, memories: [] });
     const model = new FakeModel([ai('', 1000, 100, [{ id: 'c1', name: 'memory_read', args: { query: 'tone', apiKey: 'sk-secret' } }]), ai('Done.')]);
     const { makeTools } = await import('../src/tools.js');
-    const { tools } = makeTools(['memory_read'], { api, workspaceId: WS, memories: [memory('m1', WS, 'brand', 'Brand tone: dry and short')], artifactIds: [] });
+    const { tools } = makeTools(['memory_read'], { api, runId: 'run-1', workspaceId: WS, memories: [memory('m1', WS, 'brand', 'Brand tone: dry and short')], artifactIds: [] });
     const recorded: unknown[] = [];
     const res = await runAgent(agent('A', { allowedTools: ['memory_read'] }), {
       tools, creds: { apiKey: 'k' }, sink: () => {}, onToolCall: (r) => void recorded.push(r), checkCancel: async () => {}, model: model as never, registry: new Registry(),
@@ -90,7 +90,7 @@ describe('step 5: agent loop with a tool', () => {
   it('a tool not on the allowlist is not available to the model', async () => {
     const { makeTools } = await import('../src/tools.js');
     const api = new FakeApi({ workspaceId: WS, pipeline: { name: 'x', version: 1 }, input: {}, budgetUsd: 5, agents: {}, memories: [] });
-    const r = makeTools(['web_search'], { api, workspaceId: WS, memories: [], artifactIds: [] });
+    const r = makeTools(['web_search'], { api, runId: 'run-1', workspaceId: WS, memories: [], artifactIds: [] });
     expect(r.tools).toHaveLength(0);
     expect(r.unavailable).toEqual(['web_search']);
   });
@@ -100,7 +100,7 @@ describe('step 5: agent loop with a tool', () => {
       const api = new FakeApi({ workspaceId: WS, pipeline: { name: 'x', version: 1 }, input: {}, budgetUsd: 5, agents: {}, memories: [] });
       return import('../src/tools.js').then(({ makeTools }) =>
         runAgent(agent('L', { maxTurns: 2, allowedTools: ['memory_read'], ...cfg }), {
-          tools: makeTools(['memory_read'], { api, workspaceId: WS, memories: [], artifactIds: [] }).tools,
+          tools: makeTools(['memory_read'], { api, runId: 'run-1', workspaceId: WS, memories: [], artifactIds: [] }).tools,
           creds: { apiKey: 'k' }, sink: () => {}, onToolCall: () => {}, checkCancel: async () => {},
           model: new FakeModel(script) as never, registry: new Registry(),
         }, [new HumanMessage('go')]),

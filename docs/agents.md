@@ -59,7 +59,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - **Output:** `ideas`.
 - **Tools:** `memory_read`, `web_search`.
 - **Memory:** brand and feedback.
-- **Model defaults:** Anthropic, a mid-size model, temperature 0.7, 2,000 output tokens.
+- **Model defaults:** Anthropic, a mid-size model, temperature 0.7, 4,000 output tokens (search results make the answer longer, and thinking counts against the limit).
 - **Permissions:** no external writes, no direct network.
 
 **Instructions outline:**

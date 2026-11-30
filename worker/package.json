@@ -6,6 +6,7 @@
     "build": "rm -rf dist && tsc --noEmit false --outDir dist && cp -R config dist/config",
     "test": "vitest run",
     "smoke": "tsx scripts/smoke.ts",
+    "smoke:research": "tsx scripts/smoke-research.ts",
     "lint": "tsc --noEmit",
     "start": "node dist/src/main.js",
     "verify:docker": "node dist/scripts/verify-docker.js",

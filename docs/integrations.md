@@ -47,13 +47,15 @@
 
 **Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data.
 
-**Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one.
+**Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29; the live check waits for a key (`npm run smoke:research`).
 
 ## Web search
 
 **Purpose:** current facts for the research agents: competitor pages, version numbers, availability.
 
 **Decision (2026-11-28):** start with the model provider's built-in web search tool, which keeps the number of providers down. Later, move to separate search APIs, using each one within its free limit and switching between them as the limits run out. Keep `web_search` behind one tool interface so the backend can change without touching the agents. Check each API's current free limit before relying on it.
+
+**Built 2026-11-29:** the built-in search is a small call on the cheapest Anthropic model with Anthropic's `web_search_20250305` tool. It costs $10 per 1,000 searches plus the tokens of the results (Anthropic pricing page, read 2026-11-29), and a run's spend includes both. `web_fetch` reads only the hosts in `FETCH_ALLOWED_HOSTS` (see [security.md](security.md), T4). Part 4, "Research tools", has the details.
 
 **Rules for both:**
 - Results are untrusted content. They're stored with their URL and retrieval time.

@@ -7,6 +7,8 @@ import type { InternalApi } from './api.js';
 import { LlmError, type callModel, type CallSink, type ProviderCredentials, type ProviderId, type Registry } from './llm/index.js';
 import { memoryBlock, selectMemories } from './memory.js';
 import { briefFromInput } from './schemas.js';
+import { researchFromEnv, type ResearchConfig } from './research/index.js';
+import { anthropicSearch } from './research/search.js';
 import { makeTools } from './tools.js';
 import { CancelledError, FatalError, type Decision, type EventType, type RunFlags } from './types.js';
 
@@ -59,6 +61,7 @@ export interface PipelineDeps {
   isCancelled: (runId: string) => boolean; // a cancel job seen in this process
   creds: (provider: ProviderId) => ProviderCredentials;
   retry?: RetryPolicy; // default: 3 attempts, 1 s, doubling
+  research?: ResearchConfig; // default: read from the environment (YOUTUBE_API_KEY, FETCH_ALLOWED_HOSTS)
   log?: (line: string) => void;
   // Test hooks, passed through to the agent loop.
   model?: BaseChatModel;
@@ -73,6 +76,14 @@ const retryable = (e: unknown) => !(e instanceof LlmError || e instanceof Cancel
 
 export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer: BaseCheckpointSaver) {
   const { api } = deps;
+  const research = deps.research ?? researchFromEnv();
+  const anthropicCreds = () => {
+    try {
+      return deps.creds('anthropic'); // without a key, `web_search` is simply unavailable
+    } catch {
+      return undefined;
+    }
+  };
   const policy = { ...DEFAULT_RETRY, ...deps.retry, retryOn: retryable };
   const log = deps.log ?? ((l: string) => process.stderr.write(l + '\n'));
   const attempts = new Map<string, number>(); // `${runId}:${position}` -> tries so far, for the step record
@@ -103,11 +114,16 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
       if (!cfg) throw new FatalError(`Pipeline "${def.name}" needs agent "${item.agent}", which the run context does not have`);
 
       const position = s.nextPosition;
+      // The search tool records its model call and fee through this step's sink, which exists only after the step row does.
+      const live: { sink: CallSink; remainingUsd: () => number } = { sink: async () => {}, remainingUsd: () => Infinity };
       const { tools, unavailable } = makeTools(cfg.allowedTools, {
         api,
         workspaceId: ctx.workspaceId,
         memories: ctx.memories,
         artifactIds: Object.values(s.stepArtifacts),
+        runId: s.runId,
+        research,
+        search: anthropicCreds() && anthropicSearch({ creds: anthropicCreds()!, sink: (r) => live.sink(r), remainingUsd: () => live.remainingUsd(), registry: deps.registry, model: deps.model, call: deps.call }),
       });
       // Each run keeps a snapshot of the agent configuration in its step input (FLOWS Flow 9).
       const step = await api.upsertStep({
@@ -132,6 +148,9 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
         await api.recordModelCall({ ...r, runId: s.runId, stepId: step.id });
         await emit(s.runId, 'model.turn', step.id, { provider: r.provider, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: r.costUsd, status: r.status });
       };
+      const spentBefore = tally.costUsd; // what earlier attempts cost is already in flags.spentUsd
+      live.sink = sink;
+      live.remainingUsd = () => s.budget.limitUsd - flags.spentUsd - (tally.costUsd - spentBefore);
 
       try {
         const given: Record<string, unknown> = {};

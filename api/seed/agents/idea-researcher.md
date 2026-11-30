@@ -6,7 +6,7 @@ status: mvp
 provider: anthropic
 model: claude-sonnet-5-5
 temperature: 0.7
-maxOutputTokens: 2000
+maxOutputTokens: 4000
 allowedTools: ["memory_read", "web_search"]
 outputSchema: ideas
 ---

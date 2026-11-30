@@ -16,7 +16,7 @@ export interface InternalApi {
   upsertStep(s: { runId: string; position: number; name: string; agentId?: string; input?: unknown }): Promise<{ id: string }>;
   patchStep(id: string, p: StepPatch): Promise<void>;
   saveArtifact(a: { runId: string; stepId?: string; kind: string; content: unknown }): Promise<{ id: string }>;
-  getArtifact(id: string): Promise<{ id: string; kind: string; content: unknown }>;
+  getArtifact(id: string): Promise<{ id: string; kind: string; content: unknown; workspaceId?: string }>;
   approveArtifact(id: string): Promise<void>;
   /** Idempotent on `key`: re-opening after a resume returns the same approval with created=false. */
   openApproval(a: { runId: string; stepId?: string; key: string; action: string; preview: unknown }): Promise<{ id: string; created: boolean }>;
@@ -93,7 +93,7 @@ export class HttpApi implements InternalApi {
   upsertStep = (s: Parameters<InternalApi['upsertStep']>[0]) => this.call<{ id: string }>('POST', '/internal/steps', s);
   patchStep = (id: string, p: StepPatch) => this.call<void>('PATCH', `/internal/steps/${id}`, p);
   saveArtifact = (a: Parameters<InternalApi['saveArtifact']>[0]) => this.call<{ id: string }>('POST', '/internal/artifacts', a);
-  getArtifact = (id: string) => this.call<{ id: string; kind: string; content: unknown }>('GET', `/internal/artifacts/${id}`);
+  getArtifact = (id: string) => this.call<{ id: string; kind: string; content: unknown; workspaceId?: string }>('GET', `/internal/artifacts/${id}`);
   approveArtifact = (id: string) => this.call<void>('PATCH', `/internal/artifacts/${id}`, { approved: true });
   openApproval = (a: Parameters<InternalApi['openApproval']>[0]) => this.call<{ id: string; created: boolean }>('POST', '/internal/approvals', a);
   createClickUpTasks = (a: Parameters<InternalApi['createClickUpTasks']>[0]) => this.call<ClickUpOutcome>('POST', '/internal/clickup/tasks', a);

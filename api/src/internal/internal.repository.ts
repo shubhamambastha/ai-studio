@@ -120,7 +120,7 @@ export class InternalRepository {
   }
 
   async getArtifact(id: string) {
-    const { rows } = await this.pool.query('select id, kind, content from artifacts where id = $1', [id]);
+    const { rows } = await this.pool.query('select id, kind, content, workspace_id as "workspaceId" from artifacts where id = $1', [id]);
     if (!rows[0]) throw notFound('Artifact');
     return rows[0];
   }

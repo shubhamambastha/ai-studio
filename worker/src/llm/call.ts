@@ -138,7 +138,10 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
       if (!check.success) {
         // Paths and rule messages only, never the model's text, so the failed step says which rule was broken.
         const why = check.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
-        throw new LlmError('invalid_output', `Model output did not match the schema after one retry (${why})`);
+        // A reply that stopped at the output limit is cut off mid-answer and fails the schema for that reason alone.
+        const cut = (raw as { response_metadata?: { stop_reason?: string; finish_reason?: string } }).response_metadata;
+        const atLimit = cut?.stop_reason === 'max_tokens' || cut?.finish_reason === 'length';
+        throw new LlmError('invalid_output', `Model output did not match the schema after one retry (${atLimit ? "the answer was cut off at the agent's max output tokens: raise it" : why})`);
       }
     }
     parsed = check.data;
