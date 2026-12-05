@@ -104,8 +104,9 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
       OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
+      # Every agent's model calls go through your own OmniRoute (docs/omniroute.md). The URL must be reachable from this container.
       OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
-      # Research tools. web_search needs only the Anthropic key. Without these two, youtube_read and web_fetch are unavailable to agents.
+      # Research tools. web_search runs on Anthropic's own search tool, so it needs the Anthropic key and cannot go through OmniRoute. Without these two, youtube_read and web_fetch are unavailable to agents.
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       YOUTUBE_RUN_UNITS: ${YOUTUBE_RUN_UNITS:-100}
       FETCH_ALLOWED_HOSTS: ${FETCH_ALLOWED_HOSTS:-}

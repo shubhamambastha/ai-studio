@@ -3,8 +3,8 @@ workspace: product
 name: Stack Advisor
 purpose: Proposes two or three technology stacks with trade-offs and recommends one.
 status: mvp
-provider: anthropic
-model: claude-opus-5-5
+provider: openai_compatible
+model: anthropic/claude-opus-5-5
 temperature: 0.3
 maxOutputTokens: 4000
 allowedTools: ["artifact_read", "memory_read", "web_search"]

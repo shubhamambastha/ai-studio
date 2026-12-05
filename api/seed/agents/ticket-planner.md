@@ -3,8 +3,8 @@ workspace: product
 name: Ticket Planner
 purpose: Turns the stories into tickets with dependencies and estimates, ready for approval.
 status: mvp
-provider: anthropic
-model: claude-sonnet-5-5
+provider: openai_compatible
+model: anthropic/claude-sonnet-5-5
 temperature: 0.2
 maxOutputTokens: 6000
 allowedTools: ["artifact_read"]

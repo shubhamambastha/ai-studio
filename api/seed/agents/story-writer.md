@@ -3,8 +3,8 @@ workspace: product
 name: Story Writer
 purpose: Turns the approved PRD into user stories grouped by epic.
 status: mvp
-provider: anthropic
-model: claude-sonnet-5-5
+provider: openai_compatible
+model: anthropic/claude-sonnet-5-5
 temperature: 0.3
 maxOutputTokens: 6000
 allowedTools: ["artifact_read"]

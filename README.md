@@ -122,7 +122,7 @@ The app setup steps will be added here once the app is scaffolded.
 | `CLICKUP_LIST_ID` | MVP | List that receives product tickets |
 | `NOTIFY_TELEGRAM_CHAT_ID` | MVP | Telegram chat for notifications, if Telegram is chosen |
 
-The OpenAI-compatible endpoint needs a base URL and key. Those are added to `.env.example` when that provider is configured.
+Model calls go through the OmniRoute gateway: see [docs/omniroute.md](docs/omniroute.md) for the setup.
 
 Keep `.env` out of git. It is already listed in `.gitignore`.
 

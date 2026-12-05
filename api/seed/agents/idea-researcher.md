@@ -3,8 +3,8 @@ workspace: youtube
 name: Idea Researcher
 purpose: Turns a topic and the brand profile into a short list of video ideas.
 status: mvp
-provider: anthropic
-model: claude-sonnet-5-5
+provider: openai_compatible
+model: anthropic/claude-sonnet-5-5
 temperature: 0.7
 maxOutputTokens: 4000
 allowedTools: ["memory_read", "web_search"]

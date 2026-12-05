@@ -5,7 +5,7 @@ import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { assertNoLangsmith } from './guard.js';
 import { validateProviderOptions } from './options.js';
 import { Registry } from './registry.js';
-import { LlmError, type AgentModelConfig, type ProviderCredentials } from './types.js';
+import { isClaude, LlmError, type AgentModelConfig, type ProviderCredentials } from './types.js';
 
 const registry = new Registry();
 
@@ -28,7 +28,14 @@ export function createChatModel(cfg: AgentModelConfig, creds: ProviderCredential
       return new ChatOpenAI({ ...base, maxTokens: cfg.maxOutputTokens, timeout: cfg.timeoutMs });
     case 'openai_compatible':
       if (!creds.baseUrl) throw new LlmError('invalid_request', 'openai_compatible needs a base URL');
-      return new ChatOpenAI({ ...base, maxTokens: cfg.maxOutputTokens, timeout: cfg.timeoutMs, configuration: { baseURL: creds.baseUrl } });
+      // A Claude model behind the gateway rejects temperature just as it does directly, so leave it out.
+      return new ChatOpenAI({
+        ...base,
+        ...(isClaude(cfg) ? { temperature: undefined } : {}),
+        maxTokens: cfg.maxOutputTokens,
+        timeout: cfg.timeoutMs,
+        configuration: { baseURL: creds.baseUrl },
+      });
     case 'gemini':
       return new ChatGoogleGenerativeAI({ ...base, maxOutputTokens: cfg.maxOutputTokens });
   }

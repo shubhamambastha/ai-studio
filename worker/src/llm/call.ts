@@ -7,7 +7,7 @@ import { backoffMs, classify, MAX_ATTEMPTS, RETRYABLE } from './errors.js';
 import { createChatModel } from './factory.js';
 import { validateProviderOptions } from './options.js';
 import { priceUsd, Registry, type ModelEntry } from './registry.js';
-import { LlmError, type AgentModelConfig, type CallSink, type ModelCallRecord, type ProviderCredentials } from './types.js';
+import { isClaude, LlmError, type AgentModelConfig, type CallSink, type ModelCallRecord, type ProviderCredentials } from './types.js';
 
 export interface CallOptions {
   cfg: AgentModelConfig;
@@ -73,8 +73,9 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
   const runnable: any = schema
     ? base.withStructuredOutput(schema, {
         includeRaw: true,
-        // Claude 5 rejects the forced tool choice the default method uses (400, checked 2026-11-29), so use Anthropic's native JSON schema mode.
-        ...(cfg.provider === 'anthropic' ? { method: 'jsonSchema' as const } : {}),
+        // Claude 5 rejects the forced tool choice the default method uses (400, checked 2026-11-29), so use the JSON schema mode.
+        // That holds for a Claude model behind an OpenAI-compatible gateway too.
+        ...(isClaude(cfg) ? { method: 'jsonSchema' as const } : {}),
       })
     : o.tools?.length
       ? base.bindTools!(o.tools)

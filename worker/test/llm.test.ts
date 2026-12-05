@@ -7,7 +7,7 @@ import { tool } from '@langchain/core/tools';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
-  assertNoLangsmith, callModel, classify, createChatModel, loadCredentials, LlmError, priceUsd, Registry, runWithTools,
+  assertNoLangsmith, callModel, classify, createChatModel, isClaude, loadCredentials, LlmError, priceUsd, Registry, runWithTools,
   type AgentModelConfig, type ModelCallRecord,
 } from '../src/llm/index.js';
 
@@ -89,8 +89,18 @@ describe('step 4: factories', () => {
     const g: any = createChatModel({ ...base, provider: 'gemini', model: 'gemini-3.1-flash-lite' }, creds);
     expect([g.model, g.temperature, g.maxOutputTokens]).toEqual(['gemini-3.1-flash-lite', 0.3, 777]);
   });
-  it('openai_compatible needs a base URL, and takes models from the openai list', () => {
-    expect(() => createChatModel({ ...cfg, provider: 'openai_compatible', model: 'gpt-5.4' }, creds)).toThrow(/not allowed|base URL/);
+  it('openai_compatible needs a base URL and a listed model', () => {
+    expect(() => createChatModel({ ...cfg, provider: 'openai_compatible', model: 'gpt-5.4' }, creds)).toThrow(/not allowed/);
+    expect(() => createChatModel({ ...cfg, provider: 'openai_compatible', model: 'openai/gpt-5.4' }, creds)).toThrow(/base URL/);
+  });
+  it('a Claude model behind the gateway is sent without temperature, other models keep it', () => {
+    const gw = { ...creds, baseUrl: 'http://omniroute:20128/v1' };
+    const base = { ...cfg, provider: 'openai_compatible' as const, temperature: 0.3 };
+    const c: any = createChatModel({ ...base, model: 'anthropic/claude-opus-5-5' }, gw);
+    const o: any = createChatModel({ ...base, model: 'openai/gpt-5.4' }, gw);
+    expect([c.temperature, o.temperature]).toEqual([undefined, 0.3]);
+    expect(isClaude({ provider: 'openai_compatible', model: 'anthropic/claude-opus-5-5' })).toBe(true);
+    expect(isClaude({ provider: 'openai_compatible', model: 'openai/gpt-5.4' })).toBe(false);
   });
 });
 
