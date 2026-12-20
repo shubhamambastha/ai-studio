@@ -14,7 +14,7 @@ export const OUTPUT_SCHEMAS = [
   'ticket_batch', 'shot_list', 'instagram_drafts', 'fact_check', 'cut_plan',
 ] as const;
 
-export const PROVIDERS = ['anthropic', 'openai', 'gemini', 'openai_compatible'] as const;
+export const PROVIDERS = ['anthropic', 'openai', 'gemini', 'openrouter'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 // models.json has no per-model output limit, so this only catches typos.
@@ -31,5 +31,5 @@ export const PROVIDER_OPTIONS: Record<Provider, z.ZodType> = {
   anthropic: topPK,
   gemini: topPK,
   openai: openaiLike,
-  openai_compatible: openaiLike,
+  openrouter: openaiLike,
 };

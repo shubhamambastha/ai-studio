@@ -5,7 +5,7 @@ const KEY_VAR: Record<ProviderId, string> = {
   anthropic: 'ANTHROPIC_API_KEY',
   openai: 'OPENAI_API_KEY',
   gemini: 'GOOGLE_API_KEY',
-  openai_compatible: 'OPENAI_COMPAT_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
 };
 
 /** Reads NAME, or the file named by NAME_FILE (a Docker or systemd secret). Backend only. */
@@ -18,10 +18,7 @@ function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
 export function loadCredentials(provider: ProviderId, env: NodeJS.ProcessEnv = process.env): ProviderCredentials {
   const apiKey = read(env, KEY_VAR[provider]);
   if (!apiKey) throw new LlmError('auth', `${KEY_VAR[provider]} is not set`);
-  if (provider !== 'openai_compatible') return { apiKey };
-  const baseUrl = read(env, 'OPENAI_COMPAT_BASE_URL');
-  if (!baseUrl) throw new LlmError('auth', 'OPENAI_COMPAT_BASE_URL is not set');
-  return { apiKey, baseUrl };
+  return { apiKey };
 }
 
 /** Providers that have credentials right now. Used by the smoke test. */

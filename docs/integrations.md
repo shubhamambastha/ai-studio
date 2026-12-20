@@ -55,7 +55,7 @@
 
 **Decision (2026-11-28):** start with the model provider's built-in web search tool, which keeps the number of providers down. Later, move to separate search APIs, using each one within its free limit and switching between them as the limits run out. Keep `web_search` behind one tool interface so the backend can change without touching the agents. Check each API's current free limit before relying on it.
 
-**Built 2026-11-29:** the built-in search is a small call on the cheapest Anthropic model with Anthropic's `web_search_20250305` tool. It costs $10 per 1,000 searches plus the tokens of the results (Anthropic pricing page, read 2026-11-29), and a run's spend includes both. `web_fetch` reads only the hosts in `FETCH_ALLOWED_HOSTS` (see [security.md](security.md), T4). Part 4, "Research tools", has the details.
+**Built 2026-11-29, moved 2026-12-20:** the search is a small call on the cheapest OpenRouter model with OpenRouter's `openrouter:web_search` tool on the Exa engine ([openrouter.md](openrouter.md#web-search)). It costs $0.007 a search plus the tokens of the results (OpenRouter docs, read 2026-12-20), and a run's spend includes both, as OpenRouter billed them. `web_fetch` reads only the hosts in `FETCH_ALLOWED_HOSTS` (see [security.md](security.md), T4). Part 4, "Research tools", has the details.
 
 **Rules for both:**
 - Results are untrusted content. They're stored with their URL and retrieval time.

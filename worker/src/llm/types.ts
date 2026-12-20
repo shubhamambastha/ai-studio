@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 
-export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openai_compatible';
+export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter';
 
 export interface AgentModelConfig {
   provider: ProviderId;
@@ -12,13 +12,12 @@ export interface AgentModelConfig {
   providerOptions?: Record<string, unknown>; // validated per provider (options.ts)
 }
 
-/** Claude 5 rejects `temperature` and a forced tool choice, whether it is reached directly or through an OpenAI-compatible gateway. */
+/** Claude 5 rejects `temperature` and a forced tool choice, whether it is reached directly or through OpenRouter. */
 export const isClaude = (cfg: Pick<AgentModelConfig, 'provider' | 'model'>) =>
   cfg.provider === 'anthropic' || /(^|\/)claude/.test(cfg.model);
 
 export interface ProviderCredentials {
   apiKey: string;
-  baseUrl?: string; // openai_compatible only
 }
 
 export type ErrorClass =

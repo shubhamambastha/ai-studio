@@ -1,0 +1,37 @@
+# OpenRouter: the gateway for model calls
+
+Every agent's model call goes through [OpenRouter](https://openrouter.ai), which puts one OpenAI-style endpoint in front of Anthropic, OpenAI, Google, xAI, DeepSeek and others, with one key and one bill. The worker reaches it through the `openrouter` provider at `https://openrouter.ai/api/v1`.
+
+## Setup
+
+1. Create a key at <https://openrouter.ai/settings/keys>, buy some credit, and set a credit limit on the key.
+2. In `.env`, set `OPENROUTER_API_KEY` to that key.
+3. `docker compose run --rm migrate` (applies `012_openrouter.sql`), then `docker compose up -d worker api`.
+4. Run `cd worker && npm run smoke`. It makes one tiny call per configured provider and prints its cost.
+
+## Picking the model
+
+The **Model** box at the bottom left of the sidebar sets the model every agent uses. **Each agent's own** (the default) leaves every agent on the model in its own settings. A run keeps the model it started with: a change applies to runs started afterwards. Each change is written to the audit log (`model.active_changed`).
+
+The box lists the `openrouter` rows of `worker/config/models.json`. To offer another model, add a row with its OpenRouter id and prices from <https://openrouter.ai/api/v1/models>. A model not in that file is refused before any call leaves the worker. Pick models whose `supported_parameters` include `tools` and `structured_outputs`: agents need both.
+
+Under the box: what model calls have cost today and this month (in your browser's time zone), and their tokens, from `model_calls`. With no model picked, it also shows the model of the last successful call.
+
+## Upgrading from OmniRoute
+
+Migration `012_openrouter.sql` moves agents on the old `openai_compatible` provider to `openrouter`, and rewrites their model ids to OpenRouter's (`anthropic/claude-opus-5-5` becomes `anthropic/claude-opus-5.5`, `gemini/...` becomes `google/...`). It does the same in the agent snapshots of existing runs, so a run waiting for approval can resume. Remove `OPENAI_COMPAT_BASE_URL` and `OPENAI_COMPAT_API_KEY` from `.env`.
+
+## Web search
+
+`web_search` uses OpenRouter's `openrouter:web_search` server tool, pinned to the Exa engine: one search with up to 8 results, read by the cheapest `openrouter` model in `models.json`. Exa costs $0.007 a search (up to 10 results) plus the tokens of the results. The cost recorded in `model_calls` is OpenRouter's own `usage.cost` for the call, search included, so it shows in the sidebar's totals and the run's spend. Sources come back as `url_citation` annotations and reach the agent as untrusted content. The worker calls OpenRouter's Chat Completions endpoint directly for this, not through LangChain, which would switch to the Responses API for a server tool and drop the citations.
+
+## What does not go through it
+
+- `web_fetch` and `youtube_read` are not model calls.
+- Agents you set to `anthropic`, `openai` or `gemini` call those providers directly with their own keys, unless a model is picked in the sidebar.
+
+## Things to watch
+
+- **Cost.** The worker prices each call from `models.json`, not from OpenRouter's bill. They match at list price; prompt caching or a provider with a different price makes the recorded cost a little off. Check the totals against <https://openrouter.ai/activity> once in a while, and update the prices in `models.json` when OpenRouter's change.
+- **Claude through OpenRouter** gets the same treatment as Claude called directly (`isClaude` in `worker/src/llm/types.ts`): no `temperature`, and structured output by JSON schema instead of a forced tool call.
+- **Provider options.** When a model is picked in the sidebar, agents' own provider options are not sent, since they may belong to another provider.

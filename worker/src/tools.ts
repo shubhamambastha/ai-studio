@@ -15,7 +15,7 @@ export interface ToolEnv {
   memories: MemoryItem[];
   artifactIds: string[];
   runId: string;
-  search?: SearchFn; // set when an Anthropic key is present
+  search?: SearchFn; // set when an OpenRouter key is present
   research?: ResearchConfig;
 }
 

@@ -3,8 +3,8 @@ workspace: youtube
 name: Shot-List Writer
 purpose: Turns the approved script into a shot list for filming.
 status: next
-provider: openai_compatible
-model: anthropic/claude-haiku-5-5
+provider: openrouter
+model: anthropic/claude-haiku-5.5
 temperature: 0.3
 maxOutputTokens: 3000
 allowedTools: ["artifact_read", "memory_read"]

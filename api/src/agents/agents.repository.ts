@@ -39,10 +39,12 @@ export class AgentsRepository {
   /** The enabled agents of a workspace in the shape the worker takes (worker/src/types.ts AgentConfig), keyed by name. */
   async snapshot(workspaceId: string) {
     const { rows } = await this.pool.query(
-      `select id, name, system_prompt as "systemPrompt", provider, model, temperature::float8 as temperature,
-              max_output_tokens as "maxOutputTokens", output_schema as "outputSchema",
-              provider_options as "providerOptions", allowed_tools as "allowedTools"
-       from agents where workspace_id = $1 and enabled order by name`,
+      // The model picked in the sidebar (app_settings.model), when set, replaces every agent's own.
+      `select a.id, a.name, a.system_prompt as "systemPrompt", a.temperature::float8 as temperature,
+              case when s.model is null then a.provider else 'openrouter' end as provider, coalesce(s.model, a.model) as model,
+              a.max_output_tokens as "maxOutputTokens", a.output_schema as "outputSchema",
+              case when s.model is null then a.provider_options else '{}'::jsonb end as "providerOptions", a.allowed_tools as "allowedTools"
+       from agents a left join app_settings s on true where a.workspace_id = $1 and a.enabled order by a.name`,
       [workspaceId],
     );
     return Object.fromEntries(rows.map((a) => [a.name, { ...a, outputSchema: a.outputSchema ?? undefined }]));

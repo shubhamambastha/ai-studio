@@ -1,5 +1,6 @@
 // Run: npm test
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ModelRegistry } from './registry.js';
 import { checkAgent, type Policy } from './rules.js';
@@ -36,4 +37,12 @@ test('the real worker registry lists the seeded models', () => {
   const r = new ModelRegistry();
   assert.equal(r.has('anthropic', 'claude-sonnet-5-5'), true);
   assert.equal(r.has('anthropic', 'claude-sonnet-4-5'), false);
+  // Every seed agent's model must be in the registry, or its runs are refused before the first call.
+  const dir = new URL('../../seed/agents/', import.meta.url);
+  for (const f of readdirSync(dir).filter((f) => !f.startsWith('_'))) {
+    const head = readFileSync(new URL(f, dir), 'utf8');
+    const [provider, model] = ['provider', 'model'].map((k) => head.match(new RegExp(`^${k}: (.+)$`, 'm'))?.[1]);
+    assert.equal(r.has(provider!, model!), true, `${f}: ${provider}/${model}`);
+  }
+  assert.ok(r.list('openrouter').length > 0);
 });

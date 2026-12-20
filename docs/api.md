@@ -112,6 +112,15 @@ Any failure returns `400` with one entry per field in `fields`. A single failure
 
 An agent name is unique inside its workspace: a clash returns `409` with `AGENT_NAME_TAKEN`. A `PATCH` checks only the fields it changes, so an agent can always be disabled.
 
+### Model for all agents
+
+The sidebar's model picker ([openrouter.md](openrouter.md)).
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/models?tz=Asia/Kolkata` | `active` (the picked model or `null`), `configured` (OpenRouter has a key), `models` (the `openrouter` rows of `models.json`), `last` (model of the last successful call), and `today` and `month` totals (`calls`, `inputTokens`, `outputTokens`, `costUsd`) counted from midnight and the 1st in `tz` (default `UTC`) |
+| `PUT` | `/models/active` | Body `{ "model": "anthropic/claude-sonnet-5.5" }`, or `{ "model": null }` for each agent's own. `400` with `AGENT_MODEL_NOT_ALLOWED` for a model not in the registry, `AGENT_PROVIDER_NOT_CONFIGURED` when `OPENROUTER_API_KEY` is not set. Audited as `model.active_changed`. Runs already started keep their model |
+
 ## Pipelines
 
 | Method | Path | Notes |

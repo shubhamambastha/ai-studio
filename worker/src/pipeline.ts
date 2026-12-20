@@ -8,7 +8,7 @@ import { LlmError, type callModel, type CallSink, type ProviderCredentials, type
 import { memoryBlock, selectMemories } from './memory.js';
 import { briefFromInput } from './schemas.js';
 import { researchFromEnv, type ResearchConfig } from './research/index.js';
-import { anthropicSearch } from './research/search.js';
+import { openrouterSearch } from './research/search.js';
 import { makeTools } from './tools.js';
 import { CancelledError, FatalError, type Decision, type EventType, type RunFlags } from './types.js';
 
@@ -77,9 +77,9 @@ const retryable = (e: unknown) => !(e instanceof LlmError || e instanceof Cancel
 export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer: BaseCheckpointSaver) {
   const { api } = deps;
   const research = deps.research ?? researchFromEnv();
-  const anthropicCreds = () => {
+  const searchCreds = () => {
     try {
-      return deps.creds('anthropic'); // without a key, `web_search` is simply unavailable
+      return deps.creds('openrouter'); // without a key, `web_search` is simply unavailable
     } catch {
       return undefined;
     }
@@ -123,7 +123,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
         artifactIds: Object.values(s.stepArtifacts),
         runId: s.runId,
         research,
-        search: anthropicCreds() && anthropicSearch({ creds: anthropicCreds()!, sink: (r) => live.sink(r), remainingUsd: () => live.remainingUsd(), registry: deps.registry, model: deps.model, call: deps.call }),
+        search: searchCreds() && openrouterSearch({ creds: searchCreds()!, sink: (r) => live.sink(r), remainingUsd: () => live.remainingUsd(), registry: deps.registry, fetch: research.fetchImpl }),
       });
       // Each run keeps a snapshot of the agent configuration in its step input (FLOWS Flow 9).
       const step = await api.upsertStep({

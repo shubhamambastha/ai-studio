@@ -15,7 +15,7 @@ try {
 const reg = new Registry();
 const providers = configuredProviders();
 if (!providers.length) {
-  console.log('No provider keys set (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, OPENAI_COMPAT_*). Nothing to test.');
+  console.log('No provider keys set (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, OPENROUTER_API_KEY). Nothing to test.');
   process.exit(0);
 }
 

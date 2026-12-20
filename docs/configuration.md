@@ -53,8 +53,7 @@ Required means the service won't start without it.
 | `ANTHROPIC_API_KEY` | `worker` | Yes | Claude models |
 | `OPENAI_API_KEY` | `worker` | Yes | OpenAI models, and the embeddings |
 | `GOOGLE_API_KEY` | `worker` | Yes | Gemini models |
-| `OPENAI_COMPAT_BASE_URL` | `worker` | No | Address of your OmniRoute gateway, ending in `/v1`. Must be reachable from the worker container |
-| `OPENAI_COMPAT_API_KEY` | `worker` | Yes | An API key from your OmniRoute dashboard. Every seeded agent uses it |
+| `OPENROUTER_API_KEY` | `worker` | Yes | Your OpenRouter key ([openrouter.md](openrouter.md)). Every seeded agent uses it |
 
 ### Observability
 

@@ -50,7 +50,7 @@ erDiagram
 
 **`workspaces`:** one row per dashboard. Columns: `id`, `kind` (`youtube`, `instagram`, `product`), `title`, `settings` (jsonb), `created_at`.
 
-**`agents`:** saved agent configurations. Columns: `id`, `workspace_id`, `name`, `purpose`, `system_prompt`, `provider` (`anthropic`, `openai`, `gemini`, `openai_compatible`), `model`, `allowed_tools` (text array), `memory_scope` (default `workspace`), `enabled`, `temperature` (0 to 1, default 0.2), `max_output_tokens` (default 2048), `output_schema` (jsonb, optional), `provider_options` (jsonb), `execution_permissions` (jsonb), `created_at`.
+**`agents`:** saved agent configurations. Columns: `id`, `workspace_id`, `name`, `purpose`, `system_prompt`, `provider` (`anthropic`, `openai`, `gemini`, `openrouter`), `model`, `allowed_tools` (text array), `memory_scope` (default `workspace`), `enabled`, `temperature` (0 to 1, default 0.2), `max_output_tokens` (default 2048), `output_schema` (jsonb, optional), `provider_options` (jsonb), `execution_permissions` (jsonb), `created_at`.
 
 **`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. The executable graph lives in code.
 
@@ -79,6 +79,8 @@ erDiagram
 **`assets`:** files held outside the database. Columns: `id`, `storage_uri`, `mime_type`, `size_bytes`, `sha256`, `source` (`drive`, `nas`, `render`), `source_ref`, `rights_note`, `retention_state` (default `active`), `created_at`.
 
 ### Observability and audit
+
+**`app_settings`:** one row. `model` is the OpenRouter model every agent uses, picked in the sidebar, or null for each agent's own; `updated_at`. Applied when a run snapshots its agents (migration 012).
 
 **`model_calls`:** one row per model attempt, append-only. Columns: `id`, `run_id`, `step_id`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `latency_ms`, `status` (`ok`, `error`), `error_class`, `attempt`, `prompt_hash`, `prompt_chars`, `created_at`. Prompts are not stored.
 

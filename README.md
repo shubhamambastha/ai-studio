@@ -122,7 +122,7 @@ The app setup steps will be added here once the app is scaffolded.
 | `CLICKUP_LIST_ID` | MVP | List that receives product tickets |
 | `NOTIFY_TELEGRAM_CHAT_ID` | MVP | Telegram chat for notifications, if Telegram is chosen |
 
-Model calls go through the OmniRoute gateway: see [docs/omniroute.md](docs/omniroute.md) for the setup.
+Model calls go through OpenRouter: see [docs/openrouter.md](docs/openrouter.md) for the setup. Pick the model all agents use, and see today's and this month's spend, at the bottom left of the sidebar.
 
 Keep `.env` out of git. It is already listed in `.gitignore`.
 

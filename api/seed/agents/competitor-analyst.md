@@ -3,8 +3,8 @@ workspace: youtube
 name: Competitor Analyst
 purpose: Reads the owner's list of competitor channels and videos and reports what they cover, with sources.
 status: mvp
-provider: openai_compatible
-model: anthropic/claude-sonnet-5-5
+provider: openrouter
+model: anthropic/claude-sonnet-5.5
 temperature: 0.2
 maxOutputTokens: 3000
 allowedTools: ["youtube_read", "web_fetch", "memory_read"]

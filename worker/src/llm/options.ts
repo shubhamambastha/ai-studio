@@ -11,7 +11,7 @@ const SCHEMAS: Record<ProviderId, z.ZodType<Record<string, unknown>>> = {
   anthropic: topPK,
   gemini: topPK,
   openai: openaiLike,
-  openai_compatible: openaiLike,
+  openrouter: openaiLike,
 };
 
 export function validateProviderOptions(provider: ProviderId, options: Record<string, unknown> = {}): Record<string, unknown> {

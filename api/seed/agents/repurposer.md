@@ -3,8 +3,8 @@ workspace: instagram
 name: Repurposer
 purpose: Turns an approved script into captions, hooks, and a call to action for Instagram.
 status: next
-provider: openai_compatible
-model: anthropic/claude-sonnet-5-5
+provider: openrouter
+model: anthropic/claude-sonnet-5.5
 temperature: 0.7
 maxOutputTokens: 2000
 allowedTools: ["artifact_read", "memory_read"]

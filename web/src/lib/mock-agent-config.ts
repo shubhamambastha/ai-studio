@@ -1,7 +1,7 @@
 // Static data for the Step 1 shell. The real shapes come from the API (Part 5, Step 4).
 import { agents, type Agent } from "@/lib/mock";
 
-export const providerList = ["Anthropic", "OpenAI", "Google"];
+export const providerList = ["OpenRouter", "Anthropic", "OpenAI", "Google"];
 export const workspaceList = ["YouTube", "Instagram", "Products"];
 export const memoryScopes = ["This workspace only", "No memory"];
 

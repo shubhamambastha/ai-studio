@@ -1,8 +1,7 @@
-import { AIMessage } from '@langchain/core/messages';
 import { describe, expect, it } from 'vitest';
 import { Registry, type ModelCallRecord } from '../src/llm/index.js';
 import { hostAllowed, htmlToText, isPrivateIp, parseHosts, safeFetch, type RawResponse, type Transport } from '../src/research/fetch.js';
-import { anthropicSearch, SEARCH_USD } from '../src/research/search.js';
+import { openrouterSearch, SEARCH_USD } from '../src/research/search.js';
 import { durationSeconds, parseChannelRef, parseVideoId, unitsUsed, youtubeRead } from '../src/research/youtube.js';
 import { makeTools } from '../src/tools.js';
 import { FakeApi, WS } from './fakes.js';
@@ -158,48 +157,59 @@ describe('youtube_read', () => {
 
 // web_search: the model layer is stubbed, so this checks what the tool does with a reply and what it records.
 describe('web_search', () => {
-  const record = (over: Partial<ModelCallRecord> = {}): ModelCallRecord => ({ provider: 'anthropic', model: 'claude-haiku-5-5', inputTokens: 13_000, outputTokens: 600, costUsd: 0.0016, latencyMs: 5, status: 'ok', attempt: 1, promptHash: 'h', promptChars: 10, ...over });
-  const reply = (content: unknown, searches: number) => new AIMessage({ content: content as never, response_metadata: { usage: { server_tool_use: { web_search_requests: searches } } } });
-  const blocks = [
-    { type: 'server_tool_use', name: 'web_search', input: { query: 'q' } },
-    { type: 'web_search_tool_result', content: [{ type: 'web_search_result', title: 'Restic 0.20.0', url: 'https://restic.net/a', page_age: '11 days ago' }, { type: 'web_search_result', title: 'Releases', url: 'https://github.com/restic/restic/releases' }] },
-    { type: 'thinking', thinking: '' },
-    { type: 'text', text: 'The latest is 0.20.0', citations: [{ url: 'https://restic.net/a', title: 'Restic', cited_text: 'We are happy to announce 0.20.0' }] },
-    { type: 'text', text: ', released in November.', citations: [{ url: 'https://restic.net/a', title: 'Restic', cited_text: 'same source twice' }] },
-  ];
-  const run = async (stub: (o: any) => Promise<any>) => {
+  const sent: { url: string; body: any; auth: string }[] = [];
+  const respond = (status: number, body: unknown): typeof fetch => async (url, init) => {
+    sent.push({ url: String(url), body: JSON.parse(String(init!.body)), auth: (init!.headers as Record<string, string>).authorization });
+    return new Response(JSON.stringify(body), { status });
+  };
+  const ok = (over: object = {}) => ({
+    choices: [{ message: {
+      content: ' The latest is 0.20.0, released in November. ',
+      annotations: [
+        { type: 'url_citation', url_citation: { url: 'https://restic.net/a', title: 'Restic 0.20.0', content: 'We are happy to announce 0.20.0' } },
+        { type: 'url_citation', url_citation: { url: 'https://restic.net/a', title: 'Restic', content: 'same source twice' } },
+        { type: 'url_citation', url_citation: { url: 'https://github.com/restic/restic/releases', title: 'Releases', content: '' } },
+      ],
+    } }],
+    usage: { prompt_tokens: 9000, completion_tokens: 400, cost: 0.0081, server_tool_use_details: { web_search_requests: 1 } },
+    ...over,
+  });
+  const run = (f: typeof fetch, remaining = 5) => {
+    sent.length = 0;
     const sunk: ModelCallRecord[] = [];
-    const search = anthropicSearch({ creds: { apiKey: 'k' }, sink: (r) => void sunk.push(r), remainingUsd: () => 5, registry: new Registry(), call: stub as never });
-    return { sunk, search };
+    return { sunk, search: openrouterSearch({ creds: { apiKey: 'sk-or-secret' }, sink: (r) => void sunk.push(r), remainingUsd: () => remaining, registry: new Registry(), fetch: f }) };
   };
 
-  it('returns results with sources and the time, and adds the $0.01 search fee to the call that searched', async () => {
-    const { sunk, search } = await run(async (o) => {
-      expect(o.cfg.model).toBe('claude-haiku-5-5'); // the cheapest Anthropic model in the registry
-      expect(o.remainingBudgetUsd).toBe(5);
-      expect(o.tools[0]).toMatchObject({ type: 'web_search_20250305', max_uses: 1 });
-      await o.sink(record());
-      return { message: reply(blocks, 1) };
-    });
+  it('searches once on Exa through OpenRouter, returns sources and the time, and records what OpenRouter billed', async () => {
+    const { sunk, search } = run(respond(200, ok()));
     const r = await search('restic latest release');
+    expect(sent[0].url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(sent[0].auth).toBe('Bearer sk-or-secret');
+    expect(sent[0].body.model).toBe('deepseek/deepseek-v4.1-flash'); // the cheapest openrouter model in the registry
+    expect(sent[0].body.tools).toEqual([{ type: 'openrouter:web_search', parameters: { engine: 'exa', max_uses: 1, max_results: 8 } }]);
     expect(r).toMatchObject({ query: 'restic latest release', untrusted: true, answer: 'The latest is 0.20.0, released in November.' });
-    expect(r.results.map((x) => x.url)).toEqual(['https://restic.net/a', 'https://github.com/restic/restic/releases']);
-    expect(r.citations).toHaveLength(1); // the same source cited twice is listed once
+    expect(r.results.map((x) => x.url)).toEqual(['https://restic.net/a', 'https://github.com/restic/restic/releases']); // the same source twice is listed once
+    expect(r.citations[0]).toEqual({ url: 'https://restic.net/a', title: 'Restic 0.20.0', citedText: 'We are happy to announce 0.20.0' });
     expect(Date.parse(r.retrievedAt)).toBeGreaterThan(0);
-    expect(sunk).toHaveLength(1);
-    expect(sunk[0].costUsd).toBeCloseTo(0.0016 + SEARCH_USD, 6);
+    expect(sunk).toEqual([expect.objectContaining({ provider: 'openrouter', status: 'ok', inputTokens: 9000, outputTokens: 400, costUsd: 0.0081 })]);
   });
 
-  it('charges no fee when the model answered without searching, or when the search failed', async () => {
-    const none = await run(async (o) => (await o.sink(record()), { message: reply('Answered from memory.', 0) }));
-    expect((await none.search('q q q')).answer).toBe('Answered from memory.');
-    expect(none.sunk[0].costUsd).toBe(0.0016);
-    const failed = await run(async (o) => (await o.sink(record({ status: 'error', costUsd: 0 })), Promise.reject(new Error('overloaded'))));
-    await expect(failed.search('q q q')).rejects.toThrow('overloaded');
-    expect(failed.sunk).toHaveLength(1); // the attempt is still recorded
-    expect(failed.sunk[0].costUsd).toBe(0);
-    const blocked = await run(async (o) => (await o.sink(record()), { message: reply([{ type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }], 1) }));
-    await expect(blocked.search('q q q')).rejects.toThrow(/max_uses_exceeded/);
+  it('prices from the registry when OpenRouter sends no cost, and adds the fee only for a search that ran', async () => {
+    const priced = run(respond(200, ok({ usage: { prompt_tokens: 1_000_000, completion_tokens: 0, server_tool_use_details: { web_search_requests: 1 } } })));
+    await priced.search('q q q');
+    expect(priced.sunk[0].costUsd).toBeCloseTo(0.05 + SEARCH_USD, 6); // deepseek flash input is $0.05 per million
+    const none = run(respond(200, ok({ usage: { prompt_tokens: 1_000_000, completion_tokens: 0 } })));
+    await none.search('q q q');
+    expect(none.sunk[0].costUsd).toBeCloseTo(0.05, 6);
+  });
+
+  it('records a failed search, keeps the key out of the error, and refuses one the budget cannot cover', async () => {
+    const failed = run(respond(429, { error: { message: 'Rate limited for sk-or-secret' } }));
+    await expect(failed.search('q q q')).rejects.toMatchObject({ errorClass: 'rate_limit', message: expect.not.stringContaining('sk-or-secret') });
+    expect(failed.sunk).toEqual([expect.objectContaining({ status: 'error', errorClass: 'rate_limit', costUsd: 0 })]);
+    const broke = run(respond(200, ok()), 0.001);
+    await expect(broke.search('q q q')).rejects.toMatchObject({ errorClass: 'budget' });
+    expect(sent).toHaveLength(0); // refused before any request
   });
 });
 

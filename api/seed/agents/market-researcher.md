@@ -3,8 +3,8 @@ workspace: product
 name: Market Researcher
 purpose: Finds competitors and the gaps they leave, for the product idea in the brief.
 status: mvp
-provider: openai_compatible
-model: anthropic/claude-sonnet-5-5
+provider: openrouter
+model: anthropic/claude-sonnet-5.5
 temperature: 0.3
 maxOutputTokens: 4000
 allowedTools: ["web_search", "web_fetch", "memory_read"]

@@ -45,7 +45,7 @@ Checked APIs: `interrupt()` with `Command` resume, the `retryPolicy` option on `
 Settings from the agent registry (part 2, migration `004`):
 
 ```ts
-type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openai_compatible';
+type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter';
 
 interface AgentModelConfig {
   provider: ProviderId;
@@ -75,7 +75,7 @@ Usage comes back on each model response, and the worker records it through part 
 | `ANTHROPIC_API_KEY` | Anthropic |
 | `OPENAI_API_KEY` | OpenAI |
 | `GOOGLE_API_KEY` | Gemini |
-| `OPENAI_COMPAT_BASE_URL`, `OPENAI_COMPAT_API_KEY` | OpenAI-compatible endpoint (optional) |
+| `OPENROUTER_API_KEY` | OpenRouter ([openrouter.md](../openrouter.md)) |
 
 Keys are read by the backend only. They never appear in API responses or the frontend.
 

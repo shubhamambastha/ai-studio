@@ -74,7 +74,7 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
     ? base.withStructuredOutput(schema, {
         includeRaw: true,
         // Claude 5 rejects the forced tool choice the default method uses (400, checked 2026-11-29), so use the JSON schema mode.
-        // That holds for a Claude model behind an OpenAI-compatible gateway too.
+        // That holds for a Claude model reached through OpenRouter too.
         ...(isClaude(cfg) ? { method: 'jsonSchema' as const } : {}),
       })
     : o.tools?.length
