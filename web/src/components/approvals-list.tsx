@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Inbox } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { useApi } from "@/lib/use-api";
 
 // GET /approvals list items and detail (docs/api.md). A gate's preview points at the artifact it reviews; a ClickUp
 // approval's preview is the exact task list (worker/src/pipeline.ts).
-type Approval = {
+export type Approval = {
   id: string; runId: string; workspaceTitle: string; pipelineName: string; runInput: Record<string, unknown>;
   requestedAction: string; createdAt: string;
 };
@@ -25,7 +26,7 @@ const external = (a: Approval) => a.requestedAction === "clickup.create_tasks";
 const titleOf = (a: Approval) =>
   external(a) ? "Create ClickUp tasks" : cap(a.requestedAction.replace(/^gate_/, "").replace(/:forced_choice$/, "").replaceAll("_", " "));
 
-function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
+export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () => void; openRun?: boolean }) {
   const detail = useApi<{ preview: Preview }>(`/approvals/${a.id}`);
   const preview = detail.data?.preview;
   const artifact = useApi<{ content: { ideas?: Idea[] } }>(preview?.artifactId ? `/artifacts/${preview.artifactId}` : null);
@@ -50,6 +51,7 @@ function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
           <span className="ml-auto text-sm text-muted-foreground">Waiting {age(hours)}</span>
         </div>
         <div className="text-sm text-muted-foreground">{[a.workspaceTitle, typeof about === "string" ? about : null, a.pipelineName].filter(Boolean).join(" · ")}</div>
+        {openRun && <div><Button variant="outline" nativeButton={false} render={<Link href={`/runs/${a.runId}`} />}>Open run</Button></div>}
 
         {detail.loading || artifact.loading ? (
           <div role="status" aria-busy="true"><span className="sr-only">Loading the preview…</span><Skeleton className="h-16 rounded-lg" /></div>
@@ -111,7 +113,7 @@ export function ApprovalsList() {
 
   return (
     <ul className="flex flex-col gap-3">
-      {items.map((a) => <li key={a.id}><ApprovalCard a={a} onDone={() => setDone((d) => [...d, a.id])} /></li>)}
+      {items.map((a) => <li key={a.id}><ApprovalCard a={a} openRun onDone={() => setDone((d) => [...d, a.id])} /></li>)}
     </ul>
   );
 }
