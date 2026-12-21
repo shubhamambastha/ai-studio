@@ -11,7 +11,7 @@ export default function ContentStudioPage() {
   return (
     <WorkspaceHome
       title="Content Studio"
-      workspace={["YouTube", "Instagram"]}
+      kinds={["youtube", "instagram"]}
       blurb="Everything for your video and social content in one place. Nothing is published without your approval."
       intro={
         <nav aria-label="Channels" className="grid gap-4 sm:grid-cols-2">

@@ -1,26 +1,34 @@
+"use client";
+
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PipelinesList } from "@/components/pipelines-list";
-import { runTone as tone } from "@/lib/format";
-import { when } from "@/lib/format";
-import { artifacts } from "@/lib/mock-artifacts";
-import { memories } from "@/lib/mock-memory";
-import { runs } from "@/lib/mock-runs";
+import { StatusBadge } from "@/components/workflows-list";
+import { kindLabel, useArtifacts } from "@/lib/artifacts";
+import { useMemories } from "@/lib/memories";
+import { runTitle, useRuns } from "@/lib/runs";
+import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
 const more = "text-sm font-medium underline-offset-4 hover:underline";
-// The mock data's workspace names, as the API's workspace kinds. Pipelines come from the API.
-const kindOf = { YouTube: "youtube", Instagram: "instagram", Products: "product" } as const;
+const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
-// One workspace's home: its pipelines, recent runs, artifacts and brand summary.
-// `workspace` is the name used in the mock data ("Products", "YouTube", "Instagram"), or several for a group.
-export function WorkspaceHome({ title, workspace, blurb, intro }: { title: string; workspace: string | string[]; blurb: string; intro?: React.ReactNode }) {
-  const names = Array.isArray(workspace) ? workspace : [workspace];
-  const mine = (w: string) => names.includes(w);
-  const myRuns = runs.filter((r) => mine(r.workspace)).slice(0, 3);
-  const myArtifacts = artifacts.filter((a) => mine(a.workspace)).slice(0, 3);
-  const brand = memories.filter((m) => mine(m.workspace) && m.kind === "Brand");
+// A workspace's brand memories (GET /memories needs one workspace per request).
+function Brand({ w, named }: { w: WorkspaceSummary; named: boolean }) {
+  const { data } = useMemories(w.id, "brand");
+  if (!data) return null;
+  const label = named && <span className="text-muted-foreground">{w.title}: </span>;
+  if (!data.length) return <p className="text-sm text-muted-foreground">{label}No brand memory yet. Add voice and tone rules so agents follow them.</p>;
+  return <ul className="list-disc pl-6">{data.slice(0, 2).map((m) => <li key={m.id}>{label}{m.content}</li>)}</ul>;
+}
+
+// One workspace's home (or several, for Content Studio): its pipelines, recent runs, artifacts and brand rules, from the API.
+export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; kinds: WorkspaceSummary["kind"][]; blurb: string; intro?: React.ReactNode }) {
+  const mine = (useWorkspaces().data ?? []).filter((w) => kinds.includes(w.kind));
+  const ids = mine.map((w) => w.id);
+  const runs = (useRuns().data?.items ?? []).filter((r) => ids.includes(r.workspaceId)).slice(0, 3);
+  const artifacts = (useArtifacts().data?.items ?? []).filter((a) => a.workspaceId && ids.includes(a.workspaceId)).slice(0, 3);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -33,7 +41,7 @@ export function WorkspaceHome({ title, workspace, blurb, intro }: { title: strin
 
       <section aria-labelledby="ws-pipelines" className="flex flex-col gap-3">
         <h2 id="ws-pipelines" className="text-xl font-semibold">Pipelines</h2>
-        <PipelinesList kinds={names.map((n) => kindOf[n as keyof typeof kindOf])} />
+        <PipelinesList kinds={kinds} />
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -43,17 +51,17 @@ export function WorkspaceHome({ title, workspace, blurb, intro }: { title: strin
             <Link href="/workflows" className={more}>View all →</Link>
           </CardHeader>
           <CardContent>
-            {myRuns.length ? (
+            {runs.length ? (
               <ul>
-                {myRuns.map((r) => (
+                {runs.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
-                    <span className="font-medium">{r.name}</span>
-                    <Badge className={tone[r.status]}>{r.status}</Badge>
-                    <span className="w-full text-sm text-muted-foreground">{r.pipeline} · {r.started}</span>
+                    <Link href={`/runs/${r.id}`} className="font-medium underline-offset-4 hover:underline">{runTitle(r)}</Link>
+                    <StatusBadge s={r.status} />
+                    <span className="w-full text-sm text-muted-foreground">{r.pipelineTitle ?? r.pipelineName} · {new Date(r.createdAt).toLocaleString()}</span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">No runs yet. Start a pipeline above to make your first one.</p>}
+            ) : <Muted>No runs yet. Start a pipeline above to make your first one.</Muted>}
           </CardContent>
         </Card>
 
@@ -63,17 +71,17 @@ export function WorkspaceHome({ title, workspace, blurb, intro }: { title: strin
             <Link href="/artifacts" className={more}>Open artifacts →</Link>
           </CardHeader>
           <CardContent>
-            {myArtifacts.length ? (
+            {artifacts.length ? (
               <ul>
-                {myArtifacts.map((a) => (
+                {artifacts.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
-                    <Badge className="bg-secondary text-secondary-foreground">{a.kind}</Badge>
+                    <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
                     <Link href={`/artifacts/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.title}</Link>
-                    <span className="ml-auto text-sm text-muted-foreground">{when(a.daysAgo)}</span>
+                    <span className="ml-auto text-sm text-muted-foreground">{new Date(a.createdAt).toLocaleDateString()}</span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">Artifacts appear here after a run.</p>}
+            ) : <Muted>Artifacts appear here after a run.</Muted>}
           </CardContent>
         </Card>
       </div>
@@ -84,9 +92,7 @@ export function WorkspaceHome({ title, workspace, blurb, intro }: { title: strin
           <Button variant="outline" nativeButton={false} render={<Link href="/memory" />}>Open brand memory</Button>
         </CardHeader>
         <CardContent>
-          {brand.length ? (
-            <ul className="list-disc pl-6">{brand.slice(0, 2).map((m) => <li key={m.id}>{names.length > 1 && <span className="text-muted-foreground">{m.workspace}: </span>}{m.text}</li>)}</ul>
-          ) : <p className="text-sm text-muted-foreground">No brand memory yet. Add voice and tone rules so agents follow them.</p>}
+          <div className="flex flex-col gap-2">{mine.map((w) => <Brand key={w.id} w={w} named={mine.length > 1} />)}</div>
         </CardContent>
       </Card>
     </div>

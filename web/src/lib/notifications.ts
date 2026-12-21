@@ -1,11 +1,17 @@
-// Static data for the Step 1 shell. Replaced by the API client in Step 2.
-// The bell lists new approvals and failures, as docs/ui-screens.md describes.
-import { approvals } from "@/lib/mock";
-import { runs } from "@/lib/mock-runs";
+"use client";
 
+import { approvalAbout, approvalTitle, usePendingApprovalList } from "@/lib/approvals";
+import { runTitle, useRuns } from "@/lib/runs";
+
+// The bell lists approvals waiting for the owner and runs that failed, as docs/ui-screens.md describes.
 export type Notice = { id: string; text: string; href: string; kind: "approval" | "failure" };
 
-export const notices: Notice[] = [
-  ...approvals.map((a): Notice => ({ id: `n-${a.id}`, text: `${a.title}, waiting for you`, href: a.runId ? `/runs/${a.runId}` : "/approvals", kind: "approval" })),
-  ...runs.filter((r) => r.status === "Failed").map((r): Notice => ({ id: `n-${r.id}`, text: `${r.name} failed`, href: `/runs/${r.id}/history`, kind: "failure" })),
-];
+// ponytail: read once per page load. Refetch on navigation or poll if the bell should update while you stay on a page.
+export function useNotices(): Notice[] {
+  const approvals = usePendingApprovalList().data ?? [];
+  const failed = useRuns("&status=failed").data?.items ?? [];
+  return [
+    ...approvals.map((a): Notice => ({ id: `a-${a.id}`, text: `${approvalTitle(a)} for ${approvalAbout(a)}, waiting for you`, href: `/runs/${a.runId}`, kind: "approval" })),
+    ...failed.map((r): Notice => ({ id: `r-${r.id}`, text: `${runTitle(r)} failed`, href: `/runs/${r.id}`, kind: "failure" })),
+  ];
+}

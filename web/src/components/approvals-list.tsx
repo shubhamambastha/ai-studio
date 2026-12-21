@@ -10,21 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GatePanel } from "@/components/gate-panel";
 import { api, describe } from "@/lib/api";
 import { age } from "@/lib/format";
+import { approvalTitle, hoursSince, isExternal, usePendingApprovalList, type Approval } from "@/lib/approvals";
 import { useApi } from "@/lib/use-api";
 
-// GET /approvals list items and detail (docs/api.md). A gate's preview points at the artifact it reviews; a ClickUp
-// approval's preview is the exact task list (worker/src/pipeline.ts).
-export type Approval = {
-  id: string; runId: string; workspaceTitle: string; pipelineName: string; runInput: Record<string, unknown>;
-  requestedAction: string; createdAt: string;
-};
+// A gate's preview points at the artifact it reviews; a ClickUp approval's preview is the exact task list.
 type Preview = { artifactId?: string; forced?: boolean; tasks?: { ref: string; name: string }[] };
 type Idea = { title: string; hook?: string };
-
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const external = (a: Approval) => a.requestedAction === "clickup.create_tasks";
-const titleOf = (a: Approval) =>
-  external(a) ? "Create ClickUp tasks" : cap(a.requestedAction.replace(/^gate_/, "").replace(/:forced_choice$/, "").replaceAll("_", " "));
 
 export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () => void; openRun?: boolean }) {
   const detail = useApi<{ preview: Preview }>(`/approvals/${a.id}`);
@@ -41,13 +32,13 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
   }
 
   const about = a.runInput.topic ?? a.runInput.idea;
-  const hours = Math.max(0, Math.floor((now - Date.parse(a.createdAt)) / 3_600_000));
+  const hours = hoursSince(a.createdAt, now);
   return (
     <Card>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">{titleOf(a)}</h2>
-          <Badge className={external(a) ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}>{external(a) ? "External action" : "Gate"}</Badge>
+          <h2 className="text-lg font-semibold">{approvalTitle(a)}</h2>
+          <Badge className={isExternal(a) ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}>{isExternal(a) ? "External action" : "Gate"}</Badge>
           <span className="ml-auto text-sm text-muted-foreground">Waiting {age(hours)}</span>
         </div>
         <div className="text-sm text-muted-foreground">{[a.workspaceTitle, typeof about === "string" ? about : null, a.pipelineName].filter(Boolean).join(" · ")}</div>
@@ -91,7 +82,7 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
 
 // The inbox: approvals waiting for a decision, oldest first (the API's order). A decided one leaves the list.
 export function ApprovalsList() {
-  const { data, error, loading, reload } = useApi<Approval[]>("/approvals?status=pending");
+  const { data, error, loading, reload } = usePendingApprovalList();
   const [done, setDone] = useState<string[]>([]);
 
   if (loading) return <div role="status" aria-busy="true"><span className="sr-only">Loading approvals…</span><Skeleton className="h-32 rounded-xl" /></div>;
