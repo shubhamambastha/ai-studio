@@ -7,17 +7,17 @@ import { runTone as tone } from "@/lib/format";
 import { when } from "@/lib/format";
 import { artifacts } from "@/lib/mock-artifacts";
 import { memories } from "@/lib/mock-memory";
-import { pipelines } from "@/lib/mock-pipelines";
 import { runs } from "@/lib/mock-runs";
 
 const more = "text-sm font-medium underline-offset-4 hover:underline";
+// The mock data's workspace names, as the API's workspace kinds. Pipelines come from the API.
+const kindOf = { YouTube: "youtube", Instagram: "instagram", Products: "product" } as const;
 
 // One workspace's home: its pipelines, recent runs, artifacts and brand summary.
 // `workspace` is the name used in the mock data ("Products", "YouTube", "Instagram"), or several for a group.
 export function WorkspaceHome({ title, workspace, blurb, intro }: { title: string; workspace: string | string[]; blurb: string; intro?: React.ReactNode }) {
   const names = Array.isArray(workspace) ? workspace : [workspace];
   const mine = (w: string) => names.includes(w);
-  const myPipelines = pipelines.filter((p) => mine(p.workspace));
   const myRuns = runs.filter((r) => mine(r.workspace)).slice(0, 3);
   const myArtifacts = artifacts.filter((a) => mine(a.workspace)).slice(0, 3);
   const brand = memories.filter((m) => mine(m.workspace) && m.kind === "Brand");
@@ -33,7 +33,7 @@ export function WorkspaceHome({ title, workspace, blurb, intro }: { title: strin
 
       <section aria-labelledby="ws-pipelines" className="flex flex-col gap-3">
         <h2 id="ws-pipelines" className="text-xl font-semibold">Pipelines</h2>
-        {myPipelines.length ? <PipelinesList pipelines={myPipelines} /> : <p className="text-muted-foreground">No pipelines for this workspace yet.</p>}
+        <PipelinesList kinds={names.map((n) => kindOf[n as keyof typeof kindOf])} />
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

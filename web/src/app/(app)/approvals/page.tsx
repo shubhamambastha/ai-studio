@@ -1,5 +1,4 @@
 import { ApprovalsList } from "@/components/approvals-list";
-import { approvals } from "@/lib/mock";
 
 export default function ApprovalsPage() {
   return (
@@ -8,7 +7,7 @@ export default function ApprovalsPage() {
         <h1 className="text-2xl font-semibold">Approvals</h1>
         <p className="text-muted-foreground">Every decision waiting for you, oldest first.</p>
       </header>
-      <ApprovalsList initial={approvals} />
+      <ApprovalsList />
     </div>
   );
 }

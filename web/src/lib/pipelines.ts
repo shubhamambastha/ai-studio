@@ -1,0 +1,51 @@
+"use client";
+
+import { useApi } from "@/lib/use-api";
+
+// Matches GET /pipelines (docs/api.md). `inputSchema` is a JSON Schema, and the start form is drawn from it.
+type Prop = { type?: string; title?: string; description?: string; default?: unknown; maxLength?: number };
+export type InputSchema = { properties?: Record<string, Prop>; required?: string[] };
+export type Pipeline = {
+  id: string; workspaceId: string; name: string; title: string | null; version: number; description: string | null; inputSchema: InputSchema;
+};
+
+export const usePipelines = () => useApi<Pipeline[]>("/pipelines");
+
+export type Field = { name: string; label: string; help?: string; kind: "text" | "textarea" | "number" | "list"; required: boolean; initial?: string };
+
+const labelOf = (name: string) => {
+  const s = name.replace(/([A-Z])/g, " $1").replaceAll("_", " ").trim().toLowerCase();
+  return s[0].toUpperCase() + s.slice(1);
+};
+
+// ponytail: strings, numbers and string lists, which is what the seeded pipelines use. Anything else shows as text and the
+// API's validation error lands on that field. Add a select when a schema gets an `enum`.
+export function fieldsOf(schema: InputSchema): Field[] {
+  const required = new Set(schema.required ?? []);
+  return Object.entries(schema.properties ?? {}).map(([name, p]) => {
+    const kind = p.type === "integer" || p.type === "number" ? "number" : p.type === "array" ? "list" : (p.maxLength ?? 0) > 500 ? "textarea" : "text";
+    const initial = p.default === undefined ? undefined : Array.isArray(p.default) ? p.default.join("\n") : String(p.default);
+    return { name, label: p.title ?? labelOf(name), help: p.description ?? (kind === "list" ? "One per line." : undefined), kind, required: required.has(name), initial };
+  });
+}
+
+/** The run's input from what was typed. Blanks are left out so the schema's defaults apply. Lists are one item per line. */
+export function readInput(fields: Field[], value: (name: string) => string) {
+  const input: Record<string, unknown> = {};
+  const errors: Record<string, string> = {};
+  for (const f of fields) {
+    const v = value(f.name).trim();
+    if (!v) {
+      if (f.required) errors[f.name] = `${f.label} is required.`;
+    } else if (f.kind === "number") {
+      if (Number.isNaN(Number(v))) errors[f.name] = `${f.label} must be a number.`;
+      else input[f.name] = Number(v);
+    } else {
+      input[f.name] = f.kind === "list" ? v.split("\n").map((s) => s.trim()).filter(Boolean) : v;
+    }
+  }
+  return { input, errors };
+}
+
+// The API's own rule for budgetUsd (api/src/runs/runs.schema.ts). The maximum is a server setting, so the API checks that.
+export const BUDGET = /^\d{1,6}(\.\d{1,4})?$/;

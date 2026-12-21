@@ -2,19 +2,46 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { NotFoundCard } from "@/components/not-found-card";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { StartRunButton } from "@/components/start-run";
-import type { Pipeline } from "@/lib/mock-pipelines";
+import { ApiError, describe } from "@/lib/api";
+import { fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
+import { useApi } from "@/lib/use-api";
+import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
-export function PipelinesList({ pipelines, filterable = false }: { pipelines: Pipeline[]; filterable?: boolean }) {
+function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p role="alert" className="flex-1 text-sm">Couldn&apos;t load the pipelines. {describe(error)}</p>
+      <Button variant="outline" onClick={reload}>Try again</Button>
+    </div>
+  );
+}
+
+// The pipelines from GET /pipelines. `kinds` keeps only those of some workspaces, for a workspace's home.
+export function PipelinesList({ kinds, filterable = false }: { kinds?: WorkspaceSummary["kind"][]; filterable?: boolean }) {
+  const { data, error, reload } = usePipelines();
+  const workspaces = useWorkspaces().data;
   const [q, setQ] = useState("");
   const [ws, setWs] = useState("");
-  const shown = pipelines.filter((p) =>
-    (!ws || p.workspace === ws) && (!q || `${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase())));
 
+  if (error) return <LoadError error={error} reload={reload} />;
+  if (!data || (kinds && !workspaces))
+    return <div role="status" aria-busy="true"><span className="sr-only">Loading pipelines…</span><Skeleton className="h-32 rounded-xl" /></div>;
+
+  const workspace = (id: string) => workspaces?.find((w) => w.id === id);
+  const mine = data.filter((p) => !kinds || kinds.includes(workspace(p.workspaceId)?.kind as WorkspaceSummary["kind"]));
+  const shown = mine.filter((p) =>
+    (!ws || p.workspaceId === ws) && (!q || `${p.title} ${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase())));
+
+  if (!mine.length) return <p className="text-muted-foreground">No pipelines here yet.</p>;
   return (
     <div className="flex flex-col gap-4">
       {filterable && (
@@ -22,7 +49,7 @@ export function PipelinesList({ pipelines, filterable = false }: { pipelines: Pi
           <Input aria-label="Search pipelines" placeholder="Search pipelines" className="w-56" value={q} onChange={(e) => setQ(e.target.value)} />
           <select aria-label="Workspace" className="h-9 rounded-lg border border-input bg-card px-3 text-sm" value={ws} onChange={(e) => setWs(e.target.value)}>
             <option value="">Workspace: all</option>
-            {[...new Set(pipelines.map((p) => p.workspace))].map((w) => <option key={w}>{w}</option>)}
+            {workspaces?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
           </select>
         </div>
       )}
@@ -33,31 +60,52 @@ export function PipelinesList({ pipelines, filterable = false }: { pipelines: Pi
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold"><Link href={`/pipelines/${p.id}`} className="underline-offset-4 hover:underline">{p.name}</Link></h2>
-                  <Badge className="ml-auto bg-secondary text-secondary-foreground">{p.workspace}</Badge>
+                  <h2 className="text-lg font-semibold"><Link href={`/pipelines/${p.id}`} className="underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
+                  {workspace(p.workspaceId) && <Badge className="ml-auto bg-secondary text-secondary-foreground">{workspace(p.workspaceId)!.title}</Badge>}
                 </div>
-                <p className="text-sm">{p.description}</p>
-                <p className="text-sm text-muted-foreground">{p.steps.join(", then ")}.</p>
-                <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-                  {p.missingKey ? (
-                    <>
-                      <p className="flex-1 text-sm text-destructive">
-                        {p.missingKey} <Link href="/settings" className="underline">Open Settings</Link>
-                      </p>
-                      <Button disabled>Start run</Button>
-                    </>
-                  ) : (
-                    <>
-                      <span className="flex-1 text-sm text-muted-foreground">Budget ${p.budget.default} (max ${p.budget.max})</span>
-                      <StartRunButton p={p} />
-                    </>
-                  )}
-                </div>
+                {p.description && <p className="text-sm">{p.description}</p>}
+                <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
               </CardContent>
             </Card>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+const kindLabel = { text: "Short text", textarea: "Long text", number: "Number", list: "List" } as const;
+
+// One pipeline's page: what it does and the input it asks for. Steps and past runs come later, with the real run screens.
+export function PipelineDetail({ id }: { id: string }) {
+  const { data: p, error, reload } = useApi<Pipeline>(`/pipelines/${id}`);
+  const ws = useWorkspaces().data?.find((w) => w.id === p?.workspaceId);
+  if (error?.status === 404) return <NotFoundCard />;
+  if (error) return <LoadError error={error} reload={reload} />;
+  if (!p) return <PageSkeleton variant="detail" />;
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-4">
+      <Link href="/pipelines" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Pipelines</Link>
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold">{p.title ?? p.name}</h1>
+        {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
+        <span className="ml-auto"><StartRunButton p={p} /></span>
+      </header>
+      {p.description && <p>{p.description}</p>}
+      <Card>
+        <CardHeader><CardTitle className="text-xl">Input</CardTitle></CardHeader>
+        <CardContent>
+          <ul>
+            {fieldsOf(p.inputSchema).map((f) => (
+              <li key={f.name} className="border-t py-3 first:border-t-0 first:pt-0">
+                <div className="flex items-center gap-2"><span className="font-medium">{f.label}</span><span className="text-xs text-muted-foreground">{kindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
+                {f.help && <div className="text-sm text-muted-foreground">{f.help}</div>}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   );
 }
