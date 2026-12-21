@@ -9,6 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ApiError, describe } from "@/lib/api";
 
 export type GateProps = {
   /** Shown as the card heading. Omit with `bare` when the parent already has a heading. */
@@ -48,8 +49,9 @@ export function GatePanel({
     try {
       await fn();
       if (clearNote) setNote("");
-    } catch {
-      setFailure("Your decision didn't go through. Your note is kept. Try again.");
+    } catch (e) {
+      // A 4xx says why in plain words (already decided, run finished). Anything else is worth a retry.
+      setFailure(e instanceof ApiError && e.status >= 400 && e.status < 500 ? describe(e) : "Your decision didn't go through. Your note is kept. Try again.");
     } finally {
       setBusy(false);
     }
