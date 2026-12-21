@@ -1,5 +1,5 @@
 {
-  "_note": "Prices are USD per million tokens, read from each provider's pricing page on 2026-11-29 (standard tier, no batch or cache discounts). contextTokens is null where the page does not state it. Update when prices change; pricedOn says when this file was last checked. The openrouter rows are OpenRouter's own ids and prices, read from https://openrouter.ai/api/v1/models on 2026-12-20 (docs/openrouter.md); each supports tools and structured output. These rows are the models the sidebar picker offers: add a row to offer another.",
+  "_note": "Prices are USD per million tokens, read from each provider's pricing page on 2026-11-29 (standard tier, no batch or cache discounts). contextTokens is null where the page does not state it. Update when prices change; pricedOn says when this file was last checked. The openrouter rows are OpenRouter's own ids and prices, read from https://openrouter.ai/api/v1/models on 2026-12-20 (docs/openrouter.md); each supports tools and structured output. These rows are the models the sidebar picker offers: add a row to offer another. reasoningTokens marks a model that reasons before it answers (measured 2026-12-21; Gemini 4 Neon assumed like its siblings): each call gets that much output room on top of the agent's maxOutputTokens, and OpenRouter is asked to keep the reasoning within it.",
   "pricedOn": "2026-11-29",
   "models": [
     { "provider": "anthropic", "model": "claude-fable-5-2", "inputPerMTok": 8, "outputPerMTok": 40, "contextTokens": null },
@@ -21,11 +21,11 @@
     { "provider": "openrouter", "model": "anthropic/claude-haiku-5.5", "inputPerMTok": 0.1, "outputPerMTok": 0.5, "contextTokens": 1000000, "longPrompt": {"aboveInputTokens": 100000, "inputPerMTok": 0.5, "outputPerMTok": 2.5} },
     { "provider": "openrouter", "model": "openai/gpt-6.3-astra", "inputPerMTok": 8, "outputPerMTok": 40, "contextTokens": 1050000, "longPrompt": {"aboveInputTokens": 272000, "inputPerMTok": 16, "outputPerMTok": 60} },
     { "provider": "openrouter", "model": "openai/gpt-6.2-sol", "inputPerMTok": 2, "outputPerMTok": 10, "contextTokens": 1050000, "longPrompt": {"aboveInputTokens": 272000, "inputPerMTok": 4, "outputPerMTok": 15} },
-    { "provider": "openrouter", "model": "openai/gpt-6-luna", "inputPerMTok": 0.1, "outputPerMTok": 0.5, "contextTokens": 1050000, "longPrompt": {"aboveInputTokens": 272000, "inputPerMTok": 0.2, "outputPerMTok": 0.75} },
-    { "provider": "openrouter", "model": "google/gemini-4-neon", "inputPerMTok": 3, "outputPerMTok": 15, "contextTokens": 1048576 },
-    { "provider": "openrouter", "model": "google/gemini-4-hydrogen", "inputPerMTok": 1.5, "outputPerMTok": 7.5, "contextTokens": 1048576 },
-    { "provider": "openrouter", "model": "google/gemini-3.8-flash", "inputPerMTok": 0.825, "outputPerMTok": 4.125, "contextTokens": 1048576 },
-    { "provider": "openrouter", "model": "x-ai/grok-4.7", "inputPerMTok": 2, "outputPerMTok": 6, "contextTokens": 500000, "longPrompt": {"aboveInputTokens": 200000, "inputPerMTok": 4, "outputPerMTok": 12} },
-    { "provider": "openrouter", "model": "deepseek/deepseek-v4.1-flash", "inputPerMTok": 0.05, "outputPerMTok": 0.48, "contextTokens": 1048576 }
+    { "provider": "openrouter", "model": "openai/gpt-6-luna", "inputPerMTok": 0.1, "outputPerMTok": 0.5, "contextTokens": 1050000, "longPrompt": {"aboveInputTokens": 272000, "inputPerMTok": 0.2, "outputPerMTok": 0.75}, "reasoningTokens": 8000 },
+    { "provider": "openrouter", "model": "google/gemini-4-neon", "inputPerMTok": 3, "outputPerMTok": 15, "contextTokens": 1048576, "reasoningTokens": 8000 },
+    { "provider": "openrouter", "model": "google/gemini-4-hydrogen", "inputPerMTok": 1.5, "outputPerMTok": 7.5, "contextTokens": 1048576, "reasoningTokens": 8000 },
+    { "provider": "openrouter", "model": "google/gemini-3.8-flash", "inputPerMTok": 0.825, "outputPerMTok": 4.125, "contextTokens": 1048576, "reasoningTokens": 8000 },
+    { "provider": "openrouter", "model": "x-ai/grok-4.7", "inputPerMTok": 2, "outputPerMTok": 6, "contextTokens": 500000, "longPrompt": {"aboveInputTokens": 200000, "inputPerMTok": 4, "outputPerMTok": 12}, "reasoningTokens": 8000 },
+    { "provider": "openrouter", "model": "deepseek/deepseek-v4.1-flash", "inputPerMTok": 0.05, "outputPerMTok": 0.48, "contextTokens": 1048576, "reasoningTokens": 8000 }
   ]
 }

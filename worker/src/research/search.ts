@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { classify, LlmError, priceUsd, redact, Registry, type CallSink, type ModelCallRecord, type ProviderCredentials } from '../llm/index.js';
+import { classify, LlmError, outputCeiling, priceUsd, reasoningLimit, redact, Registry, type CallSink, type ModelCallRecord, type ProviderCredentials } from '../llm/index.js';
 
 // The backend behind `web_search`: OpenRouter's `openrouter:web_search` server tool on the Exa engine (docs/openrouter.md).
 // The agent sees one tool that takes a query. A search API can replace this function without touching any agent.
@@ -38,7 +38,7 @@ export function openrouterSearch(d: SearchDeps): SearchFn {
       `Search the web once for the query below. Report what the best results say, with the address of each source. ` +
       `Do not guess, and say so if results disagree or are old.\n\nQuery: ${query}`;
     // ponytail: chars/4 for the prompt, search results not counted. Same estimate as callModel's guard.
-    const worst = priceUsd(entry, Math.ceil(prompt.length / 4), MAX_OUTPUT_TOKENS) + SEARCH_USD;
+    const worst = priceUsd(entry, Math.ceil(prompt.length / 4), outputCeiling(entry, MAX_OUTPUT_TOKENS)) + SEARCH_USD;
     const remaining = d.remainingUsd();
     if (remaining !== undefined && worst > remaining) {
       throw new LlmError('budget', `Worst case $${worst.toFixed(4)} exceeds the remaining budget $${remaining.toFixed(4)}`);
@@ -64,7 +64,8 @@ export function openrouterSearch(d: SearchDeps): SearchFn {
         headers: { authorization: `Bearer ${d.creds.apiKey}`, 'content-type': 'application/json', 'x-title': 'AI Studio' },
         body: JSON.stringify({
           model: entry.model,
-          max_tokens: MAX_OUTPUT_TOKENS,
+          max_tokens: outputCeiling(entry, MAX_OUTPUT_TOKENS),
+          ...reasoningLimit(entry),
           messages: [{ role: 'user', content: prompt }],
           tools: [{ type: 'openrouter:web_search', parameters: { engine: 'exa', max_uses: 1, max_results: 8 } }],
         }),

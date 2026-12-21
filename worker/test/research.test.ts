@@ -186,6 +186,7 @@ describe('web_search', () => {
     expect(sent[0].url).toBe('https://openrouter.ai/api/v1/chat/completions');
     expect(sent[0].auth).toBe('Bearer sk-or-secret');
     expect(sent[0].body.model).toBe('deepseek/deepseek-v4.1-flash'); // the cheapest openrouter model in the registry
+    expect([sent[0].body.max_tokens, sent[0].body.reasoning]).toEqual([1200 + 8000, { max_tokens: 8000 }]); // it reasons first
     expect(sent[0].body.tools).toEqual([{ type: 'openrouter:web_search', parameters: { engine: 'exa', max_uses: 1, max_results: 8 } }]);
     expect(r).toMatchObject({ query: 'restic latest release', untrusted: true, answer: 'The latest is 0.20.0, released in November.' });
     expect(r.results.map((x) => x.url)).toEqual(['https://restic.net/a', 'https://github.com/restic/restic/releases']); // the same source twice is listed once

@@ -6,7 +6,7 @@ import { redact } from './credentials.js';
 import { backoffMs, classify, MAX_ATTEMPTS, RETRYABLE } from './errors.js';
 import { createChatModel } from './factory.js';
 import { validateProviderOptions } from './options.js';
-import { priceUsd, Registry, type ModelEntry } from './registry.js';
+import { outputCeiling, priceUsd, Registry, type ModelEntry } from './registry.js';
 import { isClaude, LlmError, type AgentModelConfig, type CallSink, type ModelCallRecord, type ProviderCredentials } from './types.js';
 
 export interface CallOptions {
@@ -100,7 +100,7 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
     const promptChars = messages.reduce((n, m) => n + textOf(m).length, 0);
     for (let tries = 1; ; tries++) {
       if (o.remainingBudgetUsd !== undefined) {
-        const worst = worstCaseUsd(entry, messages, cfg.maxOutputTokens);
+        const worst = worstCaseUsd(entry, messages, outputCeiling(entry, cfg.maxOutputTokens));
         if (worst > o.remainingBudgetUsd - costUsd) {
           throw new LlmError('budget', `Worst case $${worst.toFixed(4)} exceeds the remaining budget $${(o.remainingBudgetUsd - costUsd).toFixed(4)}`);
         }
@@ -119,6 +119,17 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
         return { raw, parsed: schema ? out.parsed : undefined };
       } catch (e) {
         const errorClass = classify(e);
+        if (errorClass === 'invalid_output') {
+          // Structured output stopped at the output limit. The SDK drops the usage, but the call was billed:
+          // the limit was reached, so record the full ceiling with the input estimated from the prompt.
+          const ceiling = outputCeiling(entry, cfg.maxOutputTokens);
+          const inTok = Math.ceil(promptChars / 4);
+          const cost = priceUsd(entry, inTok, ceiling);
+          inputTokens += inTok; outputTokens += ceiling; costUsd += cost;
+          await record({ ...common, inputTokens: inTok, outputTokens: ceiling, costUsd: cost, latencyMs: Date.now() - t0, status: 'error', errorClass });
+          const room = entry.reasoningTokens ? `, ${entry.reasoningTokens} of them for reasoning` : '';
+          throw new LlmError(errorClass, `The answer was cut off at the output limit (${ceiling} tokens${room}): raise the agent's max output tokens`);
+        }
         await record({ ...common, inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: Date.now() - t0, status: 'error', errorClass });
         if (!RETRYABLE.has(errorClass) || tries >= MAX_ATTEMPTS) {
           throw new LlmError(errorClass, redact(e instanceof Error ? e.message : String(e), creds));

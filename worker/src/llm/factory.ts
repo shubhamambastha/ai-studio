@@ -4,7 +4,7 @@ import { ChatOpenAI } from '@langchain/openai';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { assertNoLangsmith } from './guard.js';
 import { validateProviderOptions } from './options.js';
-import { Registry } from './registry.js';
+import { outputCeiling, reasoningLimit, Registry } from './registry.js';
 import { isClaude, type AgentModelConfig, type ProviderCredentials } from './types.js';
 
 const registry = new Registry();
@@ -17,7 +17,7 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
  */
 export function createChatModel(cfg: AgentModelConfig, creds: ProviderCredentials, reg: Registry = registry): BaseChatModel {
   assertNoLangsmith();
-  reg.get(cfg.provider, cfg.model);
+  const entry = reg.get(cfg.provider, cfg.model);
   const opts = validateProviderOptions(cfg.provider, cfg.providerOptions);
   const base = { model: cfg.model, apiKey: creds.apiKey, temperature: cfg.temperature, maxRetries: 0, ...opts };
 
@@ -29,10 +29,12 @@ export function createChatModel(cfg: AgentModelConfig, creds: ProviderCredential
       return new ChatOpenAI({ ...base, maxTokens: cfg.maxOutputTokens, timeout: cfg.timeoutMs });
     case 'openrouter':
       // A Claude model through OpenRouter rejects temperature just as it does directly, so leave it out.
+      // A model that reasons first spends output tokens on it, so it gets its reasoning room on top (models.json).
       return new ChatOpenAI({
         ...base,
         ...(isClaude(cfg) ? { temperature: undefined } : {}),
-        maxTokens: cfg.maxOutputTokens,
+        maxTokens: outputCeiling(entry, cfg.maxOutputTokens),
+        modelKwargs: reasoningLimit(entry),
         timeout: cfg.timeoutMs,
         configuration: { baseURL: OPENROUTER_URL, defaultHeaders: { 'X-Title': 'AI Studio' } },
       });

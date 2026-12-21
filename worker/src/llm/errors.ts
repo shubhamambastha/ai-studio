@@ -14,6 +14,7 @@ export function classify(e: unknown): ErrorClass {
   const msg = err?.message ?? '';
   if (/overloaded/i.test(msg)) return 'overloaded';
   if (/rate.?limit/i.test(msg)) return 'rate_limit';
+  if (/length limit was reached/i.test(msg)) return 'invalid_output'; // the OpenAI SDK's parse, cut off at max tokens
   return 'other';
 }
 
