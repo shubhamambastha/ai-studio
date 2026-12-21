@@ -68,3 +68,5 @@ Start with the [project README](../README.md). This page lists everything else, 
 - When a decision changes, add or update an ADR first, then change the documents that depend on it.
 - When you change code, update the matching build document and its "Done when" checks.
 - Every link is relative, so the documents work from GitHub, an editor, or a file browser.
+
+python3 -m http.server 8765                                                                                                                               
