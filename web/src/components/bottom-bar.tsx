@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { CheckCheck, Ellipsis, Home, Workflow } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isActive } from "@/lib/nav";
-import { usePendingApprovals } from "@/lib/approvals";
+import { usePendingApprovals } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 
 const tabs = [

@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ModelStatus } from "@/components/model-status";
 import { logout } from "@/lib/auth";
 import { isActive, nav } from "@/lib/nav";
-import { usePendingApprovals } from "@/lib/approvals";
+import { usePendingApprovals } from "@/lib/workspaces";
 
 export function AppSidebar() {
   const pathname = usePathname();

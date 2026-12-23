@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { Pool } from 'pg';
 import { writeAudit } from '../audit/audit.js';
 import { InjectPool } from '../db/db.module.js';
+import { ACTIVE } from '../runs/rules.js';
 import type { Decision, ListApprovalsQuery } from './approvals.schema.js';
 
 const COLUMNS = `a.id, a.run_id as "runId", a.step_id as "stepId", s.name as "stepName", r.workspace_id as "workspaceId",
@@ -15,14 +16,17 @@ const FROM = `from approvals a join runs r on r.id = a.run_id join pipelines p o
 export class ApprovalsRepository {
   constructor(@InjectPool() private readonly pool: Pool) {}
 
-  /** The inbox. Pending ones come oldest first, so nothing waits behind newer items. */
+  /**
+   * The inbox. Pending ones come oldest first, so nothing waits behind newer items. A run that stopped at a gate leaves its
+   * approval pending, so `pending` also asks that the run can still be resumed: the same rule as `decide`.
+   */
   async list(q: ListApprovalsQuery) {
     const { rows } = await this.pool.query(
       `select ${COLUMNS}, left(a.preview::text, 300) as "previewText" ${FROM}
-       where ($1::text is null or a.decision = $1) and ($2::uuid is null or r.workspace_id = $2)
+       where ($1::text is null or a.decision = $1) and ($1 is distinct from 'pending' or r.status = any($4)) and ($2::uuid is null or r.workspace_id = $2)
        order by a.created_at ${q.status === 'pending' ? 'asc' : 'desc'}, a.id
        limit $3`,
-      [q.status ?? null, q.workspaceId ?? null, q.limit],
+      [q.status ?? null, q.workspaceId ?? null, q.limit, ACTIVE],
     );
     return rows;
   }
@@ -51,7 +55,7 @@ export class ApprovalsRepository {
         throw new ConflictException({ code: 'APPROVAL_ALREADY_DECIDED', message: `This approval was already ${cur.decision}.` });
       }
       // A finished run has nothing left to resume. `failed` counts: retrying a step is a separate action.
-      if (['done', 'failed', 'cancelled'].includes(cur.runStatus)) {
+      if (!ACTIVE.includes(cur.runStatus)) {
         throw new UnprocessableEntityException({ code: 'RUN_NOT_ACTIVE', message: `The run is ${cur.runStatus}, so there is nothing to resume.` });
       }
       await client.query(

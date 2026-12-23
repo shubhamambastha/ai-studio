@@ -57,7 +57,7 @@ Login is rate-limited. Repeated failures lock the login for a short period and w
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/workspaces` | Returns `kind`, `title`, and counts of running runs and pending approvals |
+| `GET` | `/workspaces` | Returns `kind`, `title`, and counts of running runs and of approvals that can still be decided |
 | `GET` | `/workspaces/:id` | Includes the workspace's pipelines and enabled agents |
 
 ## Agents
@@ -204,7 +204,7 @@ Both answer `200` with the run, as `GET /runs/:id` returns it, and both write an
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/approvals?status=&workspaceId=&limit=` | The inbox. `limit` is 50 by default and 200 at most. Pending ones come oldest first, the rest newest first |
+| `GET` | `/approvals?status=&workspaceId=&limit=` | The inbox. `limit` is 50 by default and 200 at most. Pending ones come oldest first, the rest newest first. `status=pending` lists only what can still be decided: an approval left behind by a run that is `done`, `failed` or `cancelled` is not in it, and comes back if a failed run is retried |
 | `GET` | `/approvals/:id` | Includes the full `preview` |
 | `POST` | `/approvals/:id/decision` | Body below |
 
