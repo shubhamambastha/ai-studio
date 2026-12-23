@@ -140,13 +140,14 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 
 ## Instagram workspace
 
-### Repurposer (Next)
+### Repurposer (Next, built)
 
 - **Purpose:** turn an approved script into captions, hooks, and a call to action for Instagram.
-- **Inputs:** the approved script, the brand's Instagram rules.
-- **Output:** `instagram_drafts`.
+- **Inputs:** the approved script, the brand memories of the Instagram workspace, and your note after a rejection.
+- **Output:** `instagram_drafts`: 3 captions, 5 hooks, one call to action, and a publish checklist.
+- **Used by:** the pipeline `instagram.script_to_drafts` ([FLOWS.md](FLOWS.md), Flow 2).
 - **Tools:** `artifact_read`, `memory_read`.
-- **Model defaults:** Anthropic, a mid-size model, temperature 0.7.
+- **Model defaults:** Anthropic, a mid-size model, temperature 0.7, 6,000 output tokens.
 - **Permissions:** read-only. Publishing is manual.
 
 **Instructions outline:**

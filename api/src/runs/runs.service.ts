@@ -6,7 +6,7 @@ import { validationFailed } from '../errors/errors.js';
 import { AgentsRepository } from '../agents/agents.repository.js';
 import { PipelinesRepository } from '../pipelines/pipelines.repository.js';
 import { InjectRunsQueue } from '../queue/tokens.js';
-import { parseRunInput, toUnits } from './input.js';
+import { artifactFields, parseRunInput, toUnits } from './input.js';
 import { RunsRepository } from './runs.repository.js';
 import type { ListRunsQuery, StartRun } from './runs.schema.js';
 
@@ -27,6 +27,7 @@ export class RunsService {
     }
     const parsed = parseRunInput(pipeline.inputSchema, body.input);
     if (!parsed.ok) throw validationFailed(parsed.issues, 'RUN_INPUT_INVALID', 'The input does not match the pipeline.');
+    const input = await this.withArtifacts(pipeline.inputSchema, parsed.value);
 
     const budgetUsd = body.budgetUsd ?? config.defaultRunBudgetUsd;
     if (toUnits(budgetUsd) <= 0 || toUnits(budgetUsd) > toUnits(config.maxRunBudgetUsd)) {
@@ -40,7 +41,7 @@ export class RunsService {
     const id = randomUUID();
     // The agents as they are now stay with the run: later edits apply to new runs only.
     const agentSnapshot = await this.agents.snapshot(pipeline.workspaceId);
-    await this.runs.insert({ id, pipelineId: pipeline.id, workspaceId: pipeline.workspaceId, input: parsed.value, budgetUsd, agentSnapshot });
+    await this.runs.insert({ id, pipelineId: pipeline.id, workspaceId: pipeline.workspaceId, input, budgetUsd, agentSnapshot });
     try {
       // jobId makes a repeated enqueue of the same run a no-op.
       await this.queue.add('start', { runId: id }, { jobId: `start-${id}` });
@@ -50,6 +51,22 @@ export class RunsService {
       throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'The run could not be queued. Try again shortly.' });
     }
     return this.runs.get(id);
+  }
+
+  /**
+   * Refuses an input that names a missing, wrong or unapproved artifact. The artifact's title is saved as the run's `topic`,
+   * so lists, approvals and drafts say what the run is about, as they do for a run started from a topic.
+   */
+  private async withArtifacts(inputSchema: object, input: Record<string, unknown>) {
+    let topic: string | null = null;
+    for (const { name, kind } of artifactFields(inputSchema)) {
+      if (input[name] === undefined) continue; // optional, and left out
+      const art = await this.runs.artifact(input[name] as string);
+      const why = !art || art.kind !== kind ? `No such ${kind}.` : !art.approved ? `This ${kind} is not approved yet.` : '';
+      if (why) throw validationFailed([{ message: why, path: ['input', name] }], 'RUN_INPUT_INVALID', why);
+      topic ??= art!.title;
+    }
+    return topic === null ? input : { topic, ...input };
   }
 
   async list(q: ListRunsQuery) {

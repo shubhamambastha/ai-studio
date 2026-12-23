@@ -80,7 +80,9 @@ Features: YT-04, IG-01, IG-02, YT-09.
 1. `shot_list_writer`: produce a shot list from the script, with scene, location, and shot type. No approval needed; it is a checklist.
 2. `repurposer`: produce 3 caption options, 5 hook options, and a CTA, all taken from the approved script.
 3. Gate: you approve the drafts. Rejecting sends the notes back to step 2.
-4. `persist_final`: save the drafts. The publish checklist (title, description, thumbnail brief) is generated last.
+4. `persist_final`: mark the drafts as approved. The YouTube publish checklist (YT-09: title, description, thumbnail brief) is generated last.
+
+**Built so far:** steps 2 to 4 for Instagram, without YT-09, as the pipeline `instagram.script_to_drafts`. Start it from an approved script's page or from the Instagram workspace. The run input names the script (`scriptArtifactId`), and a script that is not approved is refused. The drafts carry their own checklist (`publishChecklist`). The shot list is not built.
 
 **Output:** a shot list, plus Instagram drafts and a publish checklist. Publishing stays manual.
 

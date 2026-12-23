@@ -8,7 +8,7 @@ import { assertNoLangsmith, Registry } from '../src/llm/index.js';
 import { PIPELINES } from '../src/pipelines/index.js';
 import { startConsumer } from '../src/queue.js';
 import { Runner } from '../src/runner.js';
-import { ideas, market_research, prd, research, script, stack_options, ticket_batch, user_stories } from '../src/schemas.js';
+import { ideas, instagram_drafts, market_research, prd, research, script, stack_options, ticket_batch, user_stories } from '../src/schemas.js';
 
 assertNoLangsmith();
 const need = (k: string) => process.env[k] || (() => { throw new Error(`${k} is required`); })();
@@ -46,6 +46,15 @@ const FIXTURES = [
     },
   },
   { schema: user_stories, value: { epics: [{ id: 'EPIC-01', title: 'Backups', goal: 'Back up.', stories: [{ id: 'US-001', asA: 'owner', iWant: 'a nightly backup', soThat: 'I can restore', acceptance: ['A file appears', 'It restores'], requirementIds: ['REQ-001'], estimatePoints: 3 }] }] } },
+  {
+    schema: instagram_drafts,
+    value: {
+      captions: [1, 2, 3].map((n) => ({ text: `Caption ${n}`, style: 'story' })),
+      hooks: [1, 2, 3, 4, 5].map((n) => ({ text: `Hook ${n}`, style: 'question' })),
+      cta: 'Save this.',
+      publishChecklist: ['Check the link in bio'],
+    },
+  },
   { schema: ticket_batch, value: { tickets: [{ id: 'T-001', epicId: 'EPIC-01', title: 'Nightly backup job', type: 'task', description: 'Do it.', storyIds: ['US-001'], dependsOn: [], estimatePoints: 3 }] } },
 ];
 const usage = { input_tokens: 1000, output_tokens: 500, total_tokens: 1500 };

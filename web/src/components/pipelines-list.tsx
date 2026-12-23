@@ -74,7 +74,7 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
   );
 }
 
-const kindLabel = { text: "Short text", textarea: "Long text", number: "Number", list: "List" } as const;
+const kindLabel = { text: "Short text", textarea: "Long text", number: "Number", list: "List", artifact: "Approved artifact" } as const;
 
 // One pipeline's page: what it does and the input it asks for. Steps and past runs come later, with the real run screens.
 export function PipelineDetail({ id }: { id: string }) {

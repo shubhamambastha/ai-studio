@@ -16,6 +16,7 @@ export const MAX_REWORKS = 2; // FLOWS Flow 5
 
 export type Item =
   | { type: 'intake'; key: string; kind: 'brief' }
+  | { type: 'load'; key: string; kind: string; from: string } // an approved artifact of another run, named by the run input's `from` field
   | { type: 'agent'; key: string; agent: string; kind: string; inputs: string[] } // inputs: 'input' (the run input) or earlier step keys
   | { type: 'gate'; key: string; reviews: string; reworkTo: string }
   | { type: 'persistFinal'; key: string; artifact: string }
@@ -227,6 +228,19 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
     };
   }
 
+  /** The API checks the same when the run starts. This is the check next to the use: nothing unapproved reaches an agent. */
+  function load(item: Extract<Item, { type: 'load' }>) {
+    return async (s: RunStateT) => {
+      await checkCancel(s.runId);
+      const id = (s.input as Record<string, unknown> | undefined)?.[item.from];
+      if (typeof id !== 'string') throw new FatalError(`The run input has no "${item.from}"`);
+      const art = await api.getArtifact(id);
+      if (art.kind !== item.kind) throw new FatalError(`"${item.from}" must name a ${item.kind}, not a ${art.kind}`);
+      if (art.approved !== true) throw new FatalError(`The ${item.kind} is not approved`);
+      return { stepArtifacts: { [item.key]: art.id } };
+    };
+  }
+
   function gate(item: Extract<Item, { type: 'gate' }>) {
     return async (s: RunStateT) => {
       await checkCancel(s.runId);
@@ -340,6 +354,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
     switch (item.type) {
       case 'agent': g.addNode(item.key, agentStep(item), { retryPolicy: policy }); break;
       case 'intake': g.addNode(item.key, intake(item), { retryPolicy: policy }); break;
+      case 'load': g.addNode(item.key, load(item), { retryPolicy: policy }); break;
       case 'gate': g.addNode(item.key, gate(item)); break;
       case 'persistFinal': g.addNode(item.key, persistFinal(item), { retryPolicy: policy }); break;
       case 'actClickUp': g.addNode(item.key, actClickUp(item), { retryPolicy: policy }); break;

@@ -1,6 +1,6 @@
 // Plays the owner against a real API with the e2e worker attached. See docs/build/04-langgraph-worker.md.
 //   OWNER_PASSWORD=... node worker/scripts/e2e-driver.mjs [baseUrl]
-// Starts three runs (approve with one rework, budget, cancel) and checks the record each leaves in the API.
+// Starts four runs (approve with one rework, Instagram drafts from its script, budget, cancel) and checks the record each leaves in the API.
 const base = process.argv[2] ?? 'http://127.0.0.1:3101/api/v1';
 const origin = 'http://localhost:3000';
 const password = process.env.OWNER_PASSWORD;
@@ -154,6 +154,27 @@ const seqs = events.out.map((e) => e.seq);
 check('events arrived in order', seqs.length > 10 && seqs.every((s, i) => i === 0 || s > seqs[i - 1]), JSON.stringify(seqs));
 const types = new Set(events.out.map((e) => e.type));
 check('events cover the lifecycle', ['run.status_changed', 'step.started', 'model.turn', 'artifact.created', 'step.finished', 'approval.opened', 'approval.decided'].every((t) => types.has(t)), [...types].join(','));
+
+// 1b. Instagram: the approved script becomes drafts, with one rework. An unapproved script and another kind are refused.
+const ig = (await call('GET', '/pipelines')).body.find((p) => p.name === 'instagram.script_to_drafts');
+const fromScript = (scriptArtifactId) => call('POST', '/runs', { pipelineId: ig.id, input: { scriptArtifactId } });
+const mine = arts.body.items.filter((a) => a.runId === run.id);
+const refused = await fromScript(mine.find((a) => !a.approved).id);
+check('instagram: the rejected script is refused', refused.status === 400 && /not approved/.test(refused.body.fields?.['input.scriptArtifactId']), JSON.stringify(refused.body));
+const ideasArt = (await call('GET', `/artifacts?runId=${run.id}&kind=ideas`)).body.items[0];
+check('instagram: another kind of artifact is refused', (await fromScript(ideasArt.id)).status === 400);
+const started = await fromScript(mine.find((a) => a.approved).id);
+check('instagram: starts from the approved script, named after it', started.status === 201 && started.body.input.topic === 'The script', JSON.stringify(started.body));
+created.push(started.body.id);
+const d1 = await pendingFor(started.body.id);
+check('instagram: waits at its gate', d1?.requestedAction === 'gate_instagram_drafts', JSON.stringify(d1));
+await decide(d1, { decision: 'rejected', note: 'Shorter captions' });
+const d2 = await pendingFor(started.body.id, d1.id);
+check('instagram: rework opens a new approval', !!d2);
+await decide(d2, { decision: 'approved' });
+check('instagram: run done', await waitStatus(started.body.id, 'done'));
+const sets = (await call('GET', `/artifacts?runId=${started.body.id}&kind=instagram_drafts`)).body.items;
+check('instagram: two sets saved, only the last approved', JSON.stringify(sets.map((a) => a.approved)) === '[true,false]', JSON.stringify(sets));
 
 // 2. Budget: too small for the second model call of the first step.
 const tight = await start('0.025');
