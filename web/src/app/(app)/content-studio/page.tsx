@@ -4,7 +4,7 @@ import { WorkspaceHome } from "@/components/workspace-home";
 
 const channels = [
   { href: "/youtube", title: "YouTube", sub: "Ideas, scripts, footage to rough cut" },
-  { href: "/instagram", title: "Instagram", sub: "Hooks, captions, reel drafts" },
+  { href: "/instagram", title: "Instagram", sub: "Hooks, captions, calls to action" },
 ];
 
 export default function ContentStudioPage() {

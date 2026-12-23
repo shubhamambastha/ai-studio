@@ -12,7 +12,7 @@ export default function InstagramPage() {
         <Link href="/instagram/drafts" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
           <Card className="transition-colors hover:bg-muted/50"><CardContent>
             <div className="text-lg font-semibold">Drafts library →</div>
-            <div className="text-sm text-muted-foreground">Demo data, not connected yet</div>
+            <div className="text-sm text-muted-foreground">Hooks, captions and calls to action, ready to copy</div>
           </CardContent></Card>
         </Link>
       }

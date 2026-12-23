@@ -4,6 +4,7 @@ import { AgentsModule } from './agents/agents.module.js';
 import { ApprovalsModule } from './approvals/approvals.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { ArtifactsModule } from './artifacts/artifacts.module.js';
+import { AssetsModule } from './assets/assets.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { ErrorFilter } from './errors/errors.js';
@@ -18,7 +19,7 @@ import { MemoriesModule } from './memories/memories.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, ArtifactsModule, AuditModule, ExecutionsModule, MemoriesModule, InternalModule, N8nModule, IntegrationsModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, ArtifactsModule, AssetsModule, AuditModule, ExecutionsModule, MemoriesModule, InternalModule, N8nModule, IntegrationsModule], controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

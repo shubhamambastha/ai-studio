@@ -3,7 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ArtifactViewer } from "@/components/artifact-viewer";
 import { ArtifactsList } from "@/components/artifacts-list";
+import { AssetsList } from "@/components/assets-list";
 import { AuditTable } from "@/components/audit-table";
+import { DraftsLibrary } from "@/components/drafts-library";
 import { MemoryView } from "@/components/memory-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -95,4 +97,33 @@ it("audit log: events from the API, older pages on request, and the empty state"
   expect(screen.queryByRole("button", { name: "Load older events" })).toBeNull();
   await userEvent.selectOptions(screen.getByLabelText("Action"), "memory");
   expect(await screen.findByText("No events match these filters.")).toBeTruthy();
+});
+
+it("assets: files from the API with name, kind and size, the source filter, and the empty state", async () => {
+  const asset = { id: "f1", storageUri: "footage/take-01.mp4", mimeType: "video/mp4", sizeBytes: 2048, source: "drive", rightsNote: null, retentionState: "active", createdAt: "2026-12-21T10:00:00Z" };
+  answers["GET /assets?limit=200"] = { items: [asset, { ...asset, id: "f2", storageUri: "x/unknown.bin", mimeType: null, sizeBytes: null }], nextCursor: null };
+  answers["GET /assets?limit=200&source=nas"] = empty;
+  render(<AssetsList />);
+  expect(await screen.findByText("take-01.mp4")).toBeTruthy();
+  expect(screen.getByText("Size unknown")).toBeTruthy();
+  expect(screen.getByText("2 files · 2.0 KB")).toBeTruthy();
+  await userEvent.selectOptions(screen.getByLabelText("Source"), "nas");
+  expect(await screen.findByText("No assets match these filters.")).toBeTruthy();
+  cleanup();
+  answers["GET /assets?limit=200"] = empty;
+  render(<AssetsList />);
+  expect(await screen.findByText(/Footage and renders appear here/)).toBeTruthy();
+});
+
+it("drafts: only an approved draft can be marked as published, and the mark is saved and can be taken back", async () => {
+  const draft = { id: "a1:hook:1", artifactId: "a1", kind: "hook", index: 1, text: "One wrong cell.", title: "Spreadsheets", approved: true, publishedAt: null as string | null, createdAt: "2026-12-21T10:00:00Z" };
+  const waiting = { ...draft, id: "a2:cta:0", artifactId: "a2", kind: "cta", index: 0, text: "Save this.", approved: false };
+  answers["GET /drafts"] = [draft, waiting];
+  render(<DraftsLibrary />);
+  const button = await screen.findByRole("button", { name: "Mark as published" }); // one button: the other draft isn't approved
+  answers["GET /drafts"] = [{ ...draft, publishedAt: "2026-12-22T10:00:00Z" }, waiting];
+  await userEvent.click(button);
+  expect(calls.find((c) => c.method === "PATCH")).toEqual({ path: "/drafts/a1", method: "PATCH", body: { kind: "hook", index: 1, published: true } });
+  await userEvent.click(await screen.findByRole("button", { name: "Not published" }));
+  expect(calls.filter((c) => c.method === "PATCH").at(-1)?.body).toEqual({ kind: "hook", index: 1, published: false });
 });

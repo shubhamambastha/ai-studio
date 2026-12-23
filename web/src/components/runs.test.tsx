@@ -3,7 +3,7 @@ import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/r
 import userEvent from "@testing-library/user-event";
 import { Dashboard } from "@/components/dashboard";
 import { RunHistory } from "@/components/run-history";
-import { WorkflowsList } from "@/components/workflows-list";
+import { RunsList } from "@/components/runs-list";
 import { useNotices } from "@/lib/notifications";
 import type { RunSummary } from "@/lib/runs";
 
@@ -54,10 +54,10 @@ it("dashboard: decisions, problems and runs from the API, each linking to its re
   expect((await screen.findAllByRole("link", { name: "NAS" }))[0].getAttribute("href")).toBe("/runs/r2");
 });
 
-it("workflows: sends the filters to GET /runs, and says when nothing matches", async () => {
+it("runs: sends the filters to GET /runs, and says when nothing matches", async () => {
   answers["/runs?limit=200"] = { items: [run({})], nextCursor: null };
   answers["/runs?limit=200&status=failed"] = empty;
-  render(<WorkflowsList />);
+  render(<RunsList />);
   expect((await screen.findByRole("link", { name: /Home server backups/ })).getAttribute("href")).toBe("/runs/r1");
   await userEvent.selectOptions(screen.getByLabelText("Status"), "failed");
   expect(await screen.findByText("No runs match these filters.")).toBeTruthy();

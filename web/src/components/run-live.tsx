@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ApprovalCard } from "@/components/approvals-list";
 import { modelCalls, tokens, usd } from "@/components/model-status";
-import { StatusBadge } from "@/components/workflows-list";
+import { StatusBadge } from "@/components/runs-list";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { api, describe } from "@/lib/api";

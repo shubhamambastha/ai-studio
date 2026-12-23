@@ -9,7 +9,7 @@ import { LoadError } from "@/components/load-state";
 import { modelCalls, usd } from "@/components/model-status";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { StatusBadge } from "@/components/workflows-list";
+import { StatusBadge } from "@/components/runs-list";
 import { runTitle, type Run, type StepStatus } from "@/lib/runs";
 import { useApi } from "@/lib/use-api";
 

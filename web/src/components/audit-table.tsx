@@ -16,7 +16,7 @@ type Page = { items: AuditEvent[]; nextCursor: string | null };
 
 const actions: [string, string][] = [
   ["auth", "Sign-ins"], ["approval", "Approvals"], ["run", "Runs"], ["agent", "Agents"], ["model", "Model changes"],
-  ["memory", "Memory"], ["integration", "Integrations"], ["external_action", "External actions"],
+  ["memory", "Memory"], ["draft", "Instagram drafts"], ["integration", "Integrations"], ["external_action", "External actions"],
 ];
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
 const bad = /fail|reject|locked|revert|unavailable/;

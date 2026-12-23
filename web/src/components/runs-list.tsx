@@ -45,7 +45,7 @@ export function RunCard({ r, workspace }: { r: RunSummary; workspace?: string })
 }
 
 // GET /runs, newest first. The filters go to the API as query parameters.
-export function WorkflowsList() {
+export function RunsList() {
   const [ws, setWs] = useState("");
   const [status, setStatus] = useState("");
   const { data, error, loading, reload } = useRuns(`${ws ? `&workspaceId=${ws}` : ""}${status ? `&status=${status}` : ""}`);
