@@ -69,7 +69,7 @@ export function EditingWorkspace({ title, transcript, initialVersions }: Props) 
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4">
-      <Link href="/workflows" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Workflows</Link>
+      <Link href="/runs" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Runs</Link>
       <DemoNotice>This cut is a sample. Changes here aren&apos;t saved, and it isn&apos;t one of your runs.</DemoNotice>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{title}</h1>

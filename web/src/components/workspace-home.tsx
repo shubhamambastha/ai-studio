@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PipelinesList } from "@/components/pipelines-list";
-import { StatusBadge } from "@/components/workflows-list";
+import { StatusBadge } from "@/components/runs-list";
 import { kindLabel, useArtifacts } from "@/lib/artifacts";
 import { useMemories } from "@/lib/memories";
 import { runTitle, useRuns } from "@/lib/runs";
@@ -48,7 +48,7 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle className="text-xl">Recent runs</CardTitle>
-            <Link href="/workflows" className={more}>View all →</Link>
+            <Link href="/runs" className={more}>View all →</Link>
           </CardHeader>
           <CardContent>
             {runs.length ? (

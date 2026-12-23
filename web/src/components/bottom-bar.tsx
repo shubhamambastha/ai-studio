@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { title: "Home", href: "/", icon: Home },
   { title: "Approvals", href: "/approvals", icon: CheckCheck },
-  { title: "Runs", href: "/workflows", icon: Workflow },
+  { title: "Runs", href: "/runs", icon: Workflow },
 ];
 // Per docs/ui-screens.md, More holds these four.
 const more = [

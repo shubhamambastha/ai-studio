@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
 import { modelCalls, usd, type ModelStatusData } from "@/components/model-status";
-import { Cost, StatusBadge } from "@/components/workflows-list";
+import { Cost, StatusBadge } from "@/components/runs-list";
 import { WorkspacesPanel } from "@/components/workspaces-panel";
 import { approvalAbout, approvalTitle, hoursSince, usePendingApprovalList } from "@/lib/approvals";
 import { age } from "@/lib/format";
@@ -50,7 +50,7 @@ export function Dashboard() {
           <h1 className="text-3xl font-semibold">Welcome back</h1>
           <p className="text-muted-foreground">Your studio at a glance</p>
         </div>
-        <Button size="lg" nativeButton={false} render={<Link href="/pipelines" />}><Plus /> New workflow</Button>
+        <Button size="lg" nativeButton={false} render={<Link href="/pipelines" />}><Plus /> New run</Button>
       </header>
 
       {/* Decisions come first, on phone and desktop */}
@@ -133,7 +133,7 @@ export function Dashboard() {
           <Card>
             <CardHeader className="flex items-center justify-between">
               <CardTitle className="text-xl">Recent runs</CardTitle>
-              <Link href="/workflows" className={more}>View all →</Link>
+              <Link href="/runs" className={more}>View all →</Link>
             </CardHeader>
             <CardContent>
               <ul>
