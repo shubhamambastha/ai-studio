@@ -3,8 +3,7 @@ import { Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-// MOCK: the real sign-out calls POST /auth/logout, ends the session on the server, then lands here.
-// Nothing is signed out in this shell, because there is no real session yet (Part 5, Step 3).
+// The sidebar calls POST /auth/logout first, then lands here.
 export default function LogoutPage() {
   return (
     <main className="grid min-h-svh place-items-center p-4">
