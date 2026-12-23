@@ -25,6 +25,11 @@ export class RunsRepository {
     );
   }
 
+  /** What starting a run needs to know about an artifact its input names. */
+  async artifact(id: string): Promise<{ kind: string; approved: boolean; title: string | null } | undefined> {
+    return (await this.pool.query(`select kind, approved, content->>'title' as title from artifacts where id = $1`, [id])).rows[0];
+  }
+
   async markFailed(id: string, error: string) {
     await this.pool.query(`update runs set status = 'failed', error = $2, updated_at = now() where id = $1`, [id, error]);
   }

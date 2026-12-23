@@ -43,7 +43,7 @@ The MVP scope is proposed, not yet confirmed. See the open decisions in the [REA
 | YouTube | Scriptwriter | MVP |
 | YouTube | Shot-List Writer | Next |
 | YouTube | Rough-Cut Planner | MVP |
-| Instagram | Repurposer | Next |
+| Instagram | Repurposer | Next (built) |
 | Instagram | Crop Planner | Later |
 | Products | Market Researcher | MVP |
 | Products | Stack Advisor | MVP |
@@ -113,8 +113,8 @@ Memory is written only from approved artifacts, explicit edits in the Memory scr
 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
-| IG-01 | Captions, hook options, and CTAs from an approved script | Next | |
-| IG-02 | Save drafts, with a manual publish checklist | Next | |
+| IG-01 | Captions, hook options, and CTAs from an approved script | Next | Built: pipeline `instagram.script_to_drafts`. You approve the drafts, or reject them with a note |
+| IG-02 | Save drafts, with a manual publish checklist | Next | Built: saved as artifact kind `instagram_drafts`. Publishing stays manual |
 | IG-03 | Crop and aspect-ratio variants from renders | Later | |
 
 ## Products workspace

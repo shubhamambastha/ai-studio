@@ -8,9 +8,27 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { api, ApiError, describe } from "@/lib/api";
-import { BUDGET, fieldsOf, readInput, type Pipeline } from "@/lib/pipelines";
+import { kindLabel, useArtifacts } from "@/lib/artifacts";
+import { BUDGET, fieldsOf, readInput, type Field, type Pipeline } from "@/lib/pipelines";
 
-function StartForm({ p }: { p: Pipeline }) {
+// Picks one approved artifact of the kind the pipeline asks for.
+function ArtifactSelect({ kind, initial, ...props }: { kind: string; initial?: string } & React.ComponentProps<"select">) {
+  const { data, error } = useArtifacts(`&kind=${encodeURIComponent(kind)}&approved=true`);
+  const cls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm";
+  const what = kindLabel(kind).toLowerCase();
+  if (error) return <p role="alert" className="text-sm text-destructive">Couldn&apos;t load your approved artifacts. {describe(error)}</p>;
+  if (!data) return <select key="loading" {...props} disabled className={cls}><option value="">Loading…</option></select>;
+  return (
+    <select {...props} defaultValue={initial ?? ""} className={cls}>
+      <option value="">{data.items.length ? `Choose an approved ${what}` : `No approved ${what} yet`}</option>
+      {data.items.map((a) => <option key={a.id} value={a.id}>{a.title} · {new Date(a.createdAt).toLocaleDateString()}</option>)}
+    </select>
+  );
+}
+
+type Initial = Record<string, string>;
+
+function StartForm({ p, initial = {} }: { p: Pipeline; initial?: Initial }) {
   const router = useRouter();
   const fields = fieldsOf(p.inputSchema);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,15 +63,17 @@ function StartForm({ p }: { p: Pipeline }) {
   }
 
   const field = "flex flex-col gap-1.5";
+  const first = (f: Field) => initial[f.name] ?? f.initial;
   const props = (name: string) => ({ id: name, name, "aria-invalid": !!errors[name], "aria-describedby": `${name}-h` });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
       {fields.map((f) => (
         <div key={f.name} className={field}>
           <label htmlFor={f.name} className="text-sm font-medium">{f.label}{f.required && " *"}</label>
-          {f.kind === "textarea" || f.kind === "list"
-            ? <Textarea {...props(f.name)} defaultValue={f.initial} />
-            : <Input {...props(f.name)} type={f.kind === "number" ? "number" : "text"} defaultValue={f.initial} />}
+          {f.kind === "artifact" ? <ArtifactSelect {...props(f.name)} kind={f.artifactKind!} initial={first(f)} />
+            : f.kind === "textarea" || f.kind === "list"
+            ? <Textarea {...props(f.name)} defaultValue={first(f)} />
+            : <Input {...props(f.name)} type={f.kind === "number" ? "number" : "text"} defaultValue={first(f)} />}
           {f.help && <p id={`${f.name}-h`} className="text-xs text-muted-foreground">{f.help}</p>}
           {errors[f.name] && <p role="alert" className="text-sm text-destructive">{errors[f.name]}</p>}
         </div>
@@ -70,19 +90,20 @@ function StartForm({ p }: { p: Pipeline }) {
   );
 }
 
-// The "Start run" button and its side panel with the input form. Used on the list and on each pipeline's page.
-export function StartRunButton({ p }: { p: Pipeline }) {
+// The "Start run" button and its side panel with the input form. Used on the list, on each pipeline's page, and on an approved
+// artifact a pipeline can start from, which is then filled in.
+export function StartRunButton({ p, label = "Start run", initial }: { p: Pipeline; label?: string; initial?: Initial }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Start run</Button>
+      <Button onClick={() => setOpen(true)}>{label}</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>{p.title ?? p.name}</SheetTitle>
             {p.description && <SheetDescription>{p.description}</SheetDescription>}
           </SheetHeader>
-          <StartForm p={p} />
+          <StartForm p={p} initial={initial} />
         </SheetContent>
       </Sheet>
     </>

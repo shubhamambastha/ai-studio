@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseRunInput, toUnits } from './input.js';
+import { artifactFields, parseRunInput, toUnits } from './input.js';
 
 const dir = new URL('../../seed/pipelines/', import.meta.url);
 const schema = (name: string) => JSON.parse(readFileSync(new URL(name, dir), 'utf8')).inputSchema;
@@ -28,6 +28,15 @@ test('seeded pipeline input schemas load and check input', () => {
   const prod = schema('product-idea-to-tickets.json');
   assert.equal(parseRunInput(prod, { idea: 'A tool that turns notes into tickets', targetUsers: 'Solo founders' }).ok, true);
   assert.equal(parseRunInput(prod, { idea: 'short' , targetUsers: 'x' }).ok, false);
+});
+
+test('the Instagram pipeline takes one script artifact, by id', () => {
+  const ig = schema('instagram-script-to-drafts.json');
+  assert.deepEqual(artifactFields(ig), [{ name: 'scriptArtifactId', kind: 'script' }]);
+  assert.deepEqual(artifactFields(schema('youtube-ideas-to-script.json')), []);
+  assert.equal(parseRunInput(ig, { scriptArtifactId: '7d0c2a7e-1f3b-4c5d-9e8f-0a1b2c3d4e5f' }).ok, true);
+  assert.equal(parseRunInput(ig, { scriptArtifactId: 'nope' }).ok, false);
+  assert.equal(parseRunInput(ig, {}).ok, false);
 });
 
 test('budget amounts compare in ten-thousandths of a dollar', () => {

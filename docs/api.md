@@ -128,7 +128,7 @@ The sidebar's model picker ([openrouter.md](openrouter.md)).
 | `GET` | `/pipelines?workspaceId=` | Name, version, description, and input schema |
 | `GET` | `/pipelines/:id` | Full definition summary, including the input schema |
 
-A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema }`. `inputSchema` is a JSON Schema. The graph itself lives in the worker.
+A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema }`. `inputSchema` is a JSON Schema. A field with `x-artifactKind` (such as `"script"`) takes the ID of an approved artifact of that kind, from any workspace. The graph itself lives in the worker.
 
 ## Runs
 
@@ -155,7 +155,7 @@ A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema
 }
 ```
 
-The `input` object must match the pipeline's input schema, and the schema's defaults are filled in. `budgetUsd` is a decimal string, optional, and defaults to `DEFAULT_RUN_BUDGET_USD` (`2.00`). It must be above 0 and at most `MAX_RUN_BUDGET_USD` (`10.00`).
+The `input` object must match the pipeline's input schema, and the schema's defaults are filled in. `budgetUsd` is a decimal string, optional, and defaults to `DEFAULT_RUN_BUDGET_USD` (`2.00`). It must be above 0 and at most `MAX_RUN_BUDGET_USD` (`10.00`). When the input names an artifact, the run's saved `input` also gets a `topic`: that artifact's title, so lists can say what the run is about.
 
 The run is created as `queued` with its ID as the LangGraph thread ID, and a `start` job is put on the `runs` queue. The response is the run as `GET /runs/:id` returns it, with status `201`.
 
@@ -163,6 +163,7 @@ The run is created as `queued` with its ID as the LangGraph thread ID, and a `st
 |---|---|
 | No such pipeline | `400` `PIPELINE_NOT_FOUND`, field `pipelineId` |
 | Input doesn't match the schema | `400` `RUN_INPUT_INVALID`, one field per problem under `input.` |
+| Input names an artifact that is missing, of another kind, or not approved | `400` `RUN_INPUT_INVALID`, on that field |
 | Budget out of range | `400` `RUN_BUDGET_INVALID` |
 | Redis is down | `503` `QUEUE_UNAVAILABLE`. The run is saved as `failed`, so nothing waits on a job that was never queued |
 
@@ -378,7 +379,7 @@ These are for the worker and the media worker only. They require `X-Internal-Tok
 | `POST` | `/internal/steps` | Create a step, or get the existing one: idempotent on `(runId, position)`. Returns `{ id }` |
 | `PATCH` | `/internal/steps/:id` | Update status, output, usage, or error. `startedAt` and `finishedAt` follow from the status |
 | `POST` | `/internal/artifacts` | Save an artifact (`runId`, `stepId?`, `kind`, `content`). Returns `{ id }`. Bodies up to 2 MB |
-| `GET` | `/internal/artifacts/:id` | `{ id, kind, content }` |
+| `GET` | `/internal/artifacts/:id` | `{ id, kind, content, approved, workspaceId }` |
 | `PATCH` | `/internal/artifacts/:id` | `{ approved: true }`. Nothing else is accepted |
 | `POST` | `/internal/approvals` | Open a gate. Idempotent on `key`: returns `{ id, created }` |
 | `POST` | `/internal/model-calls` | Record one model attempt. Adds its cost to the run's spend |

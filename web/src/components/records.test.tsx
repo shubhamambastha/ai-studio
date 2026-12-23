@@ -8,6 +8,8 @@ import { AuditTable } from "@/components/audit-table";
 import { DraftsLibrary } from "@/components/drafts-library";
 import { MemoryView } from "@/components/memory-view";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 let answers: Record<string, unknown>;
 vi.mock("@/lib/api", async (orig) => ({
@@ -51,6 +53,24 @@ it("artifact: structured content as headed fields, with its sources", async () =
   expect(screen.getByText("Hook").compareDocumentPosition(screen.getByText("If your server died tonight…"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(screen.getByRole("link", { name: "https://example.com/a" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "restic" }).getAttribute("href")).toBe("https://restic.net");
+});
+
+it("artifact: an approved script offers the pipelines that start from one, an unapproved one doesn't", async () => {
+  const script = { id: "a1", workspaceTitle: "YouTube", runId: null, pipelineName: "p", kind: "script", title: "T", createdAt: "2026-12-21T10:00:00Z", content: {}, metadata: null, uri: null, sources: [] };
+  answers["GET /pipelines"] = [
+    { id: "p1", title: "Ideas to script", inputSchema: { properties: { topic: { type: "string" } } } },
+    { id: "p2", title: "Script to Instagram drafts", inputSchema: { properties: { scriptArtifactId: { type: "string", "x-artifactKind": "script" } } } },
+  ];
+  answers["GET /artifacts/a1"] = { ...script, approved: true };
+  render(<ArtifactViewer id="a1" />);
+  expect(await screen.findByRole("button", { name: "Script to Instagram drafts" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Ideas to script" })).toBeNull();
+  cleanup();
+  answers["GET /artifacts/a1"] = { ...script, approved: false };
+  render(<ArtifactViewer id="a1" />);
+  await screen.findByRole("heading", { name: "T" });
+  await new Promise((r) => setTimeout(r)); // the pipelines have answered too
+  expect(screen.queryByRole("button", { name: "Script to Instagram drafts" })).toBeNull();
 });
 
 it("memory: one workspace's items by kind, and adding one posts it to that workspace", async () => {

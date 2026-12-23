@@ -10,5 +10,11 @@ export function parseRunInput(inputSchema: object, input: unknown): { ok: true; 
   return { ok: false, issues: r.error.issues.map((i) => ({ message: i.message, path: ['input', ...i.path] })) };
 }
 
+/** Input fields that name an approved artifact. The pipeline's schema marks them with `x-artifactKind`. */
+export function artifactFields(inputSchema: object): { name: string; kind: string }[] {
+  const props = (inputSchema as { properties?: Record<string, { 'x-artifactKind'?: string }> }).properties ?? {};
+  return Object.entries(props).flatMap(([name, p]) => (p['x-artifactKind'] ? [{ name, kind: p['x-artifactKind'] }] : []));
+}
+
 // A decimal string in dollars, as numeric(10,4) holds it. Compared in whole ten-thousandths to avoid float error.
 export const toUnits = (usd: string) => Math.round(Number(usd) * 10_000);

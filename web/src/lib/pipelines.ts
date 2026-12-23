@@ -3,7 +3,7 @@
 import { useApi } from "@/lib/use-api";
 
 // Matches GET /pipelines (docs/api.md). `inputSchema` is a JSON Schema, and the start form is drawn from it.
-type Prop = { type?: string; title?: string; description?: string; default?: unknown; maxLength?: number };
+type Prop = { type?: string; title?: string; description?: string; default?: unknown; maxLength?: number; "x-artifactKind"?: string };
 export type InputSchema = { properties?: Record<string, Prop>; required?: string[] };
 export type Pipeline = {
   id: string; workspaceId: string; name: string; title: string | null; version: number; description: string | null; inputSchema: InputSchema;
@@ -11,21 +11,22 @@ export type Pipeline = {
 
 export const usePipelines = () => useApi<Pipeline[]>("/pipelines");
 
-export type Field = { name: string; label: string; help?: string; kind: "text" | "textarea" | "number" | "list"; required: boolean; initial?: string };
+export type Field = { name: string; label: string; help?: string; kind: "text" | "textarea" | "number" | "list" | "artifact"; artifactKind?: string; required: boolean; initial?: string };
 
 const labelOf = (name: string) => {
   const s = name.replace(/([A-Z])/g, " $1").replaceAll("_", " ").trim().toLowerCase();
   return s[0].toUpperCase() + s.slice(1);
 };
 
-// ponytail: strings, numbers and string lists, which is what the seeded pipelines use. Anything else shows as text and the
+// ponytail: strings, numbers, string lists and approved artifacts (`x-artifactKind`), which is what the seeded pipelines use. Anything else shows as text and the
 // API's validation error lands on that field. Add a select when a schema gets an `enum`.
 export function fieldsOf(schema: InputSchema): Field[] {
   const required = new Set(schema.required ?? []);
   return Object.entries(schema.properties ?? {}).map(([name, p]) => {
-    const kind = p.type === "integer" || p.type === "number" ? "number" : p.type === "array" ? "list" : (p.maxLength ?? 0) > 500 ? "textarea" : "text";
+    const artifactKind = p["x-artifactKind"];
+    const kind = artifactKind ? "artifact" : p.type === "integer" || p.type === "number" ? "number" : p.type === "array" ? "list" : (p.maxLength ?? 0) > 500 ? "textarea" : "text";
     const initial = p.default === undefined ? undefined : Array.isArray(p.default) ? p.default.join("\n") : String(p.default);
-    return { name, label: p.title ?? labelOf(name), help: p.description ?? (kind === "list" ? "One per line." : undefined), kind, required: required.has(name), initial };
+    return { name, label: p.title ?? labelOf(name), help: p.description ?? (kind === "list" ? "One per line." : undefined), kind, artifactKind, required: required.has(name), initial };
   });
 }
 

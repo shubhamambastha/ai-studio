@@ -9,7 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/load-state";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { StartRunButton } from "@/components/start-run";
 import { kindLabel, type Artifact } from "@/lib/artifacts";
+import { fieldsOf, usePipelines } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
 
 const label = (k: string) => { const s = k.replace(/([A-Z])/g, " $1").replaceAll("_", " ").toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
@@ -50,12 +52,19 @@ export function contentText(v: unknown, depth = 0): string {
 
 export function ArtifactViewer({ id }: { id: string }) {
   const { data: a, error, reload } = useApi<Artifact>(`/artifacts/${id}`);
+  const pipelines = usePipelines().data;
   const [copied, setCopied] = useState(false);
   if (error?.status === 404) return <NotFoundCard />;
   if (error) return <LoadError what="artifact" error={error} reload={reload} />;
   if (!a) return <PageSkeleton variant="detail" />;
   // The title is the heading and the sources have their own list below.
   const body = Object.fromEntries(Object.entries(a.content).filter(([k]) => k !== "sources" && k !== "title"));
+
+  // The pipelines that take this artifact as their input, such as "Script to Instagram drafts".
+  const next = !a.approved ? [] : (pipelines ?? []).flatMap((p) => {
+    const field = fieldsOf(p.inputSchema).find((f) => f.artifactKind === a.kind);
+    return field ? [{ p, initial: { [field.name]: a.id } }] : [];
+  });
 
   async function copy() {
     try { await navigator.clipboard.writeText(contentText(a!.content)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
@@ -70,6 +79,7 @@ export function ArtifactViewer({ id }: { id: string }) {
         {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
         <span className="flex-1 text-sm text-muted-foreground">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
         <Button variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
+        {next.map(({ p, initial }) => <StartRunButton key={p.id} p={p} label={p.title ?? p.name} initial={initial} />)}
       </header>
       {a.runId && <Link href={`/runs/${a.runId}`} className="self-start text-sm font-medium underline-offset-4 hover:underline">Open the run that made this →</Link>}
 

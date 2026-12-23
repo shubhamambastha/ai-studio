@@ -172,8 +172,8 @@ Every run must have a workflow record (the run), agent records (steps), model ca
 | File | Role |
 |---|---|
 | `src/agent.ts` | `buildAgentGraph(config, deps)`: `agent`, `tools`, `check` and, when the config has an output schema, `structure`. A config with no tools skips the loop, one with no schema skips `structure` |
-| `src/pipeline.ts` | `buildPipeline(def, deps, checkpointer)`: node types `intake`, `agent`, `gate`, `persistFinal`, `notify`, plus rework, retry, cancel and budget |
-| `src/pipelines/` | The two definitions, as ordered lists of those node types |
+| `src/pipeline.ts` | `buildPipeline(def, deps, checkpointer)`: node types `intake`, `load` (an approved artifact of another run), `agent`, `gate`, `persistFinal`, `notify`, plus rework, retry, cancel and budget |
+| `src/pipelines/` | The pipeline definitions, as ordered lists of those node types |
 | `src/runner.ts` | `start`, `resume`, `retryStep`, `cancel`, `recover`. Sets the run status after the graph stops |
 | `src/api.ts` | `InternalApi` (the only door to product data), and `HttpApi` with retries |
 | `src/queue.ts`, `src/main.ts` | BullMQ consumer for `runs`, and startup (LangSmith check, checkpointer, recovery) |

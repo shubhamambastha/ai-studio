@@ -65,7 +65,7 @@ try {
       [
         ids[a.workspace as string], a.name, a.purpose, `${prompt}\n\n${rules}`, a.provider, a.model,
         a.temperature, a.maxOutputTokens, a.allowedTools,
-        a.status === 'mvp', // Next-stage agents are seeded disabled
+        a.enabled ?? a.status === 'mvp', // Next-stage agents are seeded disabled, until a pipeline uses them
         JSON.stringify(a.outputSchema),
         JSON.stringify({ externalWrites: false, network: false }),
       ],

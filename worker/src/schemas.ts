@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Zod versions of docs/output-schemas.md for the artifact kinds the two MVP pipelines use.
+// Zod versions of docs/output-schemas.md for the artifact kinds the pipelines use.
 // An agent's `outputSchema` column holds the key. Agents with no key return free text.
 
 const source = z.object({
@@ -220,5 +220,13 @@ export const ticket_batch = z
     if (ids.some(visit)) ctx.addIssue({ code: 'custom', message: 'dependencies form a cycle' });
   });
 
-export const SCHEMAS = { ideas, research, script, brief, market_research, stack_options, prd, user_stories, ticket_batch } as const;
+export const instagram_drafts = z.object({
+  captions: z.array(z.object({ text: z.string().max(2200), style: z.string() })).min(3).max(5), // 2,200 is Instagram's caption limit
+  hooks: z.array(z.object({ text: z.string().max(150), style: z.string() })).min(5).max(10),
+  cta: z.string().max(150),
+  hashtags: z.array(z.string()).max(10).optional(),
+  publishChecklist: z.array(z.string()),
+});
+
+export const SCHEMAS = { ideas, research, script, brief, market_research, stack_options, prd, user_stories, ticket_batch, instagram_drafts } as const;
 export type SchemaName = keyof typeof SCHEMAS;

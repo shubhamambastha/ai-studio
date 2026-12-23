@@ -1,0 +1,21 @@
+{
+  "workspace": "instagram",
+  "name": "instagram.script_to_drafts",
+  "title": "Script to Instagram drafts",
+  "version": 1,
+  "description": "Turns an approved script into caption options, hooks and a call to action. You approve the drafts, and publish them yourself.",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["scriptArtifactId"],
+    "properties": {
+      "scriptArtifactId": {
+        "type": "string",
+        "format": "uuid",
+        "title": "Script",
+        "description": "Only approved scripts can be used.",
+        "x-artifactKind": "script"
+      }
+    }
+  }
+}
