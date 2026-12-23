@@ -7,11 +7,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { workspaceFor } from "@/lib/nav";
-import { notices } from "@/lib/notifications";
+import { useNotices } from "@/lib/notifications";
 
 // Shows the current workspace and a bell for new approvals and failures.
 export function TopBar() {
   const pathname = usePathname();
+  const notices = useNotices();
   const count = notices.length;
 
   return (

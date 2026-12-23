@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ArtifactViewer } from "@/components/artifact-viewer";
+import { ArtifactsList } from "@/components/artifacts-list";
+import { AuditTable } from "@/components/audit-table";
+import { MemoryView } from "@/components/memory-view";
+
+const calls: { path: string; method?: string; body?: unknown }[] = [];
+let answers: Record<string, unknown>;
+vi.mock("@/lib/api", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api")>()),
+  api: vi.fn(async (path: string, o: { method?: string; body?: unknown } = {}) => {
+    calls.push({ path, ...o });
+    return answers[`${o.method ?? "GET"} ${path}`];
+  }),
+}));
+
+const empty = { items: [], nextCursor: null };
+beforeEach(() => {
+  calls.length = 0;
+  answers = { "GET /workspaces": [{ id: "w1", kind: "youtube", title: "YouTube", runningRuns: 0, pendingApprovals: 0 }] };
+});
+afterEach(cleanup);
+
+it("artifacts: the list from the API, its filters as query parameters, and the empty state", async () => {
+  answers["GET /artifacts?limit=200"] = { items: [{ id: "a1", workspaceId: "w1", workspaceTitle: "YouTube", runId: "r1", pipelineName: "youtube.ideas_to_script", stepId: "s1", kind: "script", title: "The 3-2-1 rule", approved: true, approvedAt: null, createdAt: "2026-12-21T10:00:00Z" }], nextCursor: null };
+  answers["GET /artifacts?limit=200&kind=prd"] = empty;
+  render(<ArtifactsList />);
+  expect((await screen.findByText("The 3-2-1 rule")).closest("a")?.getAttribute("href")).toBe("/artifacts/a1");
+  await userEvent.selectOptions(screen.getByLabelText("Kind"), "prd");
+  expect(await screen.findByText("No artifacts match these filters.")).toBeTruthy();
+  cleanup();
+  answers["GET /artifacts?limit=200"] = empty;
+  render(<ArtifactsList />);
+  expect(await screen.findByText("Artifacts appear here after a run.")).toBeTruthy();
+});
+
+it("artifact: structured content as headed fields, with its sources", async () => {
+  answers["GET /artifacts/a1"] = {
+    id: "a1", workspaceTitle: "YouTube", runId: "r1", pipelineName: "p", kind: "script", title: "The 3-2-1 rule", approved: false, createdAt: "2026-12-21T10:00:00Z",
+    content: { title: "The 3-2-1 rule", wordCount: 420, script: [{ text: "If your server died tonight…", section: "Hook" }], url: "https://example.com/a", sources: [{ url: "https://restic.net", title: "restic" }] },
+    metadata: null, uri: null, sources: [{ url: "https://restic.net", title: "restic" }],
+  };
+  render(<ArtifactViewer id="a1" />);
+  expect(await screen.findByRole("heading", { name: "The 3-2-1 rule" })).toBeTruthy();
+  expect(screen.getByText("Word count")).toBeTruthy();
+  // Postgres returns `text` before `section`; the name still comes first.
+  expect(screen.getByText("Hook").compareDocumentPosition(screen.getByText("If your server died tonight…"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.getByRole("link", { name: "https://example.com/a" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "restic" }).getAttribute("href")).toBe("https://restic.net");
+});
+
+it("memory: one workspace's items by kind, and adding one posts it to that workspace", async () => {
+  answers["GET /memories?workspaceId=w1"] = [{ id: "m1", workspaceId: "w1", kind: "brand", content: "Calm, practical tone.", source: "owner", sourceArtifactId: null, confidence: null, createdAt: "2026-12-01T00:00:00Z", updatedAt: null, editedBy: null, expiresAt: null }];
+  const user = userEvent.setup();
+  render(<MemoryView />);
+  expect(await screen.findByText("Calm, practical tone.")).toBeTruthy();
+  expect(screen.getByText(/Nothing here yet. Things that are true/)).toBeTruthy(); // the empty "Fact" group
+  await user.type(screen.getByLabelText("Add a note"), "Videos stay under 10 minutes.");
+  await user.selectOptions(screen.getByLabelText("Kind of new note"), "decision");
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  expect(calls.find((c) => c.method === "POST")).toEqual({ path: "/memories", method: "POST", body: { workspaceId: "w1", kind: "decision", content: "Videos stay under 10 minutes." } });
+});
+
+it("audit log: events from the API, older pages on request, and the empty state", async () => {
+  const event = (id: string, action: string, outcome: string) => ({ id, createdAt: "2026-12-21T10:00:00Z", actor: "owner", action, target: "t", outcome, detail: null });
+  answers["GET /audit-events?limit=100"] = { items: [event("1", "approval.decided", "approved")], nextCursor: "c1" };
+  answers["GET /audit-events?limit=100&cursor=c1"] = { items: [event("2", "auth.login", "failure")], nextCursor: null };
+  answers["GET /audit-events?limit=100&action=memory"] = empty;
+  render(<AuditTable />);
+  expect(await screen.findByText("approval.decided")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Load older events" }));
+  expect(await screen.findByText("auth.login")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Load older events" })).toBeNull();
+  await userEvent.selectOptions(screen.getByLabelText("Action"), "memory");
+  expect(await screen.findByText("No events match these filters.")).toBeTruthy();
+});

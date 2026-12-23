@@ -1,19 +1,13 @@
-import { notFound } from "next/navigation";
-import { AgentEditor } from "@/components/agent-editor";
-import { findAgent, formFor } from "@/lib/mock-agent-config";
-import { agents } from "@/lib/mock";
+import { Suspense } from "react";
+import { AgentEdit } from "@/components/agent-view";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const instant = false;
-export const generateStaticParams = () => agents.map((a) => ({ id: a.id }));
 
-export default async function EditAgentPage({ params }: PageProps<"/agents/[id]/edit">) {
-  const { id } = await params;
-  const agent = findAgent(id);
-  if (!agent) notFound();
-  return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header><h1 className="text-2xl font-semibold">Edit {agent.name}</h1></header>
-      <AgentEditor initial={formFor(agent)} isNew={false} enabled={agent.enabled} otherNames={agents.filter((a) => a.id !== id).map((a) => a.name)} />
-    </div>
-  );
+export default function EditAgentPage({ params }: PageProps<"/agents/[id]/edit">) {
+  return <Suspense fallback={<PageSkeleton variant="detail" />}><Edit params={params} /></Suspense>;
+}
+
+async function Edit({ params }: Pick<PageProps<"/agents/[id]/edit">, "params">) {
+  return <AgentEdit id={(await params).id} />;
 }

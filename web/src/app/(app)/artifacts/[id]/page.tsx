@@ -1,13 +1,13 @@
-import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ArtifactViewer } from "@/components/artifact-viewer";
-import { artifacts } from "@/lib/mock-artifacts";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const instant = false;
-export const generateStaticParams = () => artifacts.map((a) => ({ id: a.id }));
 
-export default async function ArtifactPage({ params }: PageProps<"/artifacts/[id]">) {
-  const { id } = await params;
-  const a = artifacts.find((x) => x.id === id);
-  if (!a) notFound();
-  return <ArtifactViewer a={a} />;
+export default function ArtifactPage({ params }: PageProps<"/artifacts/[id]">) {
+  return <Suspense fallback={<PageSkeleton variant="detail" />}><Viewer params={params} /></Suspense>;
+}
+
+async function Viewer({ params }: Pick<PageProps<"/artifacts/[id]">, "params">) {
+  return <ArtifactViewer id={(await params).id} />;
 }

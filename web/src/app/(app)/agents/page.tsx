@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AgentsList } from "@/components/agents-list";
 import { Button } from "@/components/ui/button";
-import { agents } from "@/lib/mock";
 
 export default function AgentsPage() {
   return (
@@ -14,7 +13,7 @@ export default function AgentsPage() {
         </div>
         <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>
       </header>
-      <AgentsList initial={agents} />
+      <AgentsList />
     </div>
   );
 }

@@ -6,43 +6,71 @@ import { Bot, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Agent } from "@/lib/mock";
+import { LoadError, Loading } from "@/components/load-state";
+import { api, describe } from "@/lib/api";
+import { providers, type AgentSummary } from "@/lib/agents";
+import { useApi } from "@/lib/use-api";
+import { useWorkspaces } from "@/lib/workspaces";
 
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
-const uniq = (xs: string[]) => [...new Set(xs)];
 
-function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{label}: all</option>
-      {options.map((o) => <option key={o}>{o}</option>)}
+      {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
     </select>
   );
 }
 
-export function AgentsList({ initial }: { initial: Agent[] }) {
-  const [agents, setAgents] = useState(initial);
+export const EnabledBadge = ({ on }: { on: boolean }) => (
+  <Badge className={on ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}>{on ? "Enabled" : "Disabled"}</Badge>
+);
+
+/** Shown wherever an agent's own model is, while the sidebar's pick replaces it. */
+export function ModelOverride() {
+  const active = useApi<{ active: string | null }>("/models").data?.active;
+  return active ? <p role="note" className="rounded-lg bg-muted px-3 py-2 text-sm">Every agent runs on <span className="font-medium">{active}</span> right now, picked in the sidebar. An agent&apos;s own model is used again when you set that back to &ldquo;Each agent&apos;s own&rdquo;.</p> : null;
+}
+
+// GET /agents, with enable and disable through PATCH /agents/:id.
+export function AgentsList() {
+  const { data, error, loading, reload } = useApi<AgentSummary[]>("/agents");
+  const workspaces = useWorkspaces().data ?? [];
+  const [changed, setChanged] = useState<Record<string, boolean>>({});
+  const [failure, setFailure] = useState("");
   const [ws, setWs] = useState("");
   const [status, setStatus] = useState("");
   const [provider, setProvider] = useState("");
 
-  const shown = agents.filter((a) =>
-    (!ws || a.workspace === ws) && (!provider || a.provider === provider) &&
-    (!status || (status === "Enabled") === a.enabled));
-  const toggle = (id: string) => setAgents((xs) => xs.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a))); // real app: PATCH /agents/:id
+  if (loading) return <Loading what="agents" />;
+  if (error) return <LoadError what="agents" error={error} reload={reload} />;
 
-  const pill = (a: Agent) => (
-    <Badge className={a.enabled ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}>{a.enabled ? "Enabled" : "Disabled"}</Badge>
-  );
-  const toggleBtn = (a: Agent) => <Button variant="outline" size="sm" onClick={() => toggle(a.id)}>{a.enabled ? "Disable" : "Enable"}</Button>;
+  const agents = (data ?? []).map((a) => ({ ...a, enabled: changed[a.id] ?? a.enabled }));
+  const wsTitle = (id: string) => workspaces.find((w) => w.id === id)?.title ?? "";
+  const shown = agents.filter((a) =>
+    (!ws || a.workspaceId === ws) && (!provider || a.provider === provider) && (!status || (status === "enabled") === a.enabled));
+
+  async function toggle(a: AgentSummary) {
+    setFailure("");
+    try {
+      await api(`/agents/${a.id}`, { method: "PATCH", body: { enabled: !a.enabled } });
+      setChanged((c) => ({ ...c, [a.id]: !a.enabled }));
+    } catch (e) {
+      setFailure(`${a.name}: ${describe(e)}`);
+    }
+  }
+  const toggleBtn = (a: AgentSummary) => <Button variant="outline" size="sm" onClick={() => void toggle(a)}>{a.enabled ? "Disable" : "Enable"}</Button>;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        <Filter label="Workspace" value={ws} onChange={setWs} options={uniq(initial.map((a) => a.workspace))} />
-        <Filter label="Status" value={status} onChange={setStatus} options={["Enabled", "Disabled"]} />
-        <Filter label="Provider" value={provider} onChange={setProvider} options={uniq(initial.map((a) => a.provider))} />
+        <Filter label="Workspace" value={ws} onChange={setWs} options={workspaces.map((w) => [w.id, w.title])} />
+        <Filter label="Status" value={status} onChange={setStatus} options={[["enabled", "Enabled"], ["disabled", "Disabled"]]} />
+        <Filter label="Provider" value={provider} onChange={setProvider} options={Object.entries(providers)} />
       </div>
+      <ModelOverride />
+      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
 
       {!shown.length ? (
         <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
@@ -55,16 +83,15 @@ export function AgentsList({ initial }: { initial: Agent[] }) {
           <Card className="hidden md:block"><CardContent className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
-                <tr>{["Name", "Workspace", "Provider / model", "Status", "Last used", ""].map((h) => <th key={h} className="pb-2 font-medium">{h}</th>)}</tr>
+                <tr>{["Name", "Workspace", "Provider / model", "Status", ""].map((h) => <th key={h} className="pb-2 pr-4 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-t">
-                    <td className="py-3"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
-                    <td>{a.workspace}</td>
-                    <td>{a.provider} · {a.model}</td>
-                    <td>{pill(a)}</td>
-                    <td className="text-muted-foreground">{a.lastUsed}</td>
+                    <td className="py-3 pr-4"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
+                    <td className="whitespace-nowrap pr-4">{wsTitle(a.workspaceId)}</td>
+                    <td className="pr-4">{providers[a.provider]} · {a.model}</td>
+                    <td className="pr-4"><EnabledBadge on={a.enabled} /></td>
                     <td className="text-right">{toggleBtn(a)}</td>
                   </tr>
                 ))}
@@ -75,10 +102,9 @@ export function AgentsList({ initial }: { initial: Agent[] }) {
           <ul className="flex flex-col gap-3 md:hidden">
             {shown.map((a) => (
               <li key={a.id}><Card><CardContent className="flex flex-col gap-2">
-                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto">{pill(a)}</span></div>
+                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto"><EnabledBadge on={a.enabled} /></span></div>
                 <div className="text-sm text-muted-foreground">{a.purpose}</div>
-                <div className="text-sm">{a.workspace} · {a.provider} · {a.model}</div>
-                <div className="flex items-center justify-between text-sm text-muted-foreground">Last used {a.lastUsed}{toggleBtn(a)}</div>
+                <div className="flex items-center justify-between gap-2 text-sm">{wsTitle(a.workspaceId)} · {providers[a.provider]} · {a.model}{toggleBtn(a)}</div>
               </CardContent></Card></li>
             ))}
           </ul>

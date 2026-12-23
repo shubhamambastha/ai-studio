@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { InjectPool } from '../db/db.module.js';
+import { ACTIVE } from '../runs/rules.js';
 
 export interface WorkspaceSummary {
   id: string;
@@ -20,11 +21,11 @@ export class WorkspacesRepository {
         (select count(*)::int from runs r
            where r.workspace_id = w.id and r.status = 'running') as "runningRuns",
         (select count(*)::int from approvals a join runs r on r.id = a.run_id
-           where r.workspace_id = w.id and a.decision = 'pending') as "pendingApprovals"
+           where r.workspace_id = w.id and a.decision = 'pending' and r.status = any($2)) as "pendingApprovals"
       from workspaces w
       where ($1::uuid is null or w.id = $1)
       order by w.created_at, w.title`,
-      [id ?? null],
+      [id ?? null, ACTIVE], // an approval of a finished run can't be decided, so it isn't waiting
     );
     return rows;
   }

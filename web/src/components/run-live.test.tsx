@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LiveRun, type Run } from "@/components/run-live";
+import { LiveRun } from "@/components/run-live";
+import type { Run } from "@/lib/runs";
 import { ApiError } from "@/lib/api";
 
 const posts: { path: string; body?: unknown }[] = [];

@@ -1,5 +1,4 @@
 import { WorkflowsList } from "@/components/workflows-list";
-import { runs } from "@/lib/mock-runs";
 
 export default function WorkflowsPage() {
   return (
@@ -8,7 +7,7 @@ export default function WorkflowsPage() {
         <h1 className="text-2xl font-semibold">Workflows</h1>
         <p className="text-muted-foreground">Every run across your workspaces, newest first.</p>
       </header>
-      <WorkflowsList items={runs} />
+      <WorkflowsList />
     </div>
   );
 }

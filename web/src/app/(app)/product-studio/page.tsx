@@ -4,7 +4,7 @@ export default function ProductStudioPage() {
   return (
     <WorkspaceHome
       title="Product Studio"
-      workspace="Products"
+      kinds={["product"]}
       blurb="Research, stack recommendation, PRD, user stories and tickets, with your approval before anything is created."
     />
   );

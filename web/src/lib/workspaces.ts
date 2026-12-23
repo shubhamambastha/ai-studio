@@ -1,6 +1,6 @@
 "use client";
 
-import { useApi } from "@/lib/use-api";
+import { useApi, useLive } from "@/lib/use-api";
 
 // Matches GET /workspaces (docs/api.md).
 export type WorkspaceSummary = { id: string; kind: "youtube" | "instagram" | "product"; title: string; runningRuns: number; pendingApprovals: number };
@@ -11,6 +11,6 @@ export const useWorkspaces = () => useApi<WorkspaceSummary[]>("/workspaces");
 
 /** Decisions waiting across every workspace. Undefined until the API has answered, so no number shows rather than a wrong one. */
 export function usePendingApprovals(): number | undefined {
-  const { data } = useWorkspaces();
+  const { data } = useLive(useWorkspaces());
   return data?.reduce((n, w) => n + w.pendingApprovals, 0);
 }

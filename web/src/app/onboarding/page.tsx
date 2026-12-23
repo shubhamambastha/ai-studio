@@ -1,6 +1,6 @@
 import { Onboarding } from "@/components/onboarding";
 
-// MOCK: reached by URL. The real app redirects here on first sign-in, when the API says setup isn't finished.
+// Reached from the dashboard's empty state or by URL. The API doesn't record whether setup is finished, so nothing redirects here.
 export default function OnboardingPage() {
   return <Onboarding />;
 }

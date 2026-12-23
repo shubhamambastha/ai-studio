@@ -1,5 +1,4 @@
 import { ArtifactsList } from "@/components/artifacts-list";
-import { artifacts } from "@/lib/mock-artifacts";
 
 export default function ArtifactsPage() {
   return (
@@ -8,7 +7,7 @@ export default function ArtifactsPage() {
         <h1 className="text-2xl font-semibold">Artifacts</h1>
         <p className="text-muted-foreground">Everything your pipelines produced.</p>
       </header>
-      <ArtifactsList items={artifacts} />
+      <ArtifactsList />
     </div>
   );
 }

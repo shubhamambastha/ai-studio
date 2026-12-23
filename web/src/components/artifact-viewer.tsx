@@ -2,33 +2,63 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import ReactMarkdown from "react-markdown";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { when } from "@/lib/format";
-import type { Artifact } from "@/lib/mock-artifacts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/load-state";
+import { NotFoundCard } from "@/components/not-found-card";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { kindLabel, type Artifact } from "@/lib/artifacts";
+import { useApi } from "@/lib/use-api";
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-const text = (c: React.ReactNode): string => (typeof c === "string" ? c : Array.isArray(c) ? c.map(text).join("") : "");
+const label = (k: string) => { const s = k.replace(/([A-Z])/g, " $1").replaceAll("_", " ").toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
+const scalar = (v: unknown) => v === null || typeof v !== "object";
+// Postgres keeps jsonb keys shortest first, which puts a section's text above its name. What names a thing goes first.
+const NAMES = ["id", "title", "name", "section", "persona", "claim", "risk", "question"];
+const rank = (k: string) => (NAMES.includes(k) ? NAMES.indexOf(k) : NAMES.length);
+const entries = (v: unknown) => Object.entries(v as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b));
+const isLink = (v: unknown): v is string => typeof v === "string" && /^https?:\/\/\S+$/.test(v);
+const Text = ({ v }: { v: unknown }) => (isLink(v) ? <a href={v} target="_blank" rel="noopener noreferrer" className="break-all underline">{v}</a> : <>{String(v)}</>);
 
-// react-markdown never renders raw HTML by default; links are limited to http(s) below.
-const components = {
-  h1: (p: React.ComponentProps<"h1">) => <h1 className="mb-3 mt-6 text-2xl font-semibold first:mt-0" {...p} />,
-  h2: ({ children, ...p }: React.ComponentProps<"h2">) => <h2 id={slug(text(children))} className="mb-2 mt-6 scroll-mt-4 text-xl font-semibold first:mt-0" {...p}>{children}</h2>,
-  p: (p: React.ComponentProps<"p">) => <p className="my-2 leading-relaxed" {...p} />,
-  ul: (p: React.ComponentProps<"ul">) => <ul className="my-2 list-disc pl-6" {...p} />,
-  ol: (p: React.ComponentProps<"ol">) => <ol className="my-2 list-decimal pl-6" {...p} />,
-  a: ({ href, ...p }: React.ComponentProps<"a">) => (/^https?:\/\//.test(href ?? "") ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline" {...p} /> : <span {...p} />),
-};
+// Any structured output (docs/output-schemas.md), shown as headed fields, lists and numbered items. One renderer for every
+// kind, so a new kind shows without code here. Text is rendered as text, never as HTML.
+export function ContentView({ v }: { v: unknown }) {
+  if (v == null || v === "") return <span className="text-muted-foreground">–</span>;
+  if (scalar(v)) return <span className="whitespace-pre-wrap"><Text v={v} /></span>;
+  if (Array.isArray(v)) {
+    if (!v.length) return <span className="text-muted-foreground">None</span>;
+    if (v.every(scalar)) return <ul className="list-disc pl-6">{v.map((x, i) => <li key={i}><Text v={x} /></li>)}</ul>;
+    return <ol className="flex flex-col gap-3">{v.map((x, i) => <li key={i} className="rounded-lg border p-3"><ContentView v={x} /></li>)}</ol>;
+  }
+  return (
+    <dl className="flex flex-col gap-2">
+      {entries(v).map(([k, x]) => (
+        <div key={k}><dt className="text-sm font-medium text-muted-foreground">{label(k)}</dt><dd><ContentView v={x} /></dd></div>
+      ))}
+    </dl>
+  );
+}
 
-export function ArtifactViewer({ a }: { a: Artifact }) {
+/** The same content as plain text, for the Copy button. */
+export function contentText(v: unknown, depth = 0): string {
+  if (v == null) return "";
+  if (scalar(v)) return String(v);
+  if (Array.isArray(v)) return v.map((x) => (scalar(x) ? `- ${x}` : contentText(x, depth))).join(depth ? "\n" : "\n\n");
+  return entries(v).map(([k, x]) => (scalar(x) ? `${label(k)}: ${String(x ?? "")}` : `${label(k)}\n${contentText(x, depth + 1)}`)).join("\n");
+}
+
+export function ArtifactViewer({ id }: { id: string }) {
+  const { data: a, error, reload } = useApi<Artifact>(`/artifacts/${id}`);
   const [copied, setCopied] = useState(false);
-  const outline = a.kind === "Script" ? [...a.markdown.matchAll(/^## (.+)$/gm)].map((m) => m[1]) : [];
+  if (error?.status === 404) return <NotFoundCard />;
+  if (error) return <LoadError what="artifact" error={error} reload={reload} />;
+  if (!a) return <PageSkeleton variant="detail" />;
+  // The title is the heading and the sources have their own list below.
+  const body = Object.fromEntries(Object.entries(a.content).filter(([k]) => k !== "sources" && k !== "title"));
 
   async function copy() {
-    try { await navigator.clipboard.writeText(a.markdown); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(contentText(a!.content)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
   }
 
   return (
@@ -36,32 +66,27 @@ export function ArtifactViewer({ a }: { a: Artifact }) {
       <Link href="/artifacts" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Artifacts</Link>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{a.title}</h1>
-        <Badge className="bg-secondary text-secondary-foreground">{a.kind}</Badge>
-        <span className="flex-1 text-sm text-muted-foreground">{a.workspace} · {a.run} · {when(a.daysAgo)}</span>
+        <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
+        {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
+        <span className="flex-1 text-sm text-muted-foreground">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
         <Button variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
       </header>
+      {a.runId && <Link href={`/runs/${a.runId}`} className="self-start text-sm font-medium underline-offset-4 hover:underline">Open the run that made this →</Link>}
 
-      <div className={outline.length ? "grid items-start gap-4 lg:grid-cols-[220px_1fr]" : ""}>
-        {outline.length > 0 && (
-          <Card className="lg:sticky lg:top-4"><CardContent>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Outline</h2>
-            <ol className="flex flex-col gap-1 text-sm">
-              {outline.map((h) => <li key={h}><a href={`#${slug(h)}`} className="hover:underline">{h}</a></li>)}
-            </ol>
-          </CardContent></Card>
-        )}
-        <Card><CardContent>
-          <ReactMarkdown components={components}>{a.markdown}</ReactMarkdown>
-          <section className="mt-8 border-t pt-4">
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Sources</h2>
-            {a.sources.length ? (
-              <ul className="list-disc pl-6 text-sm">
-                {a.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.label}</a></li>)}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">No sources for this artifact.</p>}
-          </section>
-        </CardContent></Card>
-      </div>
+      <Card><CardContent>
+        <ContentView v={body} />
+        <section className="mt-8 border-t pt-4">
+          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Sources</h2>
+          {a.sources.length ? (
+            <ul className="list-disc pl-6 text-sm">
+              {a.sources.map((s, i) => (
+                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">No sources for this artifact.</p>}
+        </section>
+      </CardContent></Card>
+      {a.uri && <Card><CardHeader><CardTitle className="text-base">File</CardTitle></CardHeader><CardContent className="text-sm break-all">{a.uri}</CardContent></Card>}
     </div>
   );
 }

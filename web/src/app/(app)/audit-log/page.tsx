@@ -1,5 +1,4 @@
 import { AuditTable } from "@/components/audit-table";
-import { audit } from "@/lib/mock-audit";
 
 export default function AuditLogPage() {
   return (
@@ -8,7 +7,7 @@ export default function AuditLogPage() {
         <h1 className="text-2xl font-semibold">Audit log</h1>
         <p className="text-muted-foreground">A record of every significant action, newest first.</p>
       </header>
-      <AuditTable events={audit} />
+      <AuditTable />
     </div>
   );
 }

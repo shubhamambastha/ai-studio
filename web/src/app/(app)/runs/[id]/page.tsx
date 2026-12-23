@@ -1,14 +1,14 @@
-import { RunView } from "@/components/run-view";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { LiveRun } from "@/components/run-live";
-import { runDetails } from "@/lib/mock";
 
 export const instant = false;
-export const generateStaticParams = () => Object.keys(runDetails).map((id) => ({ id }));
 
-// ponytail: the demo runs ("run-1") stay because the dashboard and other demo screens still link to them. Every other id
-// is a real run, read from the API. Drop the demo branch once those screens list real runs.
-export default async function RunPage({ params }: PageProps<"/runs/[id]">) {
-  const { id } = await params;
-  const demo = runDetails[id];
-  return demo ? <RunView run={demo} /> : <LiveRun id={id} />;
+// The id is a database UUID, so nothing is prerendered: the params are read inside Suspense (cacheComponents).
+export default function RunPage({ params }: PageProps<"/runs/[id]">) {
+  return <Suspense fallback={<PageSkeleton variant="detail" />}><Detail params={params} /></Suspense>;
+}
+
+async function Detail({ params }: Pick<PageProps<"/runs/[id]">, "params">) {
+  return <LiveRun id={(await params).id} />;
 }

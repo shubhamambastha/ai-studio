@@ -4,7 +4,7 @@ export default function YouTubePage() {
   return (
     <WorkspaceHome
       title="YouTube"
-      workspace="YouTube"
+      kinds={["youtube"]}
       blurb="Video ideas, scripts, and footage to rough cut. Nothing is published without your approval."
     />
   );

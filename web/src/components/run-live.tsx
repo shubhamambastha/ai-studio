@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Circle, Loader2, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -10,31 +10,17 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ApprovalCard } from "@/components/approvals-list";
-import { tokens, usd } from "@/components/model-status";
+import { modelCalls, tokens, usd } from "@/components/model-status";
+import { StatusBadge } from "@/components/workflows-list";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { api, describe } from "@/lib/api";
-import { runTone } from "@/lib/format";
-import type { RunStatus as Label } from "@/lib/mock-runs";
+import type { Run, RunStatus } from "@/lib/runs";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
-type Status = "queued" | "running" | "waiting_approval" | "done" | "failed" | "cancelled" | "skipped";
-type Step = { id: string; name: string; status: Status; attempts: number; model: string | null; inputTokens: number; outputTokens: number; costUsd: string; error: string | null };
-// GET /runs/:id (docs/api.md, api/src/runs/runs.repository.ts). Money is a decimal string.
-export type Run = {
-  id: string; workspaceId: string; pipelineName: string; pipelineTitle: string | null; status: Status; input: Record<string, unknown>;
-  budgetUsd: string; spentUsd: string; cancelRequested: boolean; error: string | null; createdAt: string; steps: Step[];
-  approvals: { id: string; requestedAction: string; decision: string; createdAt: string }[];
-  totals: { modelCalls: number; toolCalls: number; inputTokens: number; outputTokens: number };
-};
-
-const LABEL: Record<Status, string> = {
-  queued: "Queued", running: "Running", waiting_approval: "Needs your decision", done: "Done", failed: "Failed", cancelled: "Cancelled", skipped: "Skipped",
-};
-const StatusBadge = ({ s }: { s: Status }) => <Badge className={runTone[(s === "skipped" ? "Cancelled" : LABEL[s]) as Label]}>{LABEL[s]}</Badge>;
 const human = (name: string) => { const s = name.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
-const active = (s: Status) => s === "queued" || s === "running" || s === "waiting_approval";
+const active = (s: RunStatus) => s === "queued" || s === "running" || s === "waiting_approval";
 
 // A real run, from GET /runs/:id. A waiting gate is decided here with the same card as the Approvals screen.
 export function LiveRun({ id }: { id: string }) {
@@ -85,7 +71,7 @@ export function LiveRun({ id }: { id: string }) {
         )}
       </header>
       <p className="text-sm text-muted-foreground">
-        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, `${run.totals.modelCalls} model calls`,
+        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, modelCalls(run.totals.modelCalls),
           used ? `${tokens(used)} tokens` : null, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
       </p>
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
@@ -117,7 +103,10 @@ export function LiveRun({ id }: { id: string }) {
       )}
 
       <Card>
-        <CardHeader><CardTitle className="text-xl">Steps</CardTitle></CardHeader>
+        <CardHeader className="flex items-center justify-between">
+          <CardTitle className="text-xl">Steps</CardTitle>
+          <Link href={`/runs/${id}/history`} className="text-sm font-medium underline-offset-4 hover:underline">Execution history →</Link>
+        </CardHeader>
         <CardContent>
           {run.steps.length ? (
             <ul>

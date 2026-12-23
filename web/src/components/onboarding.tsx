@@ -2,50 +2,63 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Layers } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Check, Layers, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { workspaces } from "@/lib/mock-memory";
-import { approvalPolicy, integrations, providers } from "@/lib/mock-settings";
+import { ApprovalDefaults, BudgetDefaults, ProviderKeys } from "@/components/server-rules";
+import { api, describe } from "@/lib/api";
+import { healthLabel, type Integration } from "@/lib/integrations";
+import { useApi } from "@/lib/use-api";
+import { useWorkspaces } from "@/lib/workspaces";
 
-const STEPS = ["Providers", "Budgets", "Brand", "Approvals", "Ready"] as const;
+const STEPS = ["Providers", "Brand", "Rules", "Ready"] as const;
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [capSet, setCapSet] = useState(false);
-  const [budget, setBudget] = useState({ def: "1", max: "5" });
-  const [budgetErr, setBudgetErr] = useState("");
-  const [brand, setBrand] = useState({ workspace: workspaces[0], text: "" });
+  const workspaces = useWorkspaces();
+  const [picked, setPicked] = useState("");
+  const ws = workspaces.data?.find((w) => w.id === picked) ?? workspaces.data?.[0];
+  const [text, setText] = useState("");
+  const [savedFor, setSavedFor] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const later = (useApi<Integration[]>("/integrations").data ?? []).filter((i) => i.health !== "healthy");
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the step heading so keyboard and screen reader users land in the right place.
   useEffect(() => { heading.current?.focus(); }, [step]);
 
-  const hasKey = providers.some((p) => p.keySet);
-  const providersReady = hasKey && capSet;
-  const warnings = integrations.filter((i) => i.health !== "Healthy");
-
-  function next() {
-    if (step === 1) {
-      const d = Number(budget.def), m = Number(budget.max);
-      if (!(m > 0) || !(d > 0)) return setBudgetErr("Enter amounts above $0.");
-      if (d > m) return setBudgetErr("The default can't be higher than the maximum.");
-      setBudgetErr(""); // real app: PUT /settings/budgets
+  // Leaving the brand step saves what was typed as a brand memory. If that fails, stay here and keep the text.
+  async function next() {
+    setFailure("");
+    if (step === 1 && text.trim()) {
+      if (!ws) return setFailure("The workspaces haven't loaded, so this can't be saved. Reload the page, or skip this step.");
+      setBusy(true);
+      try {
+        await api("/memories", { method: "POST", body: { workspaceId: ws.id, kind: "brand", content: text.trim() } });
+        setSavedFor((xs) => [...new Set([...xs, ws.title])]);
+        setText(""); // coming back to this step must not save it twice
+      } catch (e) {
+        return setFailure(describe(e));
+      } finally {
+        setBusy(false);
+      }
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => s + 1);
   }
-  const canContinue = step !== 0 || providersReady;
+  const go = (s: number) => { setFailure(""); setStep(s); };
 
   const row = "flex flex-col gap-1.5";
+  const h1 = (title: string) => <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">{title}</h1>;
+  const done = (children: React.ReactNode) => <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> {children}</li>;
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-4 py-8">
       <div className="flex items-center gap-3">
         <Layers className="size-8 text-primary" />
-        <div className="leading-tight"><div className="text-xl font-semibold">Set up AI Studio</div><div className="text-sm text-muted-foreground">A few minutes. You can change everything later in Settings.</div></div>
+        <div className="leading-tight"><div className="text-xl font-semibold">Set up AI Studio</div><div className="text-sm text-muted-foreground">A few minutes, and you can come back to any of it later.</div></div>
       </div>
 
       <div>
@@ -58,17 +71,9 @@ export function Onboarding() {
       <Card><CardContent className="flex flex-col gap-4">
         {step === 0 && (
           <>
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">Connect a model provider</h1>
-            <p className="text-muted-foreground">Agents need at least one provider. Keys are read from the server&apos;s <code>.env</code> file and are never shown here.</p>
-            <ul>
-              {providers.map((p) => (
-                <li key={p.name} className="flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-                  <span className="flex-1 font-medium">{p.name}</span>
-                  <Badge className={p.keySet ? "bg-secondary text-secondary-foreground" : "bg-destructive/15 text-destructive"}>{p.keySet ? "Key is set" : "No key yet"}</Badge>
-                </li>
-              ))}
-            </ul>
-            {!hasKey && <p role="alert" className="text-sm text-destructive">No provider has a key yet. Add one to the server&apos;s .env file and reload this page.</p>}
+            {h1("Connect a model provider")}
+            <p className="text-muted-foreground">Agents need at least one provider key. After adding one to <code>.env</code>, restart the server and reload this page.</p>
+            <div><ProviderKeys /></div>
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1 size-4 accent-primary" checked={capSet} onChange={(e) => setCapSet(e.target.checked)} />
               <span><span className="font-medium">I&apos;ve set a monthly spend cap in each provider&apos;s console</span>
@@ -79,61 +84,42 @@ export function Onboarding() {
 
         {step === 1 && (
           <>
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">Set run budgets</h1>
-            <p className="text-muted-foreground">A run stops when it reaches its budget. These are the defaults for every new run.</p>
-            <div className="flex flex-wrap gap-4">
-              {([["def", "Default per run (USD)"], ["max", "Maximum per run (USD)"]] as const).map(([k, label]) => (
-                <div key={k} className={row}>
-                  <label htmlFor={`ob-${k}`} className="text-sm font-medium">{label}</label>
-                  <Input id={`ob-${k}`} type="number" step="0.1" min="0" className="w-44" value={budget[k]} aria-invalid={!!budgetErr} aria-describedby={budgetErr ? "ob-budget-e" : undefined}
-                    onChange={(e) => { setBudget({ ...budget, [k]: e.target.value }); setBudgetErr(""); }} />
-                </div>
-              ))}
-            </div>
-            {budgetErr && <p id="ob-budget-e" role="alert" className="text-sm text-destructive">{budgetErr}</p>}
+            {h1("Tell it about your brand")}
+            <p className="text-muted-foreground">One or two lines on voice and tone, saved as a brand memory for the workspace you pick. You can skip this and add more in Memory.</p>
+            {savedFor.length > 0 && <p role="status" className="text-sm">Saved for {savedFor.join(" and ")}. Anything you type now is added as another note.</p>}
+            <div className={row}><label htmlFor="ob-ws" className="text-sm font-medium">Workspace</label>
+              <select id="ob-ws" className={selectCls} value={ws?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
+                {workspaces.data?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
+              </select>
+              {workspaces.error && <p role="alert" className="text-sm text-destructive">Couldn&apos;t load the workspaces. {describe(workspaces.error)}</p>}</div>
+            <div className={row}><label htmlFor="ob-brand" className="text-sm font-medium">Voice and tone</label>
+              <Textarea id="ob-brand" rows={3} maxLength={5000} placeholder="For example: calm and practical, short sentences, no hype words." value={text} onChange={(e) => setText(e.target.value)} /></div>
+            {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
           </>
         )}
 
         {step === 2 && (
           <>
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">Tell it about your brand</h1>
-            <p className="text-muted-foreground">One or two lines on voice and tone. Agents follow this in every workspace you pick. You can skip this and add more in Memory.</p>
-            <div className={row}><label htmlFor="ob-ws" className="text-sm font-medium">Workspace</label>
-              <select id="ob-ws" className={selectCls} value={brand.workspace} onChange={(e) => setBrand({ ...brand, workspace: e.target.value })}>{workspaces.map((w) => <option key={w}>{w}</option>)}</select></div>
-            <div className={row}><label htmlFor="ob-brand" className="text-sm font-medium">Voice and tone</label>
-              <Textarea id="ob-brand" rows={3} placeholder="For example: calm and practical, short sentences, no hype words." value={brand.text} onChange={(e) => setBrand({ ...brand, text: e.target.value })} /></div>
+            {h1("Know the rules it runs by")}
+            <h2 className="font-medium">What waits for your approval</h2>
+            <div><ApprovalDefaults /></div>
+            <h2 className="font-medium">What a run may spend</h2>
+            <div><BudgetDefaults /></div>
           </>
         )}
 
         {step === 3 && (
           <>
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">Review approvals</h1>
-            <p className="text-muted-foreground">These steps wait for your decision before they run. Keep the defaults unless you know why you&apos;d change them.</p>
-            <ul>
-              {approvalPolicy.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-                  <div className="flex-1"><div className="font-medium">{p.label}</div><div className="text-sm text-muted-foreground">{p.reason}</div></div>
-                  <Badge className={p.on ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}>{p.on ? "Ask me" : "Automatic"}</Badge>
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-muted-foreground">Change these any time in <Link href="/settings" className="underline">Settings</Link>.</p>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">You&apos;re ready</h1>
+            {h1("You're ready")}
             <ul className="flex flex-col gap-2 text-sm">
-              <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> Providers connected, spend caps confirmed</li>
-              <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> Runs stop at ${budget.def} by default, up to ${budget.max}</li>
-              <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> {brand.text.trim() ? `Brand voice saved for ${brand.workspace}` : "Brand voice skipped. Add it later in Memory."}</li>
-              <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> Approvals reviewed</li>
+              {done("Provider spend caps confirmed")}
+              {done(savedFor.length ? `Brand voice saved for ${savedFor.join(" and ")}` : "Brand voice skipped. Add it later in Memory.")}
+              {done("Approval and budget rules reviewed")}
             </ul>
-            {warnings.length > 0 && (
+            {later.length > 0 && (
               <div className="rounded-lg bg-muted p-3 text-sm">
-                <div className="font-medium">Set up later in Settings</div>
-                <ul className="text-muted-foreground">{warnings.map((w) => <li key={w.name}>{w.name}: {w.health}</li>)}</ul>
+                <div className="font-medium">Check in <Link href="/settings" className="underline">Settings</Link></div>
+                <ul className="text-muted-foreground">{later.map((i) => <li key={i.id}>{i.name}: {healthLabel[i.health]}</li>)}</ul>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -146,12 +132,12 @@ export function Onboarding() {
 
       {step < STEPS.length - 1 && (
         <div className="flex flex-wrap items-center gap-2">
-          {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>}
-          {step === 2 && <Button variant="ghost" onClick={next}>Skip for now</Button>}
-          <Button className="ml-auto" onClick={next} disabled={!canContinue}>Continue</Button>
+          {step > 0 && <Button variant="outline" onClick={() => go(step - 1)}><ArrowLeft /> Back</Button>}
+          {step === 1 && <Button variant="ghost" onClick={() => go(2)}>Skip for now</Button>}
+          <Button className="ml-auto" onClick={() => void next()} disabled={busy || (step === 0 && !capSet)}>{busy && <Loader2 className="animate-spin" />}Continue</Button>
         </div>
       )}
-      {step === 0 && !providersReady && <p className="-mt-3 text-sm text-muted-foreground">To continue: at least one provider with a key, and the spend cap confirmed.</p>}
+      {step === 0 && !capSet && <p className="-mt-3 text-sm text-muted-foreground">To continue, confirm the spend cap.</p>}
     </main>
   );
 }
