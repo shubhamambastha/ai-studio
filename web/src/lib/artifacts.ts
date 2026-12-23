@@ -10,7 +10,7 @@ export type ArtifactSummary = {
 export type Source = { url?: string; title?: string; retrievedAt?: string; [k: string]: unknown };
 export type Artifact = ArtifactSummary & { content: Record<string, unknown>; metadata: Record<string, unknown> | null; uri: string | null; sources: Source[] };
 
-export const kindLabel = (kind: string) => { const s = kind.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
+export const kindLabel = (kind: string) => { if (kind === "prd") return "PRD"; const s = kind.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
 
 // ponytail: the newest 200 (the API's page limit). Add "Load more" with nextCursor when there are more.
 export const useArtifacts = (query = "") => useApi<{ items: ArtifactSummary[]; nextCursor: string | null }>(`/artifacts?limit=200${query}`);

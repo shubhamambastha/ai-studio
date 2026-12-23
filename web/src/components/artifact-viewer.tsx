@@ -14,20 +14,26 @@ import { useApi } from "@/lib/use-api";
 
 const label = (k: string) => { const s = k.replace(/([A-Z])/g, " $1").replaceAll("_", " ").toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 const scalar = (v: unknown) => v === null || typeof v !== "object";
+// Postgres keeps jsonb keys shortest first, which puts a section's text above its name. What names a thing goes first.
+const NAMES = ["id", "title", "name", "section", "persona", "claim", "risk", "question"];
+const rank = (k: string) => (NAMES.includes(k) ? NAMES.indexOf(k) : NAMES.length);
+const entries = (v: unknown) => Object.entries(v as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b));
+const isLink = (v: unknown): v is string => typeof v === "string" && /^https?:\/\/\S+$/.test(v);
+const Text = ({ v }: { v: unknown }) => (isLink(v) ? <a href={v} target="_blank" rel="noopener noreferrer" className="break-all underline">{v}</a> : <>{String(v)}</>);
 
 // Any structured output (docs/output-schemas.md), shown as headed fields, lists and numbered items. One renderer for every
 // kind, so a new kind shows without code here. Text is rendered as text, never as HTML.
 export function ContentView({ v }: { v: unknown }) {
   if (v == null || v === "") return <span className="text-muted-foreground">–</span>;
-  if (scalar(v)) return <span className="whitespace-pre-wrap">{String(v)}</span>;
+  if (scalar(v)) return <span className="whitespace-pre-wrap"><Text v={v} /></span>;
   if (Array.isArray(v)) {
     if (!v.length) return <span className="text-muted-foreground">None</span>;
-    if (v.every(scalar)) return <ul className="list-disc pl-6">{v.map((x, i) => <li key={i}>{String(x)}</li>)}</ul>;
+    if (v.every(scalar)) return <ul className="list-disc pl-6">{v.map((x, i) => <li key={i}><Text v={x} /></li>)}</ul>;
     return <ol className="flex flex-col gap-3">{v.map((x, i) => <li key={i} className="rounded-lg border p-3"><ContentView v={x} /></li>)}</ol>;
   }
   return (
     <dl className="flex flex-col gap-2">
-      {Object.entries(v as Record<string, unknown>).map(([k, x]) => (
+      {entries(v).map(([k, x]) => (
         <div key={k}><dt className="text-sm font-medium text-muted-foreground">{label(k)}</dt><dd><ContentView v={x} /></dd></div>
       ))}
     </dl>
@@ -39,7 +45,7 @@ export function contentText(v: unknown, depth = 0): string {
   if (v == null) return "";
   if (scalar(v)) return String(v);
   if (Array.isArray(v)) return v.map((x) => (scalar(x) ? `- ${x}` : contentText(x, depth))).join(depth ? "\n" : "\n\n");
-  return Object.entries(v as Record<string, unknown>).map(([k, x]) => (scalar(x) ? `${label(k)}: ${String(x ?? "")}` : `${label(k)}\n${contentText(x, depth + 1)}`)).join("\n");
+  return entries(v).map(([k, x]) => (scalar(x) ? `${label(k)}: ${String(x ?? "")}` : `${label(k)}\n${contentText(x, depth + 1)}`)).join("\n");
 }
 
 export function ArtifactViewer({ id }: { id: string }) {
@@ -74,7 +80,7 @@ export function ArtifactViewer({ id }: { id: string }) {
           {a.sources.length ? (
             <ul className="list-disc pl-6 text-sm">
               {a.sources.map((s, i) => (
-                <li key={s.url ?? i}>{s.url && /^https?:\/\//.test(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
+                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
               ))}
             </ul>
           ) : <p className="text-sm text-muted-foreground">No sources for this artifact.</p>}

@@ -48,6 +48,13 @@ it("lists agents from the API and disables one with a PATCH", async () => {
   expect((await screen.findAllByText("Disabled")).length).toBeGreaterThan(0);
 });
 
+it("says which model agents really use while the sidebar's pick replaces their own", async () => {
+  answers["GET /agents"] = [agent];
+  answers["GET /models"] = { active: "deepseek/deepseek-v4.1-flash", models: [] };
+  render(<AgentsList />);
+  expect((await screen.findByRole("note")).textContent).toMatch(/Every agent runs on deepseek\/deepseek-v4.1-flash right now/);
+});
+
 it("says when there are no agents yet", async () => {
   answers["GET /agents"] = [];
   render(<AgentsList />);

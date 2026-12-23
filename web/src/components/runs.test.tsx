@@ -31,7 +31,7 @@ beforeEach(() => {
     "/workspaces": [{ id: "w1", kind: "youtube", title: "YouTube", runningRuns: 1, pendingApprovals: 1 }],
     "/integrations": [{ id: "google_drive", name: "Google Drive", health: "needs_reauth", authorize: "app", canTest: true, hint: "" }],
     "/models*": { month: { calls: 7, inputTokens: 0, outputTokens: 0, costUsd: 0.4321 } },
-    "/approvals?status=pending": [],
+    "/approvals?status=pending&limit=200": [],
     "/runs*": empty,
   };
 });
@@ -45,7 +45,7 @@ it("dashboard: empty states when nothing has run yet", async () => {
 });
 
 it("dashboard: decisions, problems and runs from the API, each linking to its real run", async () => {
-  answers["/approvals?status=pending"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "youtube.ideas_to_script", runInput: { topic: "Backups" }, requestedAction: "gate_pick_idea", createdAt: new Date().toISOString() }];
+  answers["/approvals?status=pending&limit=200"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "youtube.ideas_to_script", runInput: { topic: "Backups" }, requestedAction: "gate_pick_idea", createdAt: new Date().toISOString() }];
   answers["/runs*"] = { items: [run({}), run({ id: "r2", status: "failed", input: { topic: "NAS" } })], nextCursor: null };
   render(<Dashboard />);
   expect(await screen.findByText("Pick idea")).toBeTruthy();
@@ -65,7 +65,7 @@ it("workflows: sends the filters to GET /runs, and says when nothing matches", a
 });
 
 it("notifications: waiting approvals and failed runs", async () => {
-  answers["/approvals?status=pending"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "p", runInput: { topic: "Backups" }, requestedAction: "gate_script", createdAt: "" }];
+  answers["/approvals?status=pending&limit=200"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "p", runInput: { topic: "Backups" }, requestedAction: "gate_script", createdAt: "" }];
   answers["/runs?limit=200&status=failed"] = { items: [run({ id: "r2", status: "failed", input: { topic: "NAS" } })], nextCursor: null };
   const { result } = renderHook(() => useNotices());
   await waitFor(() => expect(result.current).toEqual([

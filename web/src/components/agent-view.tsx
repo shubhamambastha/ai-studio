@@ -5,7 +5,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AgentEditor, formOf } from "@/components/agent-editor";
-import { EnabledBadge } from "@/components/agents-list";
+import { EnabledBadge, ModelOverride } from "@/components/agents-list";
 import { LoadError } from "@/components/load-state";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -43,6 +43,7 @@ export function AgentDetail({ id }: { id: string }) {
         <Button nativeButton={false} render={<Link href={`/agents/${agent.id}/edit`} />}><Pencil /> Edit</Button>
       </header>
       <p>{agent.purpose}</p>
+      <ModelOverride />
 
       <Section title="Instructions"><p className="whitespace-pre-wrap text-sm">{agent.systemPrompt}</p></Section>
 

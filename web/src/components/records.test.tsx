@@ -39,13 +39,15 @@ it("artifacts: the list from the API, its filters as query parameters, and the e
 it("artifact: structured content as headed fields, with its sources", async () => {
   answers["GET /artifacts/a1"] = {
     id: "a1", workspaceTitle: "YouTube", runId: "r1", pipelineName: "p", kind: "script", title: "The 3-2-1 rule", approved: false, createdAt: "2026-12-21T10:00:00Z",
-    content: { title: "The 3-2-1 rule", wordCount: 420, script: [{ section: "Hook", text: "If your server died tonight…" }], sources: [{ url: "https://restic.net", title: "restic" }] },
+    content: { title: "The 3-2-1 rule", wordCount: 420, script: [{ text: "If your server died tonight…", section: "Hook" }], url: "https://example.com/a", sources: [{ url: "https://restic.net", title: "restic" }] },
     metadata: null, uri: null, sources: [{ url: "https://restic.net", title: "restic" }],
   };
   render(<ArtifactViewer id="a1" />);
   expect(await screen.findByRole("heading", { name: "The 3-2-1 rule" })).toBeTruthy();
   expect(screen.getByText("Word count")).toBeTruthy();
-  expect(screen.getByText("If your server died tonight…")).toBeTruthy();
+  // Postgres returns `text` before `section`; the name still comes first.
+  expect(screen.getByText("Hook").compareDocumentPosition(screen.getByText("If your server died tonight…"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.getByRole("link", { name: "https://example.com/a" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "restic" }).getAttribute("href")).toBe("https://restic.net");
 });
 

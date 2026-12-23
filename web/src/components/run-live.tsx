@@ -97,7 +97,7 @@ export function LiveRun({ id }: { id: string }) {
 
       {pending && (
         <ApprovalCard key={pending.id} onDone={reload} a={{
-          id: pending.id, runId: run.id, workspaceTitle: ws?.title ?? "", pipelineName: pipeline, runInput: run.input,
+          id: pending.id, runId: run.id, runStatus: run.status, workspaceId: run.workspaceId, workspaceTitle: ws?.title ?? "", pipelineName: pipeline, runInput: run.input,
           requestedAction: pending.requestedAction, createdAt: pending.createdAt,
         }} />
       )}

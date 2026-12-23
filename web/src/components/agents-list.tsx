@@ -27,6 +27,12 @@ export const EnabledBadge = ({ on }: { on: boolean }) => (
   <Badge className={on ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}>{on ? "Enabled" : "Disabled"}</Badge>
 );
 
+/** Shown wherever an agent's own model is, while the sidebar's pick replaces it. */
+export function ModelOverride() {
+  const active = useApi<{ active: string | null }>("/models").data?.active;
+  return active ? <p role="note" className="rounded-lg bg-muted px-3 py-2 text-sm">Every agent runs on <span className="font-medium">{active}</span> right now, picked in the sidebar. An agent&apos;s own model is used again when you set that back to &ldquo;Each agent&apos;s own&rdquo;.</p> : null;
+}
+
 // GET /agents, with enable and disable through PATCH /agents/:id.
 export function AgentsList() {
   const { data, error, loading, reload } = useApi<AgentSummary[]>("/agents");
@@ -63,6 +69,7 @@ export function AgentsList() {
         <Filter label="Status" value={status} onChange={setStatus} options={[["enabled", "Enabled"], ["disabled", "Disabled"]]} />
         <Filter label="Provider" value={provider} onChange={setProvider} options={Object.entries(providers)} />
       </div>
+      <ModelOverride />
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
 
       {!shown.length ? (
