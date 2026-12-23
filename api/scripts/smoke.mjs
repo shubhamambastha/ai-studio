@@ -162,6 +162,27 @@ if (!token) {
   check('an artifact with no sources has an empty list', (await call('GET', `/artifacts/${art.id}`)).body.sources?.length === 0);
   check('an unknown artifact, and a malformed id -> 404', (await call('GET', '/artifacts/00000000-0000-4000-8000-000000000000')).status === 404 && (await call('GET', '/artifacts/nope')).status === 404);
 
+  // Assets: recorded by the media worker, listed for the owner.
+  const file = { source: 'drive', sourceRef: `smoke-${id}`, storageUri: `footage/smoke-${id}.mp4`, mimeType: 'video/mp4', sizeBytes: 4_800_000_000, sha256: 'a'.repeat(64) };
+  const asset = (await worker('POST', '/internal/assets', file)).body;
+  const assets = await call('GET', '/assets?source=drive&limit=1');
+  check('asset list: newest first, size as a number', assets.status === 200 && assets.body.items[0]?.id === asset.id && assets.body.items[0].sizeBytes === file.sizeBytes, JSON.stringify(assets.body).slice(0, 250));
+  check('assets: filter by source, bad source and cursor -> 400', !(await call('GET', '/assets?source=nas')).body.items.some((a) => a.id === asset.id) && (await call('GET', '/assets?source=x')).status === 400 && (await call('GET', '/assets?cursor=zzz')).status === 400);
+
+  // Instagram drafts: entries of one artifact, each with its own published mark.
+  const set = (await worker('POST', '/internal/artifacts', { runId: id, stepId: s1.id, kind: 'instagram_drafts', content: { hooks: [{ text: 'Hook A' }, { text: 'Hook B' }], captions: [{ text: 'Caption' }], cta: 'Save this' } })).body;
+  const drafts = async () => (await call('GET', '/drafts')).body.filter((d) => d.artifactId === set.id);
+  const mark = (index, published) => call('PATCH', `/drafts/${set.id}`, { kind: 'hook', index, published });
+  check('drafts: one per hook, caption and call to action', (await drafts()).map((d) => d.text).join() === 'Hook A,Hook B,Caption,Save this');
+  check('a draft that is not approved can\'t be marked -> 422', (await mark(1, true)).status === 422);
+  await worker('PATCH', `/internal/artifacts/${set.id}`, { approved: true });
+  const marked = await mark(1, true);
+  check('mark as published', marked.status === 200 && !!marked.body.publishedAt && (await drafts()).filter((d) => d.publishedAt).map((d) => d.text).join() === 'Hook B', JSON.stringify(marked.body));
+  check('marking again keeps the first time', (await mark(1, true)).body.publishedAt === marked.body.publishedAt);
+  check('take the mark back', (await mark(1, false)).body.publishedAt === null && (await drafts()).every((d) => !d.publishedAt));
+  check('no such draft, or not a drafts artifact -> 404', (await mark(9, true)).status === 404 && (await call('PATCH', `/drafts/${art.id}`, { kind: 'hook', index: 0, published: true })).status === 404);
+  check('both marks are audited', (await call('GET', '/audit-events?action=draft&limit=200')).body.items.filter((e) => e.target === set.id).map((e) => e.action).join() === 'draft.unpublished,draft.published');
+
   const gate = { runId: id, stepId: s1.id, key: `${id}:gate1:0`, action: 'approve_idea', preview: { ideas: [] } };
   const a1 = (await worker('POST', '/internal/approvals', gate)).body;
   const a2 = (await worker('POST', '/internal/approvals', gate)).body;

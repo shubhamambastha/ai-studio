@@ -1,7 +1,5 @@
 import type { StepStatus } from "@/lib/runs";
 
-export const when = (d: number) => (d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`);
-
 // Status label colours. The label text always shows too, so colour is never the only signal.
 export const runTone: Record<StepStatus, string> = {
   queued: "bg-muted text-muted-foreground",

@@ -70,7 +70,7 @@ erDiagram
 
 ### Outputs and memory
 
-**`artifacts`:** saved outputs. Columns: `id`, `run_id`, `step_id`, `workspace_id`, `kind` (for example `ideas`, `research`, `script`, `brief`, `market_research`, `stack_options`, `prd`, `user_stories`, `ticket_batch`, `shot_list`, `instagram_drafts`), `uri` (media only), `content` (jsonb: structured output; one of `uri` and `content` is set), `checksum`, `metadata` (jsonb), `approved`, `approved_at`, `created_at`. Structures are in [output-schemas.md](output-schemas.md).
+**`artifacts`:** saved outputs. Columns: `id`, `run_id`, `step_id`, `workspace_id`, `kind` (for example `ideas`, `research`, `script`, `brief`, `market_research`, `stack_options`, `prd`, `user_stories`, `ticket_batch`, `shot_list`, `instagram_drafts`), `uri` (media only), `content` (jsonb: structured output; one of `uri` and `content` is set), `checksum`, `metadata` (jsonb; `published` holds when each Instagram draft was marked as posted), `approved`, `approved_at`, `created_at`. Structures are in [output-schemas.md](output-schemas.md).
 
 **`memories`:** what the workspace remembers. Columns: `id`, `workspace_id`, `kind` (`brand`, `fact`, `feedback`, `decision`), `content`, `source_artifact_id`, `confidence`, `expires_at`, `embedding` (vector 1536), `embedding_model`, `updated_at` and `edited_by` (set by an edit), `created_at`. Written only from approved artifacts, explicit user edits, or rejection notes.
 

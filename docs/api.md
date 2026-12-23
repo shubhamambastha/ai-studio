@@ -240,6 +240,23 @@ A list item is `{ id, workspaceId, workspaceTitle, runId, pipelineName, stepId, 
 
 `GET /artifacts/:id` adds `content` (the structured output, as in [output-schemas.md](output-schemas.md)), `metadata`, `checksum`, `uri` (media only), and `sources`: the `sources` list inside the content, or `[]` when it has none. A missing artifact and a malformed ID both answer `404`.
 
+### Instagram drafts
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/drafts` | Every hook, caption and call to action in the newest 100 `instagram_drafts` artifacts, newest set first |
+| `PATCH` | `/drafts/:artifactId` | Body `{ kind, index, published }`. Records that you posted that draft yourself, or takes it back. The app never publishes |
+
+A draft is `{ id, artifactId, kind, index, text, title, approved, publishedAt, createdAt }`. `kind` is `hook`, `caption` or `cta`, and `index` is its place in the artifact's list (always `0` for `cta`). `approved` is the artifact's. The mark is kept in the artifact's `metadata.published`, and marking twice keeps the first time. A draft that is not approved answers `422` `DRAFT_NOT_APPROVED`, and an unknown one `404`.
+
+## Assets
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/assets?source=&limit=&cursor=` | Footage and renders, newest first. `source` is `drive`, `nas` or `render`. `limit` is 50 by default and 200 at most |
+
+Read-only: the media worker records files through `/internal/assets`. The list returns `{ items, nextCursor }`. An item is `{ id, storageUri, mimeType, sizeBytes, source, rightsNote, retentionState, createdAt }`. `mimeType`, `sizeBytes` and `rightsNote` can be `null`.
+
 ## Memories
 
 Every memory request names its workspace, and a memory is found only inside it. A memory from another workspace answers `404`, even by its ID (ME-04). Routes for one item take `workspaceId` as a query parameter.
@@ -290,6 +307,7 @@ There is no route that changes or deletes an event, and the application's databa
 | `run.step_retry_requested`, `run.step_retry_reverted` | A step retry, and its undo | `requested`, `queue_unavailable` |
 | `agent.created`, `agent.updated` | An agent is created or edited. `detail.changed` lists the fields | `created`, `updated` |
 | `memory.created`, `memory.updated`, `memory.deleted` | A memory item changes. The delete event is the tombstone | `created`, `updated`, `deleted` |
+| `draft.published`, `draft.unpublished` | An Instagram draft is marked as posted, or the mark is taken back. `target` is the artifact and `detail.draft` the entry, such as `hook:1` | `published`, `unpublished` |
 | `external_action.sent` | A call to the outside world finished. `detail` has the provider, action type and key | `succeeded` or `failed` |
 
 Policy changes will be audited when `PATCH /approval-policies/:id` is built.
