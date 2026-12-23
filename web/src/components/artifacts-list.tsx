@@ -5,18 +5,24 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { when } from "@/lib/format";
-import type { Artifact } from "@/lib/mock-artifacts";
+import { LoadError, Loading } from "@/components/load-state";
+import { outputSchemas } from "@/lib/agents";
+import { kindLabel, useArtifacts } from "@/lib/artifacts";
+import { midnight } from "@/lib/format";
+import { useWorkspaces } from "@/lib/workspaces";
 
-const uniq = (xs: string[]) => [...new Set(xs)];
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
 
-export function ArtifactsList({ items }: { items: Artifact[] }) {
+// GET /artifacts, newest first. The filters go to the API as query parameters.
+export function ArtifactsList() {
   const [kind, setKind] = useState("");
   const [ws, setWs] = useState("");
   const [range, setRange] = useState("");
+  const [approved, setApproved] = useState("");
+  const query = [kind && `&kind=${kind}`, ws && `&workspaceId=${ws}`, range && `&from=${midnight(Number(range))}`, approved && `&approved=${approved}`].join("");
+  const { data, error, loading, reload } = useArtifacts(query);
+  const workspaces = useWorkspaces().data ?? [];
 
-  const shown = items.filter((a) => (!kind || a.kind === kind) && (!ws || a.workspace === ws) && (!range || a.daysAgo <= Number(range)));
   const sel = (label: string, value: string, set: (v: string) => void, options: [string, string][]) => (
     <select aria-label={label} className={selectCls} value={value} onChange={(e) => set(e.target.value)}>
       <option value="">{label}: all</option>
@@ -27,30 +33,33 @@ export function ArtifactsList({ items }: { items: Artifact[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        {sel("Kind", kind, setKind, uniq(items.map((a) => a.kind)).map((k) => [k, k]))}
-        {sel("Workspace", ws, setWs, uniq(items.map((a) => a.workspace)).map((k) => [k, k]))}
+        {sel("Kind", kind, setKind, outputSchemas.map((k) => [k, kindLabel(k)]))}
+        {sel("Workspace", ws, setWs, workspaces.map((w) => [w.id, w.title]))}
         {sel("Date", range, setRange, [["7", "Last 7 days"], ["30", "Last 30 days"]])}
+        {sel("Approved", approved, setApproved, [["true", "Approved"], ["false", "Not approved"]])}
       </div>
 
-      {!items.length ? (
-        <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-          <FileText className="size-8" /><p>Artifacts appear here after a run.</p>
-        </CardContent></Card>
-      ) : !shown.length ? (
-        <p className="text-muted-foreground">No artifacts match these filters.</p>
+      {loading ? <Loading what="artifacts" /> : error ? <LoadError what="artifacts" error={error} reload={reload} /> : !data?.items.length ? (
+        query ? <p className="text-muted-foreground">No artifacts match these filters.</p> : (
+          <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+            <FileText className="size-8" /><p>Artifacts appear here after a run.</p>
+          </CardContent></Card>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
-          {shown.map((a) => (
+          {data.items.map((a) => (
             <li key={a.id}>
               <Link href={`/artifacts/${a.id}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
                 <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Badge className="bg-secondary text-secondary-foreground">{a.kind}</Badge>
+                  <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
+                  {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
                   <span className="font-medium">{a.title}</span>
-                  <span className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">{a.workspace} · {a.run} · {when(a.daysAgo)}</span>
+                  <span className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
                 </CardContent></Card>
               </Link>
             </li>
           ))}
+          {data.nextCursor && <li className="text-sm text-muted-foreground">Showing the newest {data.items.length} artifacts.</li>}
         </ul>
       )}
     </div>

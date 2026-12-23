@@ -21,3 +21,11 @@ export function bytes(n: number) {
 }
 
 export const age = (hours: number) => (hours < 24 ? `${hours} h` : `${Math.floor(hours / 24)} d`);
+
+/** Local midnight `days` ago, for the API's `from` filters. Midnight, so the query is the same on every render. */
+export function midnight(days: number) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - days);
+  return d.toISOString();
+}

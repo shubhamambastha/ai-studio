@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ContentView } from "@/components/artifact-viewer";
 import { GatePanel } from "@/components/gate-panel";
 import { api, describe } from "@/lib/api";
 import { age } from "@/lib/format";
@@ -67,10 +68,9 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
                 <p className="text-sm text-muted-foreground">Approving creates these in ClickUp. This is the exact list.</p>
               </>
             ) : content ? (
-              // ponytail: raw output until the run screen renders each artifact kind; reuse that renderer here then.
               <details className="rounded-lg bg-muted/60 p-3 text-sm">
                 <summary className="cursor-pointer">Show the output to review</summary>
-                <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap">{JSON.stringify(content, null, 2)}</pre>
+                <div className="mt-2 max-h-[32rem] overflow-auto"><ContentView v={content} /></div>
               </details>
             ) : null}
           </GatePanel>

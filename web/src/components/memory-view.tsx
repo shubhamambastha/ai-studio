@@ -10,61 +10,75 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { when } from "@/lib/format";
-import { kindHelp, kinds, workspaces, type Kind, type Memory } from "@/lib/mock-memory";
+import { LoadError, Loading } from "@/components/load-state";
+import { api, describe } from "@/lib/api";
+import { kindHelp, kindName, memoryKinds, useMemories, type Memory, type MemoryKind } from "@/lib/memories";
+import { useWorkspaces } from "@/lib/workspaces";
 
 const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const MAX = 5000; // api/src/memories/memories.schema.ts
 
-export function MemoryView({ initial }: { initial: Memory[] }) {
-  const [items, setItems] = useState(initial);
-  const [ws, setWs] = useState(workspaces[0]);
+// One workspace's memories: GET /memories?workspaceId=, with add (POST), edit (PATCH) and delete (DELETE). Every request
+// names the workspace, and the API finds a memory only inside it.
+export function MemoryView() {
+  const workspaces = useWorkspaces();
+  const [picked, setPicked] = useState("");
+  const ws = workspaces.data?.find((w) => w.id === picked) ?? workspaces.data?.[0];
+  const memories = useMemories(ws?.id);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ text: "", kind: "Facts" as Kind });
+  const [draft, setDraft] = useState({ content: "", kind: "fact" as MemoryKind });
   const [deleting, setDeleting] = useState<Memory | null>(null);
-  const [add, setAdd] = useState({ text: "", kind: "Facts" as Kind });
-  const [error, setError] = useState("");
+  const [add, setAdd] = useState({ content: "", kind: "fact" as MemoryKind });
+  const [error, setError] = useState<{ where: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const mine = items.filter((m) => m.workspace === ws);
+  if (workspaces.loading) return <Loading what="workspaces" />;
+  if (workspaces.error) return <LoadError what="workspaces" error={workspaces.error} reload={workspaces.reload} />;
+  if (!ws) return <p className="text-muted-foreground">No workspaces yet. Run the seed on the API to create them.</p>;
+  const scope = `workspaceId=${ws.id}`;
 
-  function startEdit(m: Memory) { setEditing(m.id); setDraft({ text: m.text, kind: m.kind }); setError(""); }
-  function save() {
-    if (!draft.text.trim()) return setError("Text can't be empty.");
-    setItems((xs) => xs.map((m) => (m.id === editing ? { ...m, ...draft, text: draft.text.trim() } : m))); // real app: PATCH /memories/:id
-    setEditing(null); setError("");
+  async function send(where: string, fn: () => Promise<unknown>) {
+    setBusy(true); setError(null);
+    try { await fn(); memories.reload(); return true; } catch (e) { setError({ where, text: describe(e) }); return false; } finally { setBusy(false); }
   }
-  function addNote(e: React.FormEvent) {
+  async function save() {
+    if (!draft.content.trim()) return setError({ where: "edit", text: "Text can't be empty." });
+    if (await send("edit", () => api(`/memories/${editing}?${scope}`, { method: "PATCH", body: { content: draft.content.trim(), kind: draft.kind } }))) setEditing(null);
+  }
+  async function addNote(e: React.FormEvent) {
     e.preventDefault();
-    if (!add.text.trim()) return;
-    setItems((xs) => [{ id: `m${Date.now()}`, workspace: ws, kind: add.kind, text: add.text.trim(), daysAgo: 0 }, ...xs]);
-    setAdd({ ...add, text: "" });
+    if (!add.content.trim()) return;
+    if (await send("add", () => api("/memories", { method: "POST", body: { workspaceId: ws!.id, kind: add.kind, content: add.content.trim() } }))) setAdd({ ...add, content: "" });
   }
+  const failure = (where: string) => error?.where === where && <p role="alert" className="text-sm text-destructive">{error.text}</p>;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label="Workspace" className={selectCls} value={ws} onChange={(e) => { setWs(e.target.value); setEditing(null); }}>
-          {workspaces.map((w) => <option key={w}>{w}</option>)}
+        <select aria-label="Workspace" className={selectCls} value={ws.id} onChange={(e) => { setPicked(e.target.value); setEditing(null); setError(null); }}>
+          {workspaces.data?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
         </select>
-        <p className="text-sm text-muted-foreground">Memories from other workspaces are never used in {ws}.</p>
+        <p className="text-sm text-muted-foreground">Memories from other workspaces are never used in {ws.title}.</p>
       </div>
 
       <form onSubmit={addNote} className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-60 flex-1 flex-col gap-1.5">
           <label htmlFor="new-note" className="text-sm font-medium">Add a note</label>
-          <Textarea id="new-note" rows={2} value={add.text} onChange={(e) => setAdd({ ...add, text: e.target.value })} placeholder="Something the agents should remember" />
+          <Textarea id="new-note" rows={2} maxLength={MAX} value={add.content} onChange={(e) => setAdd({ ...add, content: e.target.value })} placeholder="Something the agents should remember" />
         </div>
-        <select aria-label="Kind of new note" className={selectCls} value={add.kind} onChange={(e) => setAdd({ ...add, kind: e.target.value as Kind })}>
-          {kinds.map((k) => <option key={k}>{k}</option>)}
+        <select aria-label="Kind of new note" className={selectCls} value={add.kind} onChange={(e) => setAdd({ ...add, kind: e.target.value as MemoryKind })}>
+          {memoryKinds.map((k) => <option key={k} value={k}>{kindName[k]}</option>)}
         </select>
-        <Button type="submit" disabled={!add.text.trim()}>Add</Button>
+        <Button type="submit" disabled={busy || !add.content.trim()}>Add</Button>
+        <div className="basis-full">{failure("add")}</div>
       </form>
 
-      {kinds.map((kind) => {
-        const group = mine.filter((m) => m.kind === kind);
+      {memories.loading ? <Loading what="memories" /> : memories.error ? <LoadError what="memories" error={memories.error} reload={memories.reload} /> : memoryKinds.map((kind) => {
+        const group = (memories.data ?? []).filter((m) => m.kind === kind);
         return (
           <section key={kind} aria-labelledby={`k-${kind}`}>
             <Card>
-              <CardHeader><CardTitle id={`k-${kind}`} className="text-xl">{kind}</CardTitle></CardHeader>
+              <CardHeader><CardTitle id={`k-${kind}`} className="text-xl">{kindName[kind]}</CardTitle></CardHeader>
               <CardContent>
                 {!group.length ? (
                   <p className="text-sm text-muted-foreground">Nothing here yet. {kindHelp[kind]}</p>
@@ -74,24 +88,24 @@ export function MemoryView({ initial }: { initial: Memory[] }) {
                       <li key={m.id} className="flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0">
                         {editing === m.id ? (
                           <>
-                            <Textarea aria-label="Memory text" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} aria-invalid={!!error} />
-                            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                            <Textarea aria-label="Memory text" maxLength={MAX} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} aria-invalid={error?.where === "edit"} />
+                            {failure("edit")}
                             <div className="flex flex-wrap gap-2">
-                              <select aria-label="Kind" className={selectCls} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Kind })}>
-                                {kinds.map((k) => <option key={k}>{k}</option>)}
+                              <select aria-label="Kind" className={selectCls} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as MemoryKind })}>
+                                {memoryKinds.map((k) => <option key={k} value={k}>{kindName[k]}</option>)}
                               </select>
-                              <Button onClick={save}>Save</Button>
-                              <Button variant="outline" onClick={() => { setEditing(null); setError(""); }}>Cancel</Button>
+                              <Button disabled={busy} onClick={() => void save()}>Save</Button>
+                              <Button variant="outline" onClick={() => { setEditing(null); setError(null); }}>Cancel</Button>
                             </div>
                           </>
                         ) : (
                           <>
-                            <p>{m.text}</p>
+                            <p className="whitespace-pre-wrap">{m.content}</p>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                              <span>{m.artifactId ? <Link href={`/artifacts/${m.artifactId}`} className="underline">From an artifact</Link> : "You wrote this"}</span>
-                              <span>{when(m.daysAgo)}</span>
+                              <span>{m.sourceArtifactId ? <Link href={`/artifacts/${m.sourceArtifactId}`} className="underline">From an artifact</Link> : "You wrote this"}</span>
+                              <span>{new Date(m.updatedAt ?? m.createdAt).toLocaleDateString()}</span>
                               <span className="ml-auto flex gap-1">
-                                <Button variant="ghost" size="sm" onClick={() => startEdit(m)}><Pencil /> Edit</Button>
+                                <Button variant="ghost" size="sm" onClick={() => { setEditing(m.id); setDraft({ content: m.content, kind: m.kind }); setError(null); }}><Pencil /> Edit</Button>
                                 <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(m)}><Trash2 /> Delete</Button>
                               </span>
                             </div>
@@ -106,16 +120,17 @@ export function MemoryView({ initial }: { initial: Memory[] }) {
           </section>
         );
       })}
+      {failure("delete")}
 
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this memory?</AlertDialogTitle>
-            <AlertDialogDescription>“{deleting?.text}” will be removed. This can&apos;t be undone.</AlertDialogDescription>
+            <AlertDialogDescription>“{deleting?.content}” will be removed. This can&apos;t be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setItems((xs) => xs.filter((m) => m.id !== deleting?.id)); setDeleting(null); }}>Delete</AlertDialogAction>
+            <AlertDialogAction onClick={() => { const m = deleting; setDeleting(null); if (m) void send("delete", () => api(`/memories/${m.id}?${scope}`, { method: "DELETE" })); }}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

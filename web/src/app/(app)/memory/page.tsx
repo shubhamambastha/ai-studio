@@ -1,5 +1,4 @@
 import { MemoryView } from "@/components/memory-view";
-import { memories } from "@/lib/mock-memory";
 
 export default function MemoryPage() {
   return (
@@ -8,7 +7,7 @@ export default function MemoryPage() {
         <h1 className="text-2xl font-semibold">Memory</h1>
         <p className="text-muted-foreground">What each workspace remembers. Edit or delete anything that is wrong.</p>
       </header>
-      <MemoryView initial={memories} />
+      <MemoryView />
     </div>
   );
 }
