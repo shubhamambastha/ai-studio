@@ -1,4 +1,4 @@
-// Static data for the Step 1 shell. Mirrors the `assets` table (db/migrations/003_assets.sql).
+// Demo data: the API has no route for this yet. The screen says so (components/demo-notice.tsx). Mirrors the `assets` table (db/migrations/003_assets.sql).
 // Binary files stay on the NAS or Drive; the app only holds records.
 export type Asset = {
   id: string; name: string; storageUri: string; mime: string; sizeBytes: number;

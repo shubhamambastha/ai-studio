@@ -1,7 +1,9 @@
-// Static data for the Step 1 shell. Replaced by the API client in Step 2.
+// Demo data: the API has no route for this yet. The screen says so (components/demo-notice.tsx).
 // Mirrors the tables in docs/VIDEO-EDITING-EXPERIENCE.md: scenes with source timecodes, transcript segments, versions.
 import { addVersion, applyProposal, makeProposal, type Line, type Scene, type Version } from "@/lib/editing";
 
+/** The one demo run with an editing workspace. Real runs never link here. */
+export const demoRun = { id: "run-1", name: "Home server tour" };
 export const DURATION = 521; // 08:41
 
 const scene = (n: number, start: number, end: number, summary: string, decisions: string[] = [], effects: string[] = [], broll: string[] = []): Scene =>

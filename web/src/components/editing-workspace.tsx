@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { GatePanel } from "@/components/gate-panel";
 import { addVersion, applyProposal, clock, makeProposal, sceneAt, type Line, type Proposal, type SceneStatus, type Version } from "@/lib/editing";
 import { DURATION } from "@/lib/mock-editing";
+import { DemoNotice } from "@/components/demo-notice";
 import { cn } from "@/lib/utils";
 
 const statusTone: Record<SceneStatus, string> = {
@@ -21,9 +22,9 @@ const statusTone: Record<SceneStatus, string> = {
 const lineActions = ["Remove", "Shorten", "Add zoom", "Add B-roll", "Highlight"] as const;
 const examples = ["Make this section shorter", "Add B-roll showing a home server rack", "Make the captions cleaner"];
 
-type Props = { runId: string; title: string; transcript: Line[]; initialVersions: Version[] };
+type Props = { title: string; transcript: Line[]; initialVersions: Version[] };
 
-export function EditingWorkspace({ runId, title, transcript, initialVersions }: Props) {
+export function EditingWorkspace({ title, transcript, initialVersions }: Props) {
   const [versions, setVersions] = useState(initialVersions);
   const [viewId, setViewId] = useState(initialVersions[initialVersions.length - 1].id);
   const [selectedScene, setSelectedScene] = useState("s1");
@@ -68,7 +69,8 @@ export function EditingWorkspace({ runId, title, transcript, initialVersions }: 
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4">
-      <Link href={`/runs/${runId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Run</Link>
+      <Link href="/workflows" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Workflows</Link>
+      <DemoNotice>This cut is a sample. Changes here aren&apos;t saved, and it isn&apos;t one of your runs.</DemoNotice>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{title}</h1>
         <Badge className="bg-secondary text-secondary-foreground">Viewing V{view.n}</Badge>

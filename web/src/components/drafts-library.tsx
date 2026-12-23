@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Check, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +54,7 @@ export function DraftsLibrary({ initial }: { initial: Draft[] }) {
                 </div>
                 <p className="whitespace-pre-wrap">{d.text}</p>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  <span>From {d.artifactId ? <Link href={`/artifacts/${d.artifactId}`} className="underline">{d.source}</Link> : d.source}</span>
+                  <span>From {d.source}</span>
                   <span className="ml-auto flex gap-2">
                     <CopyButton text={d.text} label="Copy text" />
                     {d.status === "Approved" && <Button size="sm" onClick={() => markPublished(d.id)}><Check /> Mark as published</Button>}
