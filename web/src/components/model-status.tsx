@@ -18,6 +18,8 @@ export type ModelStatusData = {
 export const usd = (n: number) => `$${n > 0 && n < 0.01 ? n.toFixed(4) : n.toFixed(2)}`;
 export const tokens = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
+export const modelCalls = (n: number) => `${n} model ${n === 1 ? "call" : "calls"}`;
+
 // Bottom of the sidebar: the model agents use (pick one for all of them), and what model calls have cost today and this month.
 export function ModelStatus() {
   const [data, setData] = useState<ModelStatusData>();

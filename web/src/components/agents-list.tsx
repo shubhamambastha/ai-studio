@@ -76,15 +76,15 @@ export function AgentsList() {
           <Card className="hidden md:block"><CardContent className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
-                <tr>{["Name", "Workspace", "Provider / model", "Status", ""].map((h) => <th key={h} className="pb-2 font-medium">{h}</th>)}</tr>
+                <tr>{["Name", "Workspace", "Provider / model", "Status", ""].map((h) => <th key={h} className="pb-2 pr-4 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-t">
-                    <td className="py-3"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
-                    <td>{wsTitle(a.workspaceId)}</td>
-                    <td>{providers[a.provider]} · {a.model}</td>
-                    <td><EnabledBadge on={a.enabled} /></td>
+                    <td className="py-3 pr-4"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
+                    <td className="whitespace-nowrap pr-4">{wsTitle(a.workspaceId)}</td>
+                    <td className="pr-4">{providers[a.provider]} · {a.model}</td>
+                    <td className="pr-4"><EnabledBadge on={a.enabled} /></td>
                     <td className="text-right">{toggleBtn(a)}</td>
                   </tr>
                 ))}

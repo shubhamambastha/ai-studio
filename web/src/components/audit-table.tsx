@@ -78,7 +78,7 @@ export function AuditTable() {
         {!shown.length ? (
           <p className="py-8 text-center text-muted-foreground">{filtered ? "No events match these filters." : "No events yet."}</p>
         ) : (
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>{["Time", "Actor", "Action", "Target", "Outcome"].map((h) => <th key={h} className="pb-2 font-medium">{h}</th>)}</tr>
             </thead>
@@ -88,7 +88,7 @@ export function AuditTable() {
                   <td className="whitespace-nowrap py-3 pr-3 text-muted-foreground">{new Date(e.createdAt).toLocaleString()}</td>
                   <td className="pr-3">{e.actor}</td>
                   <td className="pr-3">{e.action}</td>
-                  <td className="max-w-56 truncate pr-3 font-mono text-xs" title={e.target ?? ""}>{e.target ?? "–"}</td>
+                  <td className="max-w-36 truncate pr-3 font-mono text-xs" title={e.target ?? ""}>{e.target ?? "–"}</td>
                   <td><Badge className={bad.test(e.outcome) ? "bg-destructive/15 text-destructive" : "bg-secondary text-secondary-foreground"}>{e.outcome}</Badge></td>
                 </tr>
               ))}

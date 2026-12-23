@@ -22,6 +22,9 @@ export function describe(e: unknown): string {
   return e.body.message ?? "That didn't work. Try again.";
 }
 
+/** Sent on `window` after a write succeeds, so counts that stay on screen can reload (useLive in lib/use-api.ts). */
+export const WRITE_EVENT = "api:write";
+
 type Options = { method?: string; body?: unknown; idempotencyKey?: string; signal?: AbortSignal };
 
 export async function api<T = void>(path: string, { method = "GET", body, idempotencyKey, signal }: Options = {}): Promise<T> {
@@ -37,6 +40,7 @@ export async function api<T = void>(path: string, { method = "GET", body, idempo
     throw new ApiError(0, { message: "Can't reach the server." });
   }
 
+  if (res.ok && method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new Event(WRITE_EVENT));
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   let data: unknown;

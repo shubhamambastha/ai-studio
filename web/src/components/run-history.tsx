@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
 import { LoadError } from "@/components/load-state";
-import { usd } from "@/components/model-status";
+import { modelCalls, usd } from "@/components/model-status";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StatusBadge } from "@/components/workflows-list";
@@ -53,7 +53,7 @@ export function RunHistory({ id }: { id: string }) {
             <CardHeader><CardTitle className="text-xl">Totals</CardTitle></CardHeader>
             <CardContent className="grid gap-6 sm:grid-cols-3">
               <div><div className="text-sm text-muted-foreground">Tokens</div><div className="text-2xl font-semibold">{n(totals.inputTokens + totals.outputTokens)}</div><div className="text-sm text-muted-foreground">{n(totals.inputTokens)} in · {n(totals.outputTokens)} out</div></div>
-              <div><div className="text-sm text-muted-foreground">Cost</div><div className="text-2xl font-semibold">{usd(Number(totals.costUsd))}</div><div className="text-sm text-muted-foreground">of {usd(Number(r.budgetUsd))} budget · {totals.calls} model calls</div></div>
+              <div><div className="text-sm text-muted-foreground">Cost</div><div className="text-2xl font-semibold">{usd(Number(totals.costUsd))}</div><div className="text-sm text-muted-foreground">of {usd(Number(r.budgetUsd))} budget · {modelCalls(totals.calls)}</div></div>
               <div><div className="text-sm text-muted-foreground">By provider</div>
                 <ul className="text-sm">{totals.byProvider.map((p) => <li key={p.provider}>{p.provider}: {usd(Number(p.costUsd))}</li>)}</ul></div>
             </CardContent>
@@ -66,7 +66,7 @@ export function RunHistory({ id }: { id: string }) {
                   <details open={x.status === "failed"}>
                     <summary className="flex cursor-pointer flex-wrap items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-ring">
                       <span className="font-medium">{human(x.name)}</span>
-                      {x.agentName && <span className="text-sm text-muted-foreground">{x.agentName}</span>}
+                      {x.agentName && x.agentName.toLowerCase() !== human(x.name).toLowerCase() && <span className="text-sm text-muted-foreground">{x.agentName}</span>}
                       <StatusBadge s={x.status} />
                       {x.attempts > 1 && <span className="text-sm text-muted-foreground">{x.attempts} attempts</span>}
                       <span className="ml-auto text-sm text-muted-foreground">{sec(x.durationMs)} · {usd(Number(x.costUsd))}</span>

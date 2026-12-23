@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
-import { usd, type ModelStatusData } from "@/components/model-status";
+import { modelCalls, usd, type ModelStatusData } from "@/components/model-status";
 import { Cost, StatusBadge } from "@/components/workflows-list";
 import { WorkspacesPanel } from "@/components/workspaces-panel";
 import { approvalAbout, approvalTitle, hoursSince, usePendingApprovalList } from "@/lib/approvals";
@@ -102,7 +102,7 @@ export function Dashboard() {
         <Card><CardContent className="flex flex-col gap-1">
           <span className="text-sm text-muted-foreground">Spend this month</span>
           <span className="text-3xl font-semibold">{month ? usd(month.costUsd) : "–"}</span>
-          {month && <span className="text-sm text-muted-foreground">{month.calls} model calls</span>}
+          {month && <span className="text-sm text-muted-foreground">{modelCalls(month.calls)}</span>}
         </CardContent></Card>
       </section>
 

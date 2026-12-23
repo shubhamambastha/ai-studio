@@ -10,7 +10,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ApprovalCard } from "@/components/approvals-list";
-import { tokens, usd } from "@/components/model-status";
+import { modelCalls, tokens, usd } from "@/components/model-status";
 import { StatusBadge } from "@/components/workflows-list";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -71,7 +71,7 @@ export function LiveRun({ id }: { id: string }) {
         )}
       </header>
       <p className="text-sm text-muted-foreground">
-        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, `${run.totals.modelCalls} model calls`,
+        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, modelCalls(run.totals.modelCalls),
           used ? `${tokens(used)} tokens` : null, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
       </p>
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
