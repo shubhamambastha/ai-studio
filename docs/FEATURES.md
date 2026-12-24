@@ -95,7 +95,8 @@ Memory is written only from approved artifacts, explicit edits in the Memory scr
 | ID | Feature | Status | Notes |
 |---|---|---|---|
 | YT-01 | Idea generation from a topic and the brand profile; each idea has a rationale | MVP | |
-| YT-02 | Competitor scan over channels or videos you list: titles, topics, publish dates, sources | MVP | Needs a data source (open decision). No claim of full coverage |
+| YT-02 | Competitor scan over channels or videos you list: titles, topics, publish dates, sources | MVP | YouTube Data API. No claim of full coverage |
+| YT-13 | Competitors page: save channels, see their most viewed recent videos, and turn up to 5 picked videos into original ideas and a script | MVP | Pipeline `youtube.competitor_ideas`. Needs `YOUTUBE_API_KEY` |
 | YT-03 | Script draft: outline and full script, citing research | MVP | |
 | YT-04 | Shot list from the approved script | Next | |
 | YT-05 | Footage intake from a Drive link or NAS path, with validation and malware scan | MVP | |

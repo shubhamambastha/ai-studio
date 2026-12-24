@@ -35,12 +35,12 @@ const labelOf = (name: string) => {
 // API's validation error lands on that field. Add a select when a schema gets an `enum`.
 export function fieldsOf(schema: InputSchema): Field[] {
   const required = new Set(schema.required ?? []);
-  return Object.entries(schema.properties ?? {}).map(([name, p]) => {
+  return Object.entries(schema.properties ?? {}).map<Field>(([name, p]) => {
     const artifactKind = p["x-artifactKind"];
     const kind = artifactKind ? "artifact" : p.type === "integer" || p.type === "number" ? "number" : p.type === "array" ? "list" : (p.maxLength ?? 0) > 500 ? "textarea" : "text";
     const initial = p.default === undefined ? undefined : Array.isArray(p.default) ? p.default.join("\n") : String(p.default);
     return { name, label: p.title ?? labelOf(name), help: p.description ?? (kind === "list" ? "One per line." : undefined), kind, artifactKind, required: required.has(name), initial };
-  });
+  }).sort((a, b) => Number(b.required) - Number(a.required)); // the database doesn't keep the schema's order, so what must be filled in comes first
 }
 
 /** The run's input from what was typed. Blanks are left out so the schema's defaults apply. Lists are one item per line. */

@@ -101,6 +101,10 @@ export class FakeApi implements InternalApi {
     const bad = results.filter((r) => !r.ok);
     return { status: bad.length ? 'partial' : 'done', listId: 'list-1', results, error: bad.length ? `${bad.length} of ${results.length} tasks failed` : undefined };
   }
+  youtube = { videos: [] as { id: string; durationSeconds?: number }[] };
+  async youtubeRead(a: { input: { videos?: string[] } }) {
+    return { videos: this.youtube.videos.filter((v) => a.input.videos?.some((x) => x.includes(v.id))) };
+  }
   async recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }) {
     this.modelCalls.push(r);
   }

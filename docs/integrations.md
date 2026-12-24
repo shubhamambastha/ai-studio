@@ -13,7 +13,7 @@
 | Integration | Used for | Phase | Connects through | Main limit |
 |---|---|---|---|---|
 | Anthropic, OpenAI, Google Gemini | Agent reasoning, embeddings | MVP | Worker, via LangChain.js | Provider spend caps and rate limits |
-| YouTube Data API | Competitor reads, channel and video metadata | MVP | Worker, `youtube_read` tool | Daily quota per Google Cloud project |
+| YouTube Data API | Competitor reads, channel and video metadata | MVP | API: the Competitors page, and the worker's `youtube_read` tool | Daily quota per Google Cloud project |
 | Web search | Current facts for research agents | MVP | Worker tool | Provider or search API limits. Decided: start with the provider's built-in search |
 | ClickUp | Product tickets | MVP | n8n, with approval | 100 requests per minute per token on lower plans |
 | Telegram | Notifications | MVP | n8n | Per-chat and bulk send limits |
@@ -35,19 +35,21 @@
 
 **Purpose:** read competitor channels and videos you list, and your own channel's metadata if you choose.
 
-**Quota:** each Google Cloud project gets a default of 10,000 units per day. Quota resets at midnight Pacific Time. The costs below come from Google's quota calculator at the time of writing. Check them in the calculator before you plan:
+**Quota:** each Google Cloud project gets a default of 10,000 units per day, plus a separate 100 `search.list` calls per day (Google's quota calculator, read 2026-12-24). Quota resets at midnight Pacific Time. The costs below come from Google's quota calculator at the time of writing. Check them in the calculator before you plan:
 - `videos.list`: 1 unit per call.
-- `search.list`: 100 units per call. An older page gives a different figure, so check the calculator.
+- `search.list`: 1 of the 100 daily searches, not taken from the 10,000 units.
 - Every call costs at least 1 unit, including invalid ones.
 
 **What this means for the design:**
-- Prefer reading a known channel's uploads (channel and playlist reads, then `videos.list` for details) over search queries. Search costs far more.
-- Cache results within the run, and reuse them across runs in the same week.
+- Prefer reading a known channel's uploads (channel and playlist reads, then `videos.list` for details) over search queries. Only the owner's channel search on the Competitors page uses `search.list`. Agents never do.
+- The API holds the key and caches answers in memory for a day, shared by the page and every run.
 - Each run has a quota budget. The competitor step stops and reports when it would exceed it.
 
-**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data.
+**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data. Two rules shape the Competitors page: data may be kept for at most 30 days without a refresh, so only channel names are saved and videos are read live; and apps may not make new metrics from YouTube's data, so videos are sorted by YouTube's own view count and there is no "outlier score".
 
-**Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29; the live check waits for a key (`npm run smoke:research`).
+**Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29, moved into the API 2026-12-25. Not yet checked with a real key.
+
+**What competitors say in a video:** YouTube gives captions only to people who can edit the video. Agents use `video_watch` instead, where Gemini watches the public video ([openrouter.md](openrouter.md#watching-youtube-videos)).
 
 ## Web search
 

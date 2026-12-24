@@ -40,6 +40,7 @@
 | `web_search` | read | Search the web | Provider tool or search API, decided in [integrations.md](integrations.md). Results are untrusted |
 | `web_fetch` | read | Fetch one page | Allowlisted hosts only, with no private addresses. See [security.md](security.md) |
 | `youtube_read` | read | Read channel and video metadata through the YouTube Data API | Quota-aware. See [integrations.md](integrations.md) |
+| `video_watch` | read, costs money per minute of video | Have Gemini watch one public YouTube video and take notes | Budget-aware. See [openrouter.md](openrouter.md#watching-youtube-videos) |
 | `transcript_read` | read | Read a transcript artifact | MVP |
 | `drive_list` | read | List files in the footage folder | MVP. Read-only |
 | `clickup_propose` | proposes an external write | Prepare ClickUp tasks for approval | Never writes directly |
@@ -68,15 +69,16 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Give each idea a specific angle, not a broad topic.
 - Use `web_search` only to check that a topic is current. Cite what you use.
 - Don't invent statistics. Return the `ideas` shape exactly.
+- With competitor research, build each idea on a gap or pattern in it, name the videos that inspired it, and never reuse a competitor's title, wording or examples.
 
 ### Competitor Analyst (MVP)
 
 - **Purpose:** read the owner's list of competitor channels and videos and report what they cover, with sources.
-- **Inputs:** the competitor list, the chosen idea, the time window.
+- **Inputs:** the competitor list and the chosen idea, or up to 5 videos the owner picked.
 - **Output:** `research`.
-- **Tools:** `youtube_read`, `web_fetch` (for allowlisted pages only), `memory_read`.
+- **Tools:** `youtube_read`, `video_watch`, `web_fetch` (for allowlisted pages only), `memory_read`.
 - **Memory:** brand (for relevance only).
-- **Model defaults:** Anthropic, a mid-size model, temperature 0.2, 3,000 output tokens.
+- **Model defaults:** Anthropic, a mid-size model, temperature 0.2, 6,000 output tokens.
 - **Permissions:** read-only.
 
 **Instructions outline:**
@@ -84,6 +86,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Describe topics, hook styles, and gaps. Don't rank channels by performance unless the data shows it.
 - Every item carries its source URL and retrieval time.
 - Don't compare the owner's channel to competitors unless the input asks you to.
+- When the owner picked videos, watch each one once and describe its hook, structure and key points in your own words.
 
 ### Scriptwriter (MVP)
 
@@ -101,6 +104,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Follow the brand's structure and pacing rules from memory.
 - Cite the research for any factual claim. Put uncited claims in `claimsToVerify`.
 - If there are reviewer notes, address each one and say what changed.
+- Learn from competitor videos, but don't reuse their wording, jokes, examples or order of sections.
 
 ### Shot-List Writer (Next)
 

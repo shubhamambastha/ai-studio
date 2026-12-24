@@ -54,6 +54,8 @@ erDiagram
 
 **`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. A built-in pipeline's graph lives in the worker. One built in the app also keeps `inputs`, `steps` and the compiled `items` in `definition`, and each edit is a new row with the next `version`.
 
+**`competitors`:** YouTube channels the owner follows (migration 016). Columns: `id`, `workspace_id`, `channel_id` (unique in a workspace), `title`, `handle`, `created_at`, `refreshed_at` (when the name was last read from YouTube). Videos and their numbers are never stored.
+
 **`integrations`:** third-party connections. Columns: `id`, `provider`, `credential_ref` (a pointer to a secret, never the secret), `scopes` (text array), `health` (default `unknown`), `health_reason`, `health_changed_at`, `notified_at` (when the owner was told it needs reauthorization; cleared when healthy again), `created_at`. One row per provider (migration 011).
 
 **`approval_policies`:** whether an action type needs approval. Columns: `id`, `workspace_id` (null for all workspaces), `action_type`, `requires_approval`, `updated_at`. Seeded with: `clickup.create_tasks` (yes), `drive.upload` (yes), `footage.delete` (yes), `publish.social` (yes), `notify` (no).

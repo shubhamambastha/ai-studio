@@ -52,7 +52,7 @@ export function AppSidebar() {
                 <SidebarMenuSub>
                   {children.map((c) => (
                     <SidebarMenuSubItem key={c.href}>
-                      <SidebarMenuSubButton isActive={isActive(pathname, c.href)} render={<Link href={c.href} onClick={close} />}>
+                      <SidebarMenuSubButton isActive={isActive(pathname, c.href) && !children.some((o) => o.href.startsWith(`${c.href}/`) && isActive(pathname, o.href))} render={<Link href={c.href} onClick={close} />}>
                         {c.title}
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>

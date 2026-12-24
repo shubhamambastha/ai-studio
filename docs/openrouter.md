@@ -25,6 +25,14 @@ Migration `012_openrouter.sql` moves agents on the old `openai_compatible` provi
 
 `web_search` uses OpenRouter's `openrouter:web_search` server tool, pinned to the Exa engine: one search with up to 8 results, read by the cheapest `openrouter` model in `models.json`. Exa costs $0.007 a search (up to 10 results) plus the tokens of the results. The cost recorded in `model_calls` is OpenRouter's own `usage.cost` for the call, search included, so it shows in the sidebar's totals and the run's spend. Sources come back as `url_citation` annotations and reach the agent as untrusted content. The worker calls OpenRouter's Chat Completions endpoint directly for this, not through LangChain, which would switch to the Responses API for a server tool and drop the citations.
 
+## Watching YouTube videos
+
+`video_watch` sends a public YouTube address to `google/gemini-4-hydrogen`, pinned to Google AI Studio, the only host that takes YouTube addresses. It returns notes on the hook, structure, key points, delivery and gaps. The model is set in `worker/src/research/watch.ts`, not in `models.json`, so it isn't offered in the sidebar and the picked model doesn't change it.
+
+Google counts about 100 tokens a second at low resolution and 300 at high, so 10 minutes costs roughly $0.09 to $0.27. Videos over 60 minutes are refused, and so is one that could take more than half of what the run has left. The agent then works from the title and description.
+
+If your OpenRouter account uses your own provider key (BYOK), OpenRouter reports a cost of 0 and the provider bills you directly. For `video_watch` and `web_search`, the provider's charge is added to the recorded cost.
+
 ## What does not go through it
 
 - `web_fetch` and `youtube_read` are not model calls.

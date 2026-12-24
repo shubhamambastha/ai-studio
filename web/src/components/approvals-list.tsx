@@ -16,12 +16,20 @@ import { useApi } from "@/lib/use-api";
 
 // A gate's preview points at the artifact it reviews; a ClickUp approval's preview is the exact task list.
 type Preview = { artifactId?: string; forced?: boolean; tasks?: { ref: string; name: string }[] };
-type Idea = { title: string; hook?: string };
+type Idea = { title: string; hook?: string; sourceIds?: string[] };
+type Source = { id: string; title: string; url: string };
+
+// The videos or pages an idea came from. The model writes these addresses, so only https ones become links.
+const From = ({ sources }: { sources?: Source[] }) => sources?.length ? (
+  <span className="block text-muted-foreground">From: {sources.map((s, n) => (
+    <span key={s.id}>{n > 0 && ", "}{s.url.startsWith("https://") ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title}</a> : s.title}</span>
+  ))}</span>
+) : null;
 
 export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () => void; openRun?: boolean }) {
   const detail = useApi<{ preview: Preview }>(`/approvals/${a.id}`);
   const preview = detail.data?.preview;
-  const artifact = useApi<{ content: { ideas?: Idea[] } }>(preview?.artifactId ? `/artifacts/${preview.artifactId}` : null);
+  const artifact = useApi<{ content: { ideas?: Idea[]; sources?: Source[] } }>(preview?.artifactId ? `/artifacts/${preview.artifactId}` : null);
   const content = artifact.data?.content;
   const [pick, setPick] = useState<string>();
   const [now] = useState(Date.now); // read once, so a re-render doesn't change the age
@@ -58,7 +66,8 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
                 {content.ideas.map((i) => (
                   <label key={i.title} className="flex gap-2">
                     <input type="radio" name={`pick-${a.id}`} value={i.title} checked={choice === i.title} onChange={() => setPick(i.title)} className="mt-1" />
-                    <span><span className="font-medium">{i.title}</span>{i.hook && <span className="block text-muted-foreground">{i.hook}</span>}</span>
+                    <span><span className="font-medium">{i.title}</span>{i.hook && <span className="block text-muted-foreground">{i.hook}</span>}
+                      <From sources={content.sources?.filter((s) => i.sourceIds?.includes(s.id))} /></span>
                   </label>
                 ))}
               </fieldset>

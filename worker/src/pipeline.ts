@@ -9,6 +9,7 @@ import { memoryBlock, selectMemories } from './memory.js';
 import { briefFromInput } from './schemas.js';
 import { researchFromEnv, type ResearchConfig } from './research/index.js';
 import { openrouterSearch } from './research/search.js';
+import { videoWatcher } from './research/watch.js';
 import { makeTools } from './tools.js';
 import { CancelledError, FatalError, type Decision, type EventType, type RunFlags } from './types.js';
 
@@ -62,7 +63,7 @@ export interface PipelineDeps {
   isCancelled: (runId: string) => boolean; // a cancel job seen in this process
   creds: (provider: ProviderId) => ProviderCredentials;
   retry?: RetryPolicy; // default: 3 attempts, 1 s, doubling
-  research?: ResearchConfig; // default: read from the environment (YOUTUBE_API_KEY, FETCH_ALLOWED_HOSTS)
+  research?: ResearchConfig; // default: read from the environment (YOUTUBE_ENABLED, FETCH_ALLOWED_HOSTS)
   log?: (line: string) => void;
   // Test hooks, passed through to the agent loop.
   model?: BaseChatModel;
@@ -78,9 +79,9 @@ const retryable = (e: unknown) => !(e instanceof LlmError || e instanceof Cancel
 export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer: BaseCheckpointSaver) {
   const { api } = deps;
   const research = deps.research ?? researchFromEnv();
-  const searchCreds = () => {
+  const openrouterCreds = () => {
     try {
-      return deps.creds('openrouter'); // without a key, `web_search` is simply unavailable
+      return deps.creds('openrouter'); // without a key, `web_search` and `video_watch` are simply unavailable
     } catch {
       return undefined;
     }
@@ -118,6 +119,8 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
       const position = s.nextPosition;
       // The search tool records its model call and fee through this step's sink, which exists only after the step row does.
       const live: { sink: CallSink; remainingUsd: () => number } = { sink: async () => {}, remainingUsd: () => Infinity };
+      const orCreds = openrouterCreds();
+      const direct = { creds: orCreds!, sink: (r: Parameters<CallSink>[0]) => live.sink(r), remainingUsd: () => live.remainingUsd(), fetch: research.fetchImpl };
       const { tools, unavailable } = makeTools(cfg.allowedTools, {
         api,
         workspaceId: ctx.workspaceId,
@@ -125,7 +128,10 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
         artifactIds: Object.values(s.stepArtifacts),
         runId: s.runId,
         research,
-        search: searchCreds() && openrouterSearch({ creds: searchCreds()!, sink: (r) => live.sink(r), remainingUsd: () => live.remainingUsd(), registry: deps.registry, fetch: research.fetchImpl }),
+        search: orCreds && openrouterSearch({ ...direct, registry: deps.registry }),
+        watch: orCreds && research.youtube
+          ? videoWatcher({ ...direct, durationSeconds: async (id) => (await api.youtubeRead({ runId: s.runId, input: { videos: [id] } })).videos?.[0]?.durationSeconds })
+          : undefined,
       });
       // Each run keeps a snapshot of the agent configuration in its step input (FLOWS Flow 9).
       const step = await api.upsertStep({

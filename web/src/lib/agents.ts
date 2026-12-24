@@ -15,6 +15,7 @@ export const tools = [
   { id: "web_search", label: "Web search", effect: "Sends search queries to the internet." },
   { id: "web_fetch", label: "Fetch a web page", effect: "Reads one page from an allowed site." },
   { id: "youtube_read", label: "Read YouTube", effect: "Reads channel and video details from YouTube." },
+  { id: "video_watch", label: "Watch YouTube videos", effect: "Has Gemini watch a public video. Costs money for every minute of video." },
   { id: "transcript_read", label: "Read transcripts", effect: "Reads a transcript saved in this run." },
   { id: "drive_list", label: "List Drive footage", effect: "Lists files in the footage folder. Read-only." },
   { id: "clickup_propose", label: "Propose ClickUp tasks", effect: "Prepares tasks. They are created only after you approve.", external: true },

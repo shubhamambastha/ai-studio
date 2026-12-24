@@ -3,6 +3,7 @@ import { UuidPipe } from '../errors/uuid.pipe.js';
 import { DRIVE, IntegrationsService } from '../integrations/integrations.service.js';
 import * as ih from '../integrations/integrations.schema.js';
 import { N8nService } from '../n8n/n8n.service.js';
+import { YouTubeService } from '../youtube/youtube.service.js';
 import { RunEvents } from './events.js';
 import { Internal } from './internal.decorator.js';
 import { InternalRepository } from './internal.repository.js';
@@ -18,6 +19,7 @@ export class InternalController {
     private readonly events: RunEvents,
     private readonly n8n: N8nService,
     private readonly integrations: IntegrationsService,
+    private readonly youtube: YouTubeService,
   ) {}
 
   @Get('runs/:id/context')
@@ -96,6 +98,13 @@ export class InternalController {
   @HttpCode(200)
   clickup(@Body({ schema: s.clickupTasks }) body: s.ClickupTasks) {
     return this.n8n.createForRun(body);
+  }
+
+  /** The agents' `youtube_read`. The key and the cache are here, so the page and the agents share both. */
+  @Post('youtube/read')
+  @HttpCode(200)
+  youtubeRead(@Body({ schema: s.youtubeRead }) body: s.YouTubeRead) {
+    return this.youtube.readForRun(body.runId, body.input);
   }
 
   @Post('assets')

@@ -56,6 +56,9 @@ Produced by Competitor Analyst. Stored with kind `research`.
 | `items[].publishedAt` | timestamp | no | From the platform |
 | `items[].topic` | string | yes | One phrase |
 | `items[].hookStyle` | string | no | For example, "question", "result first", "story" |
+| `items[].hook` | string | no | What the opening says and promises. Only for a video that was watched |
+| `items[].structure` | string array | no | The sections in order. Only for a video that was watched |
+| `items[].keyPoints` | string array | no | Only for a video that was watched |
 | `items[].lengthSeconds` | integer | no | |
 | `items[].status` | enum | yes | `ok`, `unavailable`, `skipped` |
 | `items[].note` | string | no | Why an item is unavailable or skipped |

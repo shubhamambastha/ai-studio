@@ -119,3 +119,16 @@ The regression suite (see [testing.md](../testing.md)) includes these scenarios,
 
 - The idea and script steps use the same generic agent node with different configurations. Don't write a separate code path for each.
 - The competitor step should prefer reading known channels and their uploads over search queries. The cost difference matters for the YouTube quota (see [integrations.md](../integrations.md)).
+
+## Ideas from competitor videos
+
+`youtube.competitor_ideas` (version 1) uses the same agents, but studies videos before it proposes ideas. It starts from the Competitors page.
+
+**Input:** `videos` (1 to 5 YouTube links, required), `targetMinutes` (1 to 30, default 10), `topic` (optional focus), `notes` (optional).
+
+```mermaid
+flowchart LR
+  competitor_analyst --> idea_researcher --> gate_pick_idea --> scriptwriter --> gate_script --> persist_final --> notify
+```
+
+The Competitor Analyst reads the videos' details and watches each one with `video_watch`. A video that can't be watched is described from its title and description, and the report says so. Gates, reworks and budgets work as above.

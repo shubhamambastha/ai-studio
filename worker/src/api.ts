@@ -26,6 +26,8 @@ export interface InternalApi {
    * Calling again after a partial failure sends only the tasks that failed.
    */
   createClickUpTasks(a: { runId: string; stepId?: string; tasks: ClickUpTask[]; approvalId?: string }): Promise<ClickUpOutcome>;
+  /** Reads YouTube through the API, which holds the key, the cache and the run's quota budget. */
+  youtubeRead(a: { runId: string; input: { channel?: string; videos?: string[]; maxVideos?: number } }): Promise<{ videos?: { id: string; durationSeconds?: number }[] }>;
   recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }): Promise<void>;
   recordToolCall(r: ToolCallRecord & { runId: string; stepId?: string }): Promise<void>;
   postEvent(e: { runId: string; type: EventType; stepId?: string; data?: unknown }): Promise<void>;
@@ -97,6 +99,7 @@ export class HttpApi implements InternalApi {
   approveArtifact = (id: string) => this.call<void>('PATCH', `/internal/artifacts/${id}`, { approved: true });
   openApproval = (a: Parameters<InternalApi['openApproval']>[0]) => this.call<{ id: string; created: boolean }>('POST', '/internal/approvals', a);
   createClickUpTasks = (a: Parameters<InternalApi['createClickUpTasks']>[0]) => this.call<ClickUpOutcome>('POST', '/internal/clickup/tasks', a);
+  youtubeRead = (a: Parameters<InternalApi['youtubeRead']>[0]) => this.call<Awaited<ReturnType<InternalApi['youtubeRead']>>>('POST', '/internal/youtube/read', a);
   recordModelCall = (r: Parameters<InternalApi['recordModelCall']>[0]) => this.call<void>('POST', '/internal/model-calls', r);
   recordToolCall = (r: Parameters<InternalApi['recordToolCall']>[0]) => this.call<void>('POST', '/internal/tool-calls', r);
   postEvent = (e: Parameters<InternalApi['postEvent']>[0]) => this.call<void>('POST', '/internal/events', e);

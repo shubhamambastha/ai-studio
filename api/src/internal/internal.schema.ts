@@ -71,6 +71,15 @@ export const registerAsset = z.object({
 
 export const event = z.object({ runId: id, type: z.enum(EVENT_TYPES), stepId: id.optional(), data: json.optional() });
 
+// The same limits as the worker's youtube_read tool.
+export const youtubeRead = z.object({
+  runId: id,
+  input: z
+    .object({ channel: z.string().max(300).optional(), videos: z.array(z.string().max(300)).max(20).optional(), maxVideos: z.number().int().min(1).max(25).optional() })
+    .refine((i) => i.channel || i.videos?.length, { message: 'Give a channel or at least one video' }),
+});
+
+export type YouTubeRead = z.infer<typeof youtubeRead>;
 export type SetRunStatus = z.infer<typeof setRunStatus>;
 export type UpsertStep = z.infer<typeof upsertStep>;
 export type PatchStep = z.infer<typeof patchStep>;

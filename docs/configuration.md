@@ -74,7 +74,7 @@ Required means the service won't start without it.
 | `DRIVE_CREDENTIALS_FILE` | `media-worker`, `api` | No | Path to the encrypted file that holds the OAuth client ID, client secret and refresh token. Written by `npm run drive-auth`. Unset: Drive jobs fail with a clear message |
 | `DRIVE_CREDENTIAL_KEY` | `media-worker`, `api` | Yes | 64 hex characters (`openssl rand -hex 32`). Decrypts that file. Keep it in `.env`, not next to the file |
 | `CLICKUP_LIST_ID` | `api` | No | List that receives product tickets |
-| `YOUTUBE_API_KEY` | `worker` | Yes | YouTube Data API key, for competitor reads |
+| `YOUTUBE_API_KEY` | `api` | Yes | YouTube Data API key, for the Competitors page and `youtube_read`. Docker Compose tells the worker only that it is set (`YOUTUBE_ENABLED`) |
 | `NOTIFY_TELEGRAM_CHAT_ID` | your n8n server | No | Chat for notifications. Set in n8n's environment, not in `.env` |
 | `N8N_WEBHOOK_SECRET` | `api`, and your n8n server | Yes | Sent by the API and checked by the workflows on every webhook. The same value in both places |
 | `N8N_WEBHOOK_URL` | `api` | No | Production webhook address of your n8n, such as `https://n8n.example.com/webhook`. Reachable from the api container |

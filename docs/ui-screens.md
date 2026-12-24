@@ -58,6 +58,13 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Actions:** start a pipeline, open the brand memory, open the artifacts.
 - **States:** a workspace with no runs shows the pipelines and a hint about the first step.
 
+### 3a. Competitors (YouTube)
+
+- **Purpose:** follow other channels and turn their videos into your own ideas.
+- **Shows:** saved channels, and the open channel's latest 50 uploads with thumbnail, views, length and date, most viewed first. Filter by length (over 3 minutes, 3 minutes or less, every length).
+- **Actions:** add a channel by name, @handle or link; remove one; pick up to 5 videos, across channels, and start "Ideas from competitor videos".
+- **States:** no channels (a hint); no key or a YouTube error (the reason).
+
 ### 4. Agents
 
 - **Purpose:** see and manage the agents.

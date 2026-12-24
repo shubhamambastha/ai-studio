@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Registry, type ModelCallRecord } from '../src/llm/index.js';
 import { hostAllowed, htmlToText, isPrivateIp, parseHosts, safeFetch, type RawResponse, type Transport } from '../src/research/fetch.js';
 import { openrouterSearch, SEARCH_USD } from '../src/research/search.js';
-import { durationSeconds, parseChannelRef, parseVideoId, unitsUsed, youtubeRead } from '../src/research/youtube.js';
+import { videoWatcher } from '../src/research/watch.js';
 import { makeTools } from '../src/tools.js';
 import { FakeApi, WS } from './fakes.js';
 
@@ -90,71 +90,6 @@ describe('web_fetch', () => {
   });
 });
 
-// youtube_read: no network, the Data API is answered by a fake that counts calls.
-describe('youtube_read', () => {
-  const UC = 'UC' + 'a'.repeat(22);
-  const fakeYouTube = (fail?: number) => {
-    const calls: string[] = [];
-    const fetchImpl = (async (url: string) => {
-      calls.push(url);
-      const u = new URL(url);
-      const ok = (body: unknown) => new Response(JSON.stringify(body), { status: fail ?? 200 });
-      if (fail) return ok({ error: { message: 'The request cannot be completed because you have exceeded your quota.' } });
-      if (u.pathname.endsWith('/channels'))
-        return ok({ items: [{ id: UC, snippet: { title: 'Home Lab', customUrl: '@homelab' }, statistics: { subscriberCount: '1200', videoCount: '40' }, contentDetails: { relatedPlaylists: { uploads: 'UUx' } } }] });
-      if (u.pathname.endsWith('/playlistItems')) return ok({ items: [{ contentDetails: { videoId: 'aaaaaaaaaaa' } }, { contentDetails: { videoId: 'bbbbbbbbbbb' } }] });
-      const ids = u.searchParams.get('id')!.split(',');
-      return ok({ items: ids.filter((i) => i !== 'zzzzzzzzzzz').map((id) => ({ id, snippet: { title: `Video ${id}`, channelTitle: 'Home Lab', publishedAt: '2026-11-01T00:00:00Z', description: 'd'.repeat(500) }, contentDetails: { duration: 'PT1H2M3S' }, statistics: { viewCount: '9000', likeCount: '300' } })) });
-    }) as unknown as typeof fetch;
-    return { calls, fetchImpl };
-  };
-
-  it('reads a channel and its latest uploads in 3 units, and answers the same question again from the cache', async () => {
-    const { calls, fetchImpl } = fakeYouTube();
-    const e = { apiKey: 'SECRET-KEY', runId: 'yt-1', fetchImpl };
-    const r: any = await youtubeRead(e, { channel: '@homelab', maxVideos: 2 });
-    expect(r.channel).toMatchObject({ id: UC, title: 'Home Lab', subscriberCount: 1200 });
-    expect(r.videos).toHaveLength(2);
-    expect(r.videos[0]).toMatchObject({ durationSeconds: 3723, viewCount: 9000, likeCount: 300, url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa' });
-    expect(r.videos[0].description).toHaveLength(300);
-    expect([calls.length, r.quotaUnitsUsedThisRun, unitsUsed('yt-1')]).toEqual([3, 3, 3]);
-    await youtubeRead(e, { channel: '@homelab', maxVideos: 2 });
-    expect(calls.length).toBe(3); // cached: no new calls, no new units
-    expect(unitsUsed('yt-1')).toBe(3);
-    expect(calls.every((c) => !/search/.test(new URL(c).pathname))).toBe(true); // search.list (100 units) is never used
-  });
-
-  it('reports videos it could not find, and stops when the run quota is used up', async () => {
-    const { fetchImpl } = fakeYouTube();
-    const r: any = await youtubeRead({ apiKey: 'k', runId: 'yt-2', fetchImpl }, { videos: ['https://youtu.be/ccccccccccc', 'zzzzzzzzzzz'] });
-    expect(r.videos).toHaveLength(1);
-    expect(r.unavailable).toEqual(['zzzzzzzzzzz']);
-    await expect(youtubeRead({ apiKey: 'k', runId: 'yt-3', limitUnits: 1, fetchImpl }, { channel: '@another' })).rejects.toThrow(/quota budget for this run is used up \(1 of 1/);
-  });
-
-  it('shows the API error without the key, and refuses references it cannot read cheaply', async () => {
-    const { fetchImpl } = fakeYouTube(403);
-    const err = (await youtubeRead({ apiKey: 'SECRET-KEY', runId: 'yt-4', fetchImpl }, { videos: ['ddddddddddd'] }).catch((e) => e)) as Error;
-    expect(err.message).toMatch(/YouTube API 403: .*quota/);
-    expect(err.message).not.toContain('SECRET-KEY');
-    await expect(youtubeRead({ apiKey: 'k', runId: 'yt-5', fetchImpl }, { channel: 'Home Lab' })).rejects.toThrow(/Searching by name costs 100 units/);
-    await expect(youtubeRead({ apiKey: 'k', runId: 'yt-5', fetchImpl }, { videos: ['not a video'] })).rejects.toThrow(/11-character ID/);
-  });
-
-  it('parses channel and video references and durations', () => {
-    expect(parseChannelRef('@homelab')).toEqual({ forHandle: '@homelab' });
-    expect(parseChannelRef('https://www.youtube.com/@homelab/videos')).toEqual({ forHandle: '@homelab' });
-    expect(parseChannelRef(`https://youtube.com/channel/${UC}`)).toEqual({ id: UC });
-    expect(parseChannelRef(UC)).toEqual({ id: UC });
-    expect(parseChannelRef('https://evil.test/@homelab')).toBeNull();
-    expect(parseChannelRef('https://www.youtube.com/c/oldname')).toBeNull();
-    for (const v of ['dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', 'https://youtube.com/shorts/dQw4w9WgXcQ'])
-      expect(parseVideoId(v), v).toBe('dQw4w9WgXcQ');
-    expect(parseVideoId('https://evil.test/watch?v=dQw4w9WgXcQ')).toBeNull();
-    expect([durationSeconds('PT45S'), durationSeconds('PT10M'), durationSeconds('P1DT1H'), durationSeconds('bad')]).toEqual([45, 600, 90000, undefined]);
-  });
-});
-
 // web_search: the model layer is stubbed, so this checks what the tool does with a reply and what it records.
 describe('web_search', () => {
   const sent: { url: string; body: any; auth: string }[] = [];
@@ -214,6 +149,55 @@ describe('web_search', () => {
   });
 });
 
+// video_watch: OpenRouter is a fake that answers one reply.
+describe('video_watch', () => {
+  const sent: any[] = [];
+  const watcher = (o: { seconds?: number; remaining?: number; status?: number; body?: unknown } = {}) => {
+    sent.length = 0;
+    const sunk: ModelCallRecord[] = [];
+    const watch = videoWatcher({
+      creds: { apiKey: 'sk-or-secret' },
+      sink: (r) => void sunk.push(r),
+      remainingUsd: () => o.remaining ?? 2,
+      durationSeconds: async () => ('seconds' in o ? o.seconds : 600),
+      fetch: async (_url, init) => {
+        sent.push(JSON.parse(String(init!.body)));
+        return new Response(JSON.stringify(o.body ?? { choices: [{ message: { content: ' Opens with a question. ' } }], usage: { prompt_tokens: 60_000, completion_tokens: 500, cost: 0.094 } }), { status: o.status ?? 200 });
+      },
+    });
+    return { watch, sunk };
+  };
+
+  it('sends the YouTube address to Gemini on AI Studio and records what OpenRouter billed', async () => {
+    const { watch, sunk } = watcher();
+    expect(await watch('dQw4w9WgXcQ')).toMatchObject({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', untrusted: true, notes: 'Opens with a question.' });
+    expect(sent[0].provider).toEqual({ only: ['google-ai-studio'] }); // the only host that takes YouTube addresses
+    expect(sent[0].messages[0].content[1]).toEqual({ type: 'video_url', video_url: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
+    expect(sunk).toEqual([expect.objectContaining({ status: 'ok', inputTokens: 60_000, costUsd: 0.094 })]);
+  });
+
+  it('counts what the provider bills directly when OpenRouter uses the owner\'s own Google key', async () => {
+    const { watch, sunk } = watcher({ body: { choices: [{ message: { content: 'x' } }], usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.001, is_byok: true, cost_details: { upstream_inference_cost: 0.09 } } } });
+    await watch('dQw4w9WgXcQ');
+    expect(sunk[0].costUsd).toBeCloseTo(0.091, 6);
+  });
+
+  it('refuses, before any request, a video that is too long, has no known length, or would take over half of what the run has left', async () => {
+    for (const [o, why] of [[{ seconds: 3601 }, /longer than 60 minutes/], [{ seconds: undefined }, /length/], [{ seconds: 0 }, /length/], [{ remaining: 0.4 }, /half of the remaining budget/]] as const) {
+      const { watch, sunk } = watcher(o);
+      await expect(watch('dQw4w9WgXcQ')).rejects.toThrow(why);
+      expect([sent.length, sunk.length]).toEqual([0, 0]);
+    }
+  });
+
+  it('records a failure without the key, and an empty answer is an error', async () => {
+    const failed = watcher({ status: 400, body: { error: { message: 'Private video, key sk-or-secret' } } });
+    await expect(failed.watch('dQw4w9WgXcQ')).rejects.toThrow(expect.not.stringContaining('sk-or-secret'));
+    expect(failed.sunk).toEqual([expect.objectContaining({ status: 'error', costUsd: 0 })]);
+    await expect(watcher({ body: { choices: [{ message: { content: '' } }], usage: {} } }).watch('dQw4w9WgXcQ')).rejects.toThrow(/no description/);
+  });
+});
+
 // transcript_read, and which tools an agent gets.
 describe('transcript_read and tool availability', () => {
   const api = () => new FakeApi({ workspaceId: WS, pipeline: { name: 'x', version: 1 }, input: {}, budgetUsd: 5, agents: {}, memories: [] });
@@ -237,9 +221,9 @@ describe('transcript_read and tool availability', () => {
 
   it('gives an agent a tool only when it is set up, and only when the agent lists it', () => {
     const a = api();
-    const all = ['web_search', 'web_fetch', 'youtube_read', 'transcript_read'];
-    expect(makeTools(all, env(a)).unavailable).toEqual(['web_search', 'web_fetch', 'youtube_read']); // nothing configured
-    const set = makeTools(all, env(a, { search: async () => ({}), research: { youtubeKey: 'k', fetchHosts: ['example.com'] } }));
+    const all = ['web_search', 'web_fetch', 'youtube_read', 'video_watch', 'transcript_read'];
+    expect(makeTools(all, env(a)).unavailable).toEqual(['web_search', 'web_fetch', 'youtube_read', 'video_watch']); // nothing configured
+    const set = makeTools(all, env(a, { search: async () => ({}), watch: async () => ({}), research: { youtube: true, fetchHosts: ['example.com'] } }));
     expect(set.tools.map((t) => t.name)).toEqual(all);
     expect(makeTools(['web_fetch'], env(a, { research: { fetchHosts: [] } })).unavailable).toEqual(['web_fetch']); // an empty list allows nothing
     expect(makeTools(['memory_read'], env(a, { search: async () => ({}) })).tools.map((t) => t.name)).toEqual(['memory_read']); // not listed, not given

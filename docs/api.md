@@ -286,6 +286,20 @@ An item is `{ id, workspaceId, kind, content, source, sourceArtifactId, confiden
 
 Create, edit and delete each write an audit event (`memory.created`, `memory.updated`, `memory.deleted`). The tombstone is the delete event's `detail`: the workspace, the kind, the source artifact, when the item was created, and a SHA-256 of its text. The text itself is not kept, so deleting removes it from the system.
 
+## Competitors
+
+The YouTube channels you follow for ideas. Only the channel's ID, name and handle are saved. Videos are read from YouTube, cached in memory for a day, and never stored.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/competitors?workspaceId=` | Saved channels by name: `{ id, channelId, title, handle, createdAt }`. Names older than a day are refreshed first |
+| `GET` | `/competitors/search?q=` | Up to 5 channels for a name: `{ id, title, description }`. Uses one of YouTube's 100 searches a day |
+| `POST` | `/competitors` | Body `{ workspaceId, channel }`. `channel` is an @handle, a channel ID or a youtube.com link. Adding a saved channel returns the saved one. At most 50 |
+| `GET` | `/competitors/:id/videos?workspaceId=` | `{ channel, videos }`: the latest 50 uploads, most viewed first |
+| `DELETE` | `/competitors/:id?workspaceId=` | `204` |
+
+`400` with `CHANNEL_INVALID`, `CHANNEL_NOT_FOUND` or `COMPETITOR_LIMIT` is about the channel you gave. `422` `YOUTUBE_NOT_CONFIGURED` means there is no key, and `422` `YOUTUBE_FAILED` carries YouTube's own reason. Adding and removing write `competitor.added` and `competitor.removed` audit events.
+
 ## Execution history and debugging
 
 | Method | Path | Notes |
@@ -399,6 +413,7 @@ These are for the worker and the media worker only. They require `X-Internal-Tok
 | `POST` | `/internal/events` | Publish one event: it gets a per-run sequence number, goes on a capped Redis list, and is published for live subscribers |
 | `POST` | `/internal/external-actions` | Create or update an external action record |
 | `POST` | `/internal/clickup/tasks` | `{ runId, stepId?, approvalId?, tasks }`. The ticket plan as ClickUp tasks (`ref`, `name`, `description?`, `parentRef?`, `points?`, `tags?`; refs unique, a parent is a task without a parent). With the `clickup.create_tasks` policy on and no approval given, answers `{ status: 'needs_approval' }` and writes nothing. With an approved `approvalId` for this run it sends once per run, step and batch, and answers `{ status: 'done' \| 'partial', listId, results, error? }`. Calling again sends only the tasks that failed. A policy-off workspace needs no `approvalId`. `403` for an approval that is pending, rejected or another run's. `422` with the reason when n8n or `CLICKUP_LIST_ID` is not set |
+| `POST` | `/internal/youtube/read` | `{ runId, input: { channel?, videos?, maxVideos? } }`, for the agents' `youtube_read`. Counts against the run's `YOUTUBE_RUN_UNITS`. `422` with the reason when YouTube can't be read |
 | `POST` | `/internal/assets` | `{ source, sourceRef, storageUri, mimeType?, sizeBytes, sha256 }`. Answers `{ id }`. Idempotent on `source` + `sourceRef` + `sha256` (migration 011): a retry returns the same row, and an edited Drive file is a new one |
 | `POST` | `/internal/integrations/google_drive/health` | `{ health: 'healthy' \| 'needs_reauth', reason? }`, from the media worker. Updates `integrations`. Sends one notification through n8n when it turns to `needs_reauth`, and another only after it has been healthy and failed again. `204` |
 

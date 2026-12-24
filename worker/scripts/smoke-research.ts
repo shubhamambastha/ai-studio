@@ -1,9 +1,9 @@
-// Runs each research tool once against the real world. Costs about $0.01 (one search).
-//   npm run smoke:research        (needs OPENROUTER_API_KEY; YOUTUBE_API_KEY is optional)
+// Runs each research tool once against the real world. Costs about $0.02 (one search, one short video).
+//   npm run smoke:research        (needs OPENROUTER_API_KEY. YouTube reads are in the API: api/src/youtube)
 import { loadCredentials, type ModelCallRecord } from '../src/llm/index.js';
 import { safeFetch } from '../src/research/fetch.js';
 import { openrouterSearch } from '../src/research/search.js';
-import { youtubeRead } from '../src/research/youtube.js';
+import { videoWatcher } from '../src/research/watch.js';
 
 let failed = false;
 const ok = (name: string, detail: string) => console.log(`ok   ${name}: ${detail}`);
@@ -43,15 +43,14 @@ for (const [url, list] of refused) {
   );
 }
 
-// youtube_read: only when a key is set.
-if (process.env.YOUTUBE_API_KEY) {
-  try {
-    const r: any = await youtubeRead({ apiKey: process.env.YOUTUBE_API_KEY, runId: 'smoke' }, { channel: '@YouTube', maxVideos: 3 });
-    if (r.channel && r.videos?.length) ok('youtube_read', `${r.channel.title}: ${r.videos.length} videos, ${r.quotaUnitsUsedThisRun} quota units`);
-    else bad('youtube_read', JSON.stringify(r).slice(0, 120));
-  } catch (e) {
-    bad('youtube_read', (e as Error).message);
-  }
-} else console.log('skip youtube_read: YOUTUBE_API_KEY is not set');
+// video_watch: the first video on YouTube, 19 seconds long.
+try {
+  const sunk: ModelCallRecord[] = [];
+  const r = await videoWatcher({ creds: loadCredentials('openrouter'), sink: (x) => void sunk.push(x), remainingUsd: () => 1, durationSeconds: async () => 19 })('jNQXAC9IVRw');
+  if (/elephant/i.test(r.notes)) ok('video_watch', `${r.notes.length} chars, ${sunk[0].inputTokens} input tokens, recorded cost $${sunk[0].costUsd.toFixed(4)}`);
+  else bad('video_watch', `no elephants in: ${r.notes.slice(0, 200)}`);
+} catch (e) {
+  bad('video_watch', (e as Error).message);
+}
 
 process.exit(failed ? 1 : 0);

@@ -5,7 +5,7 @@ import { selectMemories } from './memory.js';
 import { safeFetch } from './research/fetch.js';
 import type { ResearchConfig } from './research/index.js';
 import type { SearchFn } from './research/search.js';
-import { youtubeRead } from './research/youtube.js';
+import type { WatchFn } from './research/watch.js';
 import type { MemoryItem } from './types.js';
 
 /** What a tool may touch: this run's workspace and this run's own artifacts, nothing else. */
@@ -16,6 +16,7 @@ export interface ToolEnv {
   artifactIds: string[];
   runId: string;
   search?: SearchFn; // set when an OpenRouter key is present
+  watch?: WatchFn; // set when an OpenRouter key and a YouTube key are present
   research?: ResearchConfig;
 }
 
@@ -58,10 +59,9 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
         })
       : undefined,
   youtube_read: (e) =>
-    e.research?.youtubeKey
+    e.research?.youtube
       ? tool(
-          async (input) =>
-            JSON.stringify(await youtubeRead({ apiKey: e.research!.youtubeKey!, runId: e.runId, limitUnits: e.research!.youtubeRunUnits, fetchImpl: e.research!.fetchImpl }, input)),
+          async (input) => JSON.stringify(await e.api.youtubeRead({ runId: e.runId, input })),
           {
             name: 'youtube_read',
             description:
@@ -75,6 +75,14 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
           },
         )
       : undefined,
+  video_watch: (e) =>
+    e.watch &&
+    tool(async ({ videoId }) => JSON.stringify(await e.watch!(videoId)), {
+      name: 'video_watch',
+      description:
+        'Watch one public YouTube video and get notes on its hook, structure, key points, delivery and gaps. It costs money for every minute of video, so watch only videos the input names, once each.' + UNTRUSTED,
+      schema: z.object({ videoId: z.string().regex(/^[\w-]{11}$/).describe('The 11-character ID, as in youtube.com/watch?v=ID') }),
+    }),
   transcript_read: (e) =>
     tool(
       async ({ artifactId, offset }) => {

@@ -44,6 +44,9 @@ export const research = z.object({
       publishedAt: z.string().optional(),
       topic: z.string(),
       hookStyle: z.string().optional(),
+      hook: z.string().optional(), // this and the next two only for a video that was watched
+      structure: z.array(z.string()).optional(),
+      keyPoints: z.array(z.string()).optional(),
       lengthSeconds: z.number().int().optional(),
       status: z.enum(['ok', 'unavailable', 'skipped']),
       note: z.string().optional(),
