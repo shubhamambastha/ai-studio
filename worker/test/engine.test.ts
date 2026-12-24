@@ -140,7 +140,7 @@ describe('steps 7 and 8: gates, resume and rework', () => {
     await runner.resume('run-1', reject('make it shorter'));
     expect(api.run().status).toBe('waiting_approval');
     expect(JSON.stringify(model.seen[1])).toContain('make it shorter');
-    expect(JSON.stringify(model.seen[1])).not.toContain('v1'); // the rejected output is not handed back
+    expect(JSON.stringify(model.seen[1])).toContain('v1'); // the rejected output comes back, to revise
     expect([...api.approvals.keys()]).toEqual(['run-1:gate_note:0', 'run-1:gate_note:1']);
     expect(api.steps.map((s) => s.position)).toEqual([0, 1]);
 

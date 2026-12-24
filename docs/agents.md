@@ -143,7 +143,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 ### Repurposer (Next, built)
 
 - **Purpose:** turn an approved script into captions, hooks, and a call to action for Instagram.
-- **Inputs:** the approved script, the brand memories of the Instagram workspace, and your note after a rejection.
+- **Inputs:** the approved script, the brand memories of the Instagram workspace, and, after a rejection, your note and the rejected drafts.
 - **Output:** `instagram_drafts`: 3 captions, 5 hooks, one call to action, and a publish checklist.
 - **Used by:** the pipeline `instagram.script_to_drafts` ([FLOWS.md](FLOWS.md), Flow 2).
 - **Tools:** `artifact_read`, `memory_read`.
@@ -153,6 +153,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 **Instructions outline:**
 - Write captions that stand on their own and make sense without the video.
 - Hooks are short and specific. Don't use clickbait the script doesn't deliver.
+- No source IDs or labels in text that gets posted. Claims to check go in the publish checklist.
 - Keep to the brand's banned phrases.
 
 ### Crop Planner (Later)

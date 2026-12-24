@@ -48,7 +48,7 @@ describe('Instagram drafts from an approved script (FLOWS Flow 2)', () => {
     expect(made().map((a) => a.approved)).toEqual([true]);
   });
 
-  it('a rejection sends the note back to the Repurposer, and only the revision is approved', async () => {
+  it('a rejection sends the note and the rejected drafts back to the Repurposer, and only the revision is approved', async () => {
     const { api, model, runner, made } = setup({}, [reply(drafts('v1')), reply(drafts('v2'))]);
     await runner.start('run-1');
     await runner.resume('run-1', { decision: 'rejected', note: 'Less hype please' });
@@ -56,7 +56,9 @@ describe('Instagram drafts from an approved script (FLOWS Flow 2)', () => {
     const second = JSON.stringify(model.seen[1]);
     expect(second).toContain('Less hype please');
     expect(second).toContain('SCRIPT TEXT'); // the script is still there
-    expect(second).not.toContain('v1 caption'); // the rejected drafts are not
+    expect(second).toContain('v1 caption 1'); // and the rejected drafts, to revise
+    expect(second).toContain('not a source of facts');
+    expect(JSON.stringify(model.seen[0])).not.toContain('Your last attempt'); // a first try has none
     await runner.resume('run-1', { decision: 'approved' });
     expect(api.run().status).toBe('done');
     expect(made().map((a) => [(a.content as { cta: string; hooks: { text: string }[] }).hooks[0].text, a.approved])).toEqual([['v1 hook 1', false], ['v2 hook 1', true]]);

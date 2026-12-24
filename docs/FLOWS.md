@@ -157,7 +157,7 @@ stateDiagram-v2
 ```
 
 **Rules**
-- On rework, the step receives your note as a reviewer input. It does not receive the rejected output as a fact.
+- On rework, the step receives your note as a reviewer input. It also receives its rejected output, marked as a draft to revise and not as a source of facts, so it can keep what the note doesn't mention.
 - After 2 reworks on the same gate, the run waits for you to choose: approve the latest output, or cancel the run.
 - Each decision writes an approval row, with the actor and time, and an audit event.
 
