@@ -64,7 +64,8 @@ The MVP scope is proposed, not yet confirmed. See the open decisions in the [REA
 | RN-05 | Resume automatically after an approval | MVP | |
 | RN-06 | Run history per workspace | MVP | |
 | RN-07 | Scheduled runs, for example a weekly idea batch | Later | Triggered through n8n |
-| RN-08 | Versioned pipeline definitions; running runs keep their version | Next | |
+| RN-08 | Versioned pipeline definitions; running runs keep their version | Next | Built for pipelines created in the app |
+| RN-09 | Create and edit pipelines in the app: drag agents into order, choose approval points and the start form | Next | Built. Steps run in order; no branches |
 
 ## Approvals
 

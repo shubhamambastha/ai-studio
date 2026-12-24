@@ -125,10 +125,21 @@ The sidebar's model picker ([openrouter.md](openrouter.md)).
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/pipelines?workspaceId=` | Name, version, description, and input schema |
+| `GET` | `/pipelines?workspaceId=` | The latest version of each: name, version, description, and input schema |
 | `GET` | `/pipelines/:id` | Full definition summary, including the input schema |
+| `POST` | `/pipelines` | Create a pipeline: `{ workspaceId, title, description?, inputs, steps }` |
+| `PUT` | `/pipelines/:id` | Save a new version (same body without `workspaceId`). Returns the new row, which has its own `id` |
 
-A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema }`. `inputSchema` is a JSON Schema. A field with `x-artifactKind` (such as `"script"`) takes the ID of an approved artifact of that kind, from any workspace. The graph itself lives in the worker.
+A pipeline is `{ id, workspaceId, name, title, version, description, inputSchema, inputs, steps }`. `inputSchema` is a JSON Schema. A field with `x-artifactKind` (such as `"script"`) takes the ID of an approved artifact of that kind, from any workspace. A built-in pipeline's graph lives in the worker, and its `inputs` and `steps` are `null`.
+
+For a pipeline built in the app, `inputs` (1 to 10) are `{ label, kind, required, artifactKind? }` with `kind` one of `text`, `textarea`, `number`, `list`, `artifact`, and `steps` (1 to 12) are `{ agent, approve }`, with the agent by name. Each step reads the start form and every earlier output. `approve` adds a gate after the step. The last step always has one, because its output is saved as approved. The API turns this into the worker's items when it saves (`api/src/pipelines/compile.ts`), and a run keeps the version it started with.
+
+| Failure | Status and code |
+|---|---|
+| Two fields with the same name, or an agent that is missing, disabled, or returns an output runs can't produce | `400` `PIPELINE_INVALID`, on that field |
+| The name is taken in the workspace | `409` `PIPELINE_NAME_TAKEN` |
+| Editing a version that is no longer the latest | `409` `PIPELINE_CHANGED` |
+| Editing a built-in pipeline | `409` `PIPELINE_BUILT_IN` |
 
 ## Runs
 
@@ -162,6 +173,7 @@ The run is created as `queued` with its ID as the LangGraph thread ID, and a `st
 | Failure | Status and code |
 |---|---|
 | No such pipeline | `400` `PIPELINE_NOT_FOUND`, field `pipelineId` |
+| An agent of the pipeline was renamed, disabled or removed | `400` `PIPELINE_AGENT_UNAVAILABLE` |
 | Input doesn't match the schema | `400` `RUN_INPUT_INVALID`, one field per problem under `input.` |
 | Input names an artifact that is missing, of another kind, or not approved | `400` `RUN_INPUT_INVALID`, on that field |
 | Budget out of range | `400` `RUN_BUDGET_INVALID` |

@@ -25,7 +25,7 @@ export class InternalRepository {
   /** Everything the worker needs to run: the run, the agents as they were at start, and the workspace's memories. */
   async context(runId: string) {
     const { rows } = await this.pool.query(
-      `select r.workspace_id as "workspaceId", p.name as "pipelineName", p.version as "pipelineVersion",
+      `select r.workspace_id as "workspaceId", p.name as "pipelineName", p.version as "pipelineVersion", p.definition->'items' as items,
               r.input, r.budget_usd::float8 as "budgetUsd", r.agent_snapshot as agents
        from runs r join pipelines p on p.id = r.pipeline_id where r.id = $1`,
       [runId],
@@ -41,7 +41,7 @@ export class InternalRepository {
     return {
       runId,
       workspaceId: run.workspaceId,
-      pipeline: { name: run.pipelineName, version: run.pipelineVersion },
+      pipeline: { name: run.pipelineName, version: run.pipelineVersion, items: run.items ?? undefined },
       input: run.input,
       budgetUsd: run.budgetUsd ?? Number(config.defaultRunBudgetUsd),
       // Runs created before snapshots existed get the agents as they are now.

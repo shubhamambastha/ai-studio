@@ -52,7 +52,7 @@ erDiagram
 
 **`agents`:** saved agent configurations. Columns: `id`, `workspace_id`, `name`, `purpose`, `system_prompt`, `provider` (`anthropic`, `openai`, `gemini`, `openrouter`), `model`, `allowed_tools` (text array), `memory_scope` (default `workspace`), `enabled`, `temperature` (0 to 1, default 0.2), `max_output_tokens` (default 2048), `output_schema` (jsonb, optional), `provider_options` (jsonb), `execution_permissions` (jsonb), `created_at`.
 
-**`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. The executable graph lives in code.
+**`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. A built-in pipeline's graph lives in the worker. One built in the app also keeps `inputs`, `steps` and the compiled `items` in `definition`, and each edit is a new row with the next `version`.
 
 **`integrations`:** third-party connections. Columns: `id`, `provider`, `credential_ref` (a pointer to a secret, never the secret), `scopes` (text array), `health` (default `unknown`), `health_reason`, `health_changed_at`, `notified_at` (when the owner was told it needs reauthorization; cleared when healthy again), `created_at`. One row per provider (migration 011).
 

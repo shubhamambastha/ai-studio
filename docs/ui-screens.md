@@ -81,6 +81,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Shows:** a card per pipeline, with its description and the steps in plain language (for example "Ideas, then your pick, then research, then the script, then your approval").
 - **Start form:** built from the pipeline's input schema. Each field has help text. The budget field shows the default and the maximum.
 - **Actions:** start the run. Starting goes straight to the run's page.
+- **Builder** (`/pipelines/new`, `/pipelines/:id/edit`): name and workspace, the start form's fields, and the steps. Drag agents in and reorder them, or use the Add and arrow buttons (keyboard and touch). Built-in pipelines can't be edited.
 - **States:** a pipeline that needs a key the owner hasn't set shows a clear message and a link to Settings.
 
 ### 7. Run detail
