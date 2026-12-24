@@ -5,9 +5,22 @@ import { useApi } from "@/lib/use-api";
 // Matches GET /pipelines (docs/api.md). `inputSchema` is a JSON Schema, and the start form is drawn from it.
 type Prop = { type?: string; title?: string; description?: string; default?: unknown; maxLength?: number; "x-artifactKind"?: string };
 export type InputSchema = { properties?: Record<string, Prop>; required?: string[] };
+export type PipelineInput = { label: string; kind: keyof typeof fieldKindLabel; required: boolean; artifactKind?: string };
+export type PipelineStep = { agent: string; approve: boolean };
+/** `inputs` and `steps` are what the owner built in the app. A built-in pipeline has neither. */
 export type Pipeline = {
   id: string; workspaceId: string; name: string; title: string | null; version: number; description: string | null; inputSchema: InputSchema;
+  inputs?: PipelineInput[] | null; steps?: PipelineStep[] | null;
 };
+
+export const fieldKindLabel = { text: "Short text", textarea: "Long text", number: "Number", list: "List", artifact: "Approved artifact" } as const;
+
+/** Puts `what` (a row's index, or a new row) at position `at`, counted before anything moves. */
+export function place<T extends object>(rows: T[], what: number | T, at: number): T[] {
+  const moved = typeof what === "number" ? rows[what] : what;
+  const rest = (part: T[]) => part.filter((r) => r !== moved);
+  return [...rest(rows.slice(0, at)), moved, ...rest(rows.slice(at))];
+}
 
 export const usePipelines = () => useApi<Pipeline[]>("/pipelines");
 

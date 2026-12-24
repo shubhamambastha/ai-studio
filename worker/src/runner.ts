@@ -2,12 +2,12 @@ import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
 import type { InternalApi } from './api.js';
 import { LlmError } from './llm/index.js';
 import { buildPipeline, type PipelineDef, type PipelineDeps, type RunStateT } from './pipeline.js';
-import { CancelledError, type Decision } from './types.js';
+import { CancelledError, type Decision, type RunContext } from './types.js';
 
 type Graph = ReturnType<typeof buildPipeline>;
 
 /**
- * Starts, resumes, retries and cancels runs. One graph per pipeline, thread id = run id.
+ * Starts, resumes, retries and cancels runs. One graph per built-in pipeline, thread id = run id.
  * The graph holds the position; the API holds the record. A run's status is set here, after the graph stops.
  */
 export class Runner {
@@ -23,13 +23,19 @@ export class Runner {
     private deps: Omit<PipelineDeps, 'api' | 'isCancelled'>,
   ) {}
 
-  private graph(name: string): Graph {
-    let g = this.graphs.get(name);
+  private build(def: PipelineDef): Graph {
+    return buildPipeline(def, { ...this.deps, api: this.api, isCancelled: (id) => this.cancelled.has(id) }, this.checkpointer);
+  }
+
+  private graph(p: RunContext['pipeline']): Graph {
+    // Built in the app: the items come with the run, at its version. Not kept, because a name is unique only inside its workspace.
+    if (p.items) return this.build({ name: p.name, version: p.version, items: p.items });
+    let g = this.graphs.get(p.name);
     if (!g) {
-      const def = this.pipelines[name];
-      if (!def) throw new Error(`No pipeline named "${name}"`);
-      g = buildPipeline(def, { ...this.deps, api: this.api, isCancelled: (id) => this.cancelled.has(id) }, this.checkpointer);
-      this.graphs.set(name, g);
+      const def = this.pipelines[p.name];
+      if (!def) throw new Error(`No pipeline named "${p.name}"`);
+      g = this.build(def);
+      this.graphs.set(p.name, g);
     }
     return g;
   }
@@ -53,8 +59,8 @@ export class Runner {
         budget: { limitUsd: ctx.budgetUsd, spentUsd: flags.spentUsd },
       };
       // A `start` job the queue delivers again (a worker died holding it) must continue the thread, not begin it again.
-      const existing = await this.graph(ctx.pipeline.name).getState({ configurable: { thread_id: runId } });
-      await this.execute(runId, ctx.pipeline.name, existing.values?.runId === runId ? null : init);
+      const existing = await this.graph(ctx.pipeline).getState({ configurable: { thread_id: runId } });
+      await this.execute(runId, ctx.pipeline, existing.values?.runId === runId ? null : init);
     });
   }
 
@@ -67,18 +73,18 @@ export class Runner {
     return this.serial(runId, async () => {
       const ctx = await this.api.getContext(runId);
       if (approvalId) {
-        const snap = await this.graph(ctx.pipeline.name).getState({ configurable: { thread_id: runId } });
+        const snap = await this.graph(ctx.pipeline).getState({ configurable: { thread_id: runId } });
         const waiting = snap.tasks.flatMap((t: { interrupts: { value?: { approvalId?: string } }[] }) => t.interrupts.map((i) => i.value?.approvalId));
         if (!waiting.includes(approvalId)) return void process.stderr.write(JSON.stringify({ evt: 'stale_resume_dropped', runId, approvalId }) + '\n');
       }
       await this.api.postEvent({ runId, type: 'approval.decided', data: decision }).catch(() => {});
-      await this.execute(runId, ctx.pipeline.name, new Command({ resume: decision }));
+      await this.execute(runId, ctx.pipeline, new Command({ resume: decision }));
     });
   }
 
   /** Re-run a failed step only. The checkpoint sits just before it, so earlier steps are not run again. */
   retryStep(runId: string) {
-    return this.serial(runId, async () => this.execute(runId, (await this.api.getContext(runId)).pipeline.name, null));
+    return this.serial(runId, async () => this.execute(runId, (await this.api.getContext(runId)).pipeline, null));
   }
 
   /** Re-queue runs still marked `running`. Each continues from its last checkpoint. */
@@ -96,7 +102,7 @@ export class Runner {
     return this.api.setRunStatus(runId, 'cancelled'); // a run waiting at a gate has no process to stop
   }
 
-  private async execute(runId: string, pipeline: string, input: Partial<RunStateT> | Command | null) {
+  private async execute(runId: string, pipeline: RunContext['pipeline'], input: Partial<RunStateT> | Command | null) {
     const graph = this.graph(pipeline);
     const cfg = { configurable: { thread_id: runId } };
     this.executing.add(runId);

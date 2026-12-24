@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { validationFailed } from '../errors/errors.js';
 import { AgentsRepository } from '../agents/agents.repository.js';
+import { agentIssues } from '../pipelines/compile.js';
 import { PipelinesRepository } from '../pipelines/pipelines.repository.js';
 import { InjectRunsQueue } from '../queue/tokens.js';
 import { artifactFields, parseRunInput, toUnits } from './input.js';
@@ -41,6 +42,8 @@ export class RunsService {
     const id = randomUUID();
     // The agents as they are now stay with the run: later edits apply to new runs only.
     const agentSnapshot = await this.agents.snapshot(pipeline.workspaceId);
+    const broken = pipeline.steps ? agentIssues(pipeline.steps, agentSnapshot) : [];
+    if (broken.length) throw new BadRequestException({ code: 'PIPELINE_AGENT_UNAVAILABLE', message: `${broken[0].message} Edit the pipeline or the agent, then start again.` });
     await this.runs.insert({ id, pipelineId: pipeline.id, workspaceId: pipeline.workspaceId, input, budgetUsd, agentSnapshot });
     try {
       // jobId makes a repeated enqueue of the same run a no-op.

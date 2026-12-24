@@ -1,4 +1,5 @@
 import type { ProviderId } from './llm/index.js';
+import type { Item } from './pipeline.js';
 
 /** One agent as the API hands it over. Everything the graph builder needs, no code per agent. */
 export interface AgentConfig {
@@ -28,7 +29,7 @@ export interface MemoryItem {
 export interface RunContext {
   runId: string;
   workspaceId: string;
-  pipeline: { name: string; version: number };
+  pipeline: { name: string; version: number; items?: Item[] }; // `items` for a pipeline built in the app, absent for a built-in one
   input: unknown;
   budgetUsd: number;
   agents: Record<string, AgentConfig>; // keyed by agent name, as the pipeline refers to them

@@ -8,7 +8,7 @@ export type ArtifactSummary = {
   stepId: string | null; kind: string; title: string; approved: boolean; approvedAt: string | null; createdAt: string;
 };
 export type Source = { url?: string; title?: string; retrievedAt?: string; [k: string]: unknown };
-export type Artifact = ArtifactSummary & { content: Record<string, unknown>; metadata: Record<string, unknown> | null; uri: string | null; sources: Source[] };
+export type Artifact = ArtifactSummary & { content: Record<string, unknown> | string; metadata: Record<string, unknown> | null; uri: string | null; sources: Source[] };
 
 export const kindLabel = (kind: string) => { if (kind === "prd") return "PRD"; const s = kind.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
 

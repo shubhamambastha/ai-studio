@@ -12,7 +12,7 @@ import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StartRunButton } from "@/components/start-run";
 import { ApiError, describe } from "@/lib/api";
-import { fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
+import { fieldKindLabel, fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
@@ -74,9 +74,7 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
   );
 }
 
-const kindLabel = { text: "Short text", textarea: "Long text", number: "Number", list: "List", artifact: "Approved artifact" } as const;
-
-// One pipeline's page: what it does and the input it asks for. Steps and past runs come later, with the real run screens.
+// One pipeline's page: what it does, the input it asks for, and the steps of one built in the app.
 export function PipelineDetail({ id }: { id: string }) {
   const { data: p, error, reload } = useApi<Pipeline>(`/pipelines/${id}`);
   const ws = useWorkspaces().data?.find((w) => w.id === p?.workspaceId);
@@ -90,7 +88,10 @@ export function PipelineDetail({ id }: { id: string }) {
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{p.title ?? p.name}</h1>
         {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
-        <span className="ml-auto"><StartRunButton p={p} /></span>
+        <span className="ml-auto flex gap-2">
+          {p.steps && <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} />}>Edit</Button>}
+          <StartRunButton p={p} />
+        </span>
       </header>
       {p.description && <p>{p.description}</p>}
       <Card>
@@ -99,13 +100,28 @@ export function PipelineDetail({ id }: { id: string }) {
           <ul>
             {fieldsOf(p.inputSchema).map((f) => (
               <li key={f.name} className="border-t py-3 first:border-t-0 first:pt-0">
-                <div className="flex items-center gap-2"><span className="font-medium">{f.label}</span><span className="text-xs text-muted-foreground">{kindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
+                <div className="flex items-center gap-2"><span className="font-medium">{f.label}</span><span className="text-xs text-muted-foreground">{fieldKindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
                 {f.help && <div className="text-sm text-muted-foreground">{f.help}</div>}
               </li>
             ))}
           </ul>
         </CardContent>
       </Card>
+      {p.steps && (
+        <Card>
+          <CardHeader><CardTitle className="text-xl">Steps</CardTitle></CardHeader>
+          <CardContent>
+            <ol>
+              {p.steps.map((s, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
+                  <span className="flex-1 font-medium">{i + 1}. {s.agent}</span>
+                  {(s.approve || i === p.steps!.length - 1) && <span className="text-sm text-muted-foreground">Then waits for your approval</span>}
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

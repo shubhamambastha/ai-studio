@@ -17,7 +17,7 @@ export const MAX_REWORKS = 2; // FLOWS Flow 5
 export type Item =
   | { type: 'intake'; key: string; kind: 'brief' }
   | { type: 'load'; key: string; kind: string; from: string } // an approved artifact of another run, named by the run input's `from` field
-  | { type: 'agent'; key: string; agent: string; kind: string; inputs: string[] } // inputs: 'input' (the run input) or earlier step keys
+  | { type: 'agent'; key: string; agent: string; kind?: string; inputs: string[] } // kind: default is the agent's output schema. inputs: 'input' (the run input) or earlier step keys
   | { type: 'gate'; key: string; reviews: string; reworkTo: string }
   | { type: 'persistFinal'; key: string; artifact: string }
   | { type: 'actClickUp'; key: string; tickets: string; stories: string } // creates the approved ticket plan in ClickUp (FLOWS Flow 6)
@@ -114,6 +114,7 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
       const cfg = ctx.agents[item.agent];
       if (!cfg) throw new FatalError(`Pipeline "${def.name}" needs agent "${item.agent}", which the run context does not have`);
 
+      const kind = item.kind ?? cfg.outputSchema ?? 'text';
       const position = s.nextPosition;
       // The search tool records its model call and fee through this step's sink, which exists only after the step row does.
       const live: { sink: CallSink; remainingUsd: () => number } = { sink: async () => {}, remainingUsd: () => Infinity };
@@ -188,9 +189,9 @@ export function buildPipeline(def: PipelineDef, deps: PipelineDeps, checkpointer
           [new SystemMessage(cfg.systemPrompt + memoryBlock(selectMemories(ctx.memories, ctx.workspaceId))), new HumanMessage(prompt)],
         );
 
-        const art = await api.saveArtifact({ runId: s.runId, stepId: step.id, kind: item.kind, content: res.output });
+        const art = await api.saveArtifact({ runId: s.runId, stepId: step.id, kind, content: res.output });
         await api.patchStep(step.id, { status: 'done', output: { artifactId: art.id, turns: res.turns }, ...tally });
-        await emit(s.runId, 'artifact.created', step.id, { artifactId: art.id, kind: item.kind });
+        await emit(s.runId, 'artifact.created', step.id, { artifactId: art.id, kind });
         await emit(s.runId, 'step.finished', step.id, { step: item.key, status: 'done', costUsd: tally.costUsd });
         const spent = flags.spentUsd + tally.costUsd;
         if (s.budget.limitUsd > 0 && spent > 0.8 * s.budget.limitUsd && flags.spentUsd <= 0.8 * s.budget.limitUsd) {

@@ -58,7 +58,8 @@ export function ArtifactViewer({ id }: { id: string }) {
   if (error) return <LoadError what="artifact" error={error} reload={reload} />;
   if (!a) return <PageSkeleton variant="detail" />;
   // The title is the heading and the sources have their own list below.
-  const body = Object.fromEntries(Object.entries(a.content).filter(([k]) => k !== "sources" && k !== "title"));
+  // An agent with no output schema returns plain text, which is shown as it is.
+  const body = typeof a.content === "string" ? a.content : Object.fromEntries(Object.entries(a.content).filter(([k]) => k !== "sources" && k !== "title"));
 
   // The pipelines that take this artifact as their input, such as "Script to Instagram drafts".
   const next = !a.approved ? [] : (pipelines ?? []).flatMap((p) => {
