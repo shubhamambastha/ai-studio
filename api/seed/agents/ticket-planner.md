@@ -4,7 +4,7 @@ name: Ticket Planner
 purpose: Turns the stories into tickets with dependencies and estimates, ready for approval.
 status: mvp
 provider: openrouter
-model: anthropic/claude-sonnet-5.5
+model: anthropic/claude-sonnet-5.6
 temperature: 0.2
 maxOutputTokens: 6000
 allowedTools: ["artifact_read"]

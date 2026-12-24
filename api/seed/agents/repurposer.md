@@ -5,7 +5,7 @@ purpose: Turns an approved script into captions, hooks, and a call to action for
 status: next
 enabled: true
 provider: openrouter
-model: anthropic/claude-sonnet-5.5
+model: anthropic/claude-sonnet-5.6
 temperature: 0.7
 maxOutputTokens: 6000
 allowedTools: ["artifact_read", "memory_read"]

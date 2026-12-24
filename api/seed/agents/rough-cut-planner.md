@@ -4,7 +4,7 @@ name: Rough-Cut Planner
 purpose: Turns a transcript into a cut plan with source timecodes, for the owner to approve.
 status: mvp
 provider: openrouter
-model: anthropic/claude-sonnet-5.5
+model: anthropic/claude-sonnet-5.6
 temperature: 0.2
 maxOutputTokens: 4000
 allowedTools: ["transcript_read", "memory_read"]

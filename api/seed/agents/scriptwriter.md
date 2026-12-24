@@ -4,7 +4,7 @@ name: Scriptwriter
 purpose: Writes an outline and full script for the approved idea, using the research and the brand voice.
 status: mvp
 provider: openrouter
-model: anthropic/claude-opus-5.5
+model: anthropic/claude-opus-5.6
 temperature: 0.6
 maxOutputTokens: 6000
 allowedTools: ["artifact_read", "memory_read"]

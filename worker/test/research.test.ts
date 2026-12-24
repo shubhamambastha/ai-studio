@@ -185,7 +185,7 @@ describe('web_search', () => {
     const r = await search('restic latest release');
     expect(sent[0].url).toBe('https://openrouter.ai/api/v1/chat/completions');
     expect(sent[0].auth).toBe('Bearer sk-or-secret');
-    expect(sent[0].body.model).toBe('deepseek/deepseek-v4.1-flash'); // the cheapest openrouter model in the registry
+    expect(sent[0].body.model).toBe('deepseek/deepseek-v4.1-flash-1214'); // the cheapest openrouter model in the registry
     expect([sent[0].body.max_tokens, sent[0].body.reasoning]).toEqual([1200 + 8000, { max_tokens: 8000 }]); // it reasons first
     expect(sent[0].body.tools).toEqual([{ type: 'openrouter:web_search', parameters: { engine: 'exa', max_uses: 1, max_results: 8 } }]);
     expect(r).toMatchObject({ query: 'restic latest release', untrusted: true, answer: 'The latest is 0.20.0, released in November.' });
@@ -198,10 +198,10 @@ describe('web_search', () => {
   it('prices from the registry when OpenRouter sends no cost, and adds the fee only for a search that ran', async () => {
     const priced = run(respond(200, ok({ usage: { prompt_tokens: 1_000_000, completion_tokens: 0, server_tool_use_details: { web_search_requests: 1 } } })));
     await priced.search('q q q');
-    expect(priced.sunk[0].costUsd).toBeCloseTo(0.05 + SEARCH_USD, 6); // deepseek flash input is $0.05 per million
+    expect(priced.sunk[0].costUsd).toBeCloseTo(0.02 + SEARCH_USD, 6); // deepseek flash input is $0.02 per million
     const none = run(respond(200, ok({ usage: { prompt_tokens: 1_000_000, completion_tokens: 0 } })));
     await none.search('q q q');
-    expect(none.sunk[0].costUsd).toBeCloseTo(0.05, 6);
+    expect(none.sunk[0].costUsd).toBeCloseTo(0.02, 6);
   });
 
   it('records a failed search, keeps the key out of the error, and refuses one the budget cannot cover', async () => {

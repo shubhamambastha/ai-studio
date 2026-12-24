@@ -4,7 +4,7 @@ name: Idea Researcher
 purpose: Turns a topic and the brand profile into a short list of video ideas.
 status: mvp
 provider: openrouter
-model: anthropic/claude-sonnet-5.5
+model: anthropic/claude-sonnet-5.6
 temperature: 0.7
 maxOutputTokens: 4000
 allowedTools: ["memory_read", "web_search"]

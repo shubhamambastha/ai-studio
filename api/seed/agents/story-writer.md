@@ -4,7 +4,7 @@ name: Story Writer
 purpose: Turns the approved PRD into user stories grouped by epic.
 status: mvp
 provider: openrouter
-model: anthropic/claude-sonnet-5.5
+model: anthropic/claude-sonnet-5.6
 temperature: 0.3
 maxOutputTokens: 6000
 allowedTools: ["artifact_read"]

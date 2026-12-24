@@ -4,7 +4,7 @@ name: Product Manager
 purpose: Writes the PRD from the approved brief, market research, and stack.
 status: mvp
 provider: openrouter
-model: anthropic/claude-opus-5.5
+model: anthropic/claude-opus-5.6
 temperature: 0.3
 maxOutputTokens: 6000
 allowedTools: ["artifact_read", "memory_read"]

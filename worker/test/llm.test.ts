@@ -92,15 +92,15 @@ describe('step 4: factories', () => {
   it('openrouter needs a listed model, sends Claude without temperature, and points at OpenRouter', () => {
     expect(() => createChatModel({ ...cfg, provider: 'openrouter', model: 'gpt-5.4' }, creds)).toThrow(/not allowed/);
     const base = { ...cfg, provider: 'openrouter' as const, temperature: 0.3 };
-    const c: any = createChatModel({ ...base, model: 'anthropic/claude-opus-5.5' }, creds);
+    const c: any = createChatModel({ ...base, model: 'anthropic/claude-opus-5.6' }, creds);
     const o: any = createChatModel({ ...base, model: 'openai/gpt-6.2-sol' }, creds);
     expect([c.temperature, o.temperature]).toEqual([undefined, 0.3]);
     expect(o.clientConfig.baseURL).toBe('https://openrouter.ai/api/v1');
     // A model that reasons first gets its reasoning room on top, with OpenRouter asked to stay within it.
-    const d: any = createChatModel({ ...base, model: 'deepseek/deepseek-v4.1-flash' }, creds);
+    const d: any = createChatModel({ ...base, model: 'deepseek/deepseek-v4.1-flash-1214' }, creds);
     expect([d.maxTokens, d.modelKwargs]).toEqual([1000 + 8000, { reasoning: { max_tokens: 8000 } }]);
     expect([o.maxTokens, o.modelKwargs]).toEqual([1000, {}]);
-    expect(isClaude({ provider: 'openrouter', model: 'anthropic/claude-opus-5.5' })).toBe(true);
+    expect(isClaude({ provider: 'openrouter', model: 'anthropic/claude-opus-5.6' })).toBe(true);
     expect(isClaude({ provider: 'openrouter', model: 'openai/gpt-6.2-sol' })).toBe(false);
   });
 });
@@ -238,12 +238,12 @@ describe('step 9: structured output', () => {
     await expect(p).rejects.toThrow(/cut off at the agent's max output tokens/);
   });
   it('records a reply the SDK refused at the output limit as billed, and does not retry it', async () => {
-    const deepseek = { ...sc, provider: 'openrouter' as const, model: 'deepseek/deepseek-v4.1-flash' };
+    const deepseek = { ...sc, provider: 'openrouter' as const, model: 'deepseek/deepseek-v4.1-flash-1214' };
     const { model, records, p } = run([new Error('Could not parse response content as the length limit was reached'), reply({ title: 'a', n: 1 })], { cfg: deepseek });
     await expect(p).rejects.toMatchObject({ errorClass: 'invalid_output', message: expect.stringMatching(/cut off at the output limit \(9000 tokens, 8000 of them for reasoning\)/) });
     expect(model.calls).toBe(1);
     expect(records).toMatchObject([{ status: 'error', errorClass: 'invalid_output', outputTokens: 9000 }]);
-    expect(records[0].costUsd).toBeCloseTo(priceUsd(reg.get('openrouter', 'deepseek/deepseek-v4.1-flash'), records[0].inputTokens, 9000), 10);
+    expect(records[0].costUsd).toBeCloseTo(priceUsd(reg.get('openrouter', 'deepseek/deepseek-v4.1-flash-1214'), records[0].inputTokens, 9000), 10);
   });
 });
 
