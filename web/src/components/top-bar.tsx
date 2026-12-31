@@ -12,7 +12,7 @@ import { useNotices } from "@/lib/notifications";
 // Shows the current workspace and a bell for new approvals and failures.
 export function TopBar() {
   const pathname = usePathname();
-  const notices = useNotices();
+  const { items: notices, ready, failed } = useNotices();
   const count = notices.length;
 
   return (
@@ -33,7 +33,8 @@ export function TopBar() {
             <DropdownMenuItem key={n.id} render={<Link href={n.href} />}>
               <span className={n.kind === "failure" ? "text-destructive" : undefined}>{n.text}</span>
             </DropdownMenuItem>
-          )) : <DropdownMenuItem disabled>You&apos;re all caught up.</DropdownMenuItem>}
+          )) : ready && <DropdownMenuItem disabled>You&apos;re all caught up.</DropdownMenuItem>}
+          {failed ? <DropdownMenuItem disabled>Couldn&apos;t load every notification.</DropdownMenuItem> : !ready && <DropdownMenuItem disabled>Loading…</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

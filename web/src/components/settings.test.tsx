@@ -22,6 +22,11 @@ beforeEach(() => {
   answers = {
     "GET /auth/me": { user: { id: "owner", role: "owner" } },
     "GET /models": { active: "deepseek/deepseek-v4.1-flash", configured: true, last: null, models: [] },
+    "GET /settings": {
+      providers: [{ id: "anthropic", configured: false }, { id: "openrouter", configured: true }],
+      approvalPolicies: [{ id: "p1", actionType: "clickup.create_tasks", requiresApproval: false, workspaceTitle: null }, { id: "p2", actionType: "new.action", requiresApproval: true, workspaceTitle: "YouTube" }],
+      budgets: { defaultRunUsd: "3.50", maxRunUsd: "25.00" },
+    },
     "GET /integrations": [],
     "GET /workspaces": [{ id: "w1", kind: "youtube", title: "YouTube", runningRuns: 0, pendingApprovals: 0 }, { id: "w2", kind: "product", title: "Product Studio", runningRuns: 0, pendingApprovals: 0 }],
   };
@@ -37,10 +42,15 @@ it("settings: the account and provider key come from the API, and nothing offers
   expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
 });
 
-it("settings: says when no OpenRouter key is set", async () => {
-  answers["GET /models"] = { active: null, configured: false, last: null, models: [] };
+it("settings: keys, approval policies and budgets are the server's real ones", async () => {
   render(<SettingsView />);
-  expect(await screen.findByText("No key set")).toBeTruthy();
+  const rowOf = async (name: string) => (await screen.findByText(name)).closest("li")!.textContent;
+  expect(await rowOf("OpenRouter")).toMatch(/Key is set/);
+  expect(await rowOf("Anthropic")).toMatch(/No key set/);
+  expect(await rowOf("Create ClickUp tasks")).toMatch(/Automatic/);
+  expect(await rowOf("new.action (YouTube only)")).toMatch(/Asks you/);
+  expect(await screen.findByText("$3.50")).toBeTruthy();
+  expect(screen.getByText("$25.00")).toBeTruthy();
 });
 
 it("onboarding: the brand note is saved once as a memory, and a failure keeps the text", async () => {

@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IntegrationsSection } from "@/components/integrations-section";
 import { LoadError, Loading } from "@/components/load-state";
-import { ApprovalDefaults, BudgetDefaults, ProviderKeys } from "@/components/server-rules";
+import { ApprovalPolicies, Budgets, ProviderKeys } from "@/components/server-rules";
 import { useApi } from "@/lib/use-api";
 
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
@@ -19,15 +19,15 @@ function Account() {
   return <p className="text-sm">Signed in as <span className="font-medium">{data?.user.role}</span>. To change the password, run <code>npm run set-password</code> in <code>api/</code> on the server.</p>;
 }
 
-// Only Integrations can be changed here. The API has no routes yet for approval policies, budgets or which events notify you.
+// Only Integrations can be changed here. The rest is read from the server.
 export function SettingsView() {
   return (
     <div className="flex flex-col gap-6">
       <Section id="account" title="Account"><Account /></Section>
       <Section id="providers" title="Providers"><ProviderKeys /></Section>
       <Section id="integrations" title="Integrations"><IntegrationsSection /></Section>
-      <Section id="approval-policy" title="Approval policy"><ApprovalDefaults /></Section>
-      <Section id="budgets" title="Budgets"><BudgetDefaults /></Section>
+      <Section id="approval-policy" title="Approval policy"><ApprovalPolicies /></Section>
+      <Section id="budgets" title="Budgets"><Budgets /></Section>
     </div>
   );
 }

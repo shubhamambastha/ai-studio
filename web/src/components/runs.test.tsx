@@ -68,7 +68,7 @@ it("notifications: waiting approvals and failed runs", async () => {
   answers["/approvals?status=pending"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "p", runInput: { topic: "Backups" }, requestedAction: "gate_script", createdAt: "" }];
   answers["/runs?limit=200&status=failed"] = { items: [run({ id: "r2", status: "failed", input: { topic: "NAS" } })], nextCursor: null };
   const { result } = renderHook(() => useNotices());
-  await waitFor(() => expect(result.current).toEqual([
+  await waitFor(() => expect(result.current.items).toEqual([
     { id: "a-ap1", text: "Script for Backups, waiting for you", href: "/runs/r1", kind: "approval" },
     { id: "r-r2", text: "NAS failed", href: "/runs/r2", kind: "failure" },
   ]));

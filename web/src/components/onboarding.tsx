@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Layers, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { ApprovalDefaults, BudgetDefaults, ProviderKeys } from "@/components/server-rules";
+import { ApprovalPolicies, Budgets, ProviderKeys } from "@/components/server-rules";
 import { api, describe } from "@/lib/api";
 import { healthLabel, type Integration } from "@/lib/integrations";
 import { useApi } from "@/lib/use-api";
@@ -102,9 +102,9 @@ export function Onboarding() {
           <>
             {h1("Know the rules it runs by")}
             <h2 className="font-medium">What waits for your approval</h2>
-            <div><ApprovalDefaults /></div>
+            <div><ApprovalPolicies /></div>
             <h2 className="font-medium">What a run may spend</h2>
-            <div><BudgetDefaults /></div>
+            <div><Budgets /></div>
           </>
         )}
 

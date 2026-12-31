@@ -20,9 +20,6 @@ export const nav: NavItem[] = [
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 
-// flat list of every non-home route, for the placeholder pages
-export const routes = nav.flatMap((n) => [n, ...(n.children ?? [])]).filter((n) => n.href !== "/");
-
 // A nav item is active on its own page and on every page under it (for example /agents/ag1 under /agents).
 export const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 

@@ -1,11 +1,14 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { routes } from "@/lib/nav";
 
-export const generateStaticParams = () => routes.map((n) => ({ section: n.href.slice(1) }));
+export const instant = false;
 
-export default async function Section({ params }: PageProps<"/[section]">) {
-  const { section } = await params;
-  const item = routes.find((n) => n.href === `/${section}`);
-  if (!item) notFound();
-  return <h1 className="text-2xl font-semibold">{item.title}</h1>;
+// Every section has its own page. Any other address gets the not-found card inside the app shell.
+export default function Section({ params }: PageProps<"/[section]">) {
+  return <Suspense><Missing params={params} /></Suspense>;
+}
+
+async function Missing({ params }: Pick<PageProps<"/[section]">, "params">): Promise<never> {
+  await params; // a request-time value, so this isn't prerendered
+  notFound();
 }

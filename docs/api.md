@@ -365,8 +365,8 @@ ClickUp and notifications can't be authorized here: their credentials are in n8n
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/approval-policies` | All policies, with the workspace scope |
-| `PATCH` | `/approval-policies/:id` | Change `requiresApproval`. Audited |
+| `GET` | `/settings` | `{ providers, approvalPolicies, budgets }`, read-only. `providers` is `[{ id, configured }]`: whether a key is set, never the key. `approvalPolicies` is `[{ id, actionType, requiresApproval, workspaceTitle }]`, where a `null` workspace is the default for all of them. `budgets` is `{ defaultRunUsd, maxRunUsd }`, as decimal strings |
+| `PATCH` | `/approval-policies/:id` | Change `requiresApproval`. Audited. Not built yet |
 
 ## Events
 

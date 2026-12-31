@@ -118,7 +118,7 @@ export function IntegrationsSection() {
           <Button variant="outline" onClick={reload}>Try again</Button>
         </div>
       ) : (
-        <ul>{data?.map((i) => <Row key={i.id} i0={i} />)}</ul>
+        data?.length ? <ul>{data.map((i) => <Row key={i.id} i0={i} />)}</ul> : <p className="text-sm text-muted-foreground">No integrations on this server.</p>
       )}
     </>
   );

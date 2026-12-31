@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ListTree, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,11 +28,13 @@ function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
 // The pipelines from GET /pipelines. `kinds` keeps only those of some workspaces, for a workspace's home.
 export function PipelinesList({ kinds, filterable = false }: { kinds?: WorkspaceSummary["kind"][]; filterable?: boolean }) {
   const { data, error, reload } = usePipelines();
-  const workspaces = useWorkspaces().data;
+  const wsList = useWorkspaces();
+  const workspaces = wsList.data;
   const [q, setQ] = useState("");
   const [ws, setWs] = useState("");
 
   if (error) return <LoadError error={error} reload={reload} />;
+  if (kinds && wsList.error) return <LoadError error={wsList.error} reload={wsList.reload} />;
   if (!data || (kinds && !workspaces))
     return <div role="status" aria-busy="true"><span className="sr-only">Loading pipelines…</span><Skeleton className="h-32 rounded-xl" /></div>;
 
@@ -41,7 +43,13 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
   const shown = mine.filter((p) =>
     (!ws || p.workspaceId === ws) && (!q || `${p.title} ${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase())));
 
-  if (!mine.length) return <p className="text-muted-foreground">No pipelines here yet.</p>;
+  if (!mine.length)
+    return (
+      <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+        <ListTree className="size-8" /><p>No pipelines here yet.</p>
+        <Button nativeButton={false} render={<Link href="/pipelines/new" />}><Plus /> Create pipeline</Button>
+      </CardContent></Card>
+    );
   return (
     <div className="flex flex-col gap-4">
       {filterable && (
@@ -81,6 +89,7 @@ export function PipelineDetail({ id }: { id: string }) {
   if (error?.status === 404) return <NotFoundCard />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!p) return <PageSkeleton variant="detail" />;
+  const fields = fieldsOf(p.inputSchema);
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -97,8 +106,9 @@ export function PipelineDetail({ id }: { id: string }) {
       <Card>
         <CardHeader><CardTitle className="text-xl">Input</CardTitle></CardHeader>
         <CardContent>
+          {!fields.length && <p className="text-sm text-muted-foreground">This pipeline asks for no input.</p>}
           <ul>
-            {fieldsOf(p.inputSchema).map((f) => (
+            {fields.map((f) => (
               <li key={f.name} className="border-t py-3 first:border-t-0 first:pt-0">
                 <div className="flex items-center gap-2"><span className="font-medium">{f.label}</span><span className="text-xs text-muted-foreground">{fieldKindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
                 {f.help && <div className="text-sm text-muted-foreground">{f.help}</div>}

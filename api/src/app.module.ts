@@ -17,10 +17,11 @@ import { ExecutionsModule } from './executions/executions.module.js';
 import { InternalModule } from './internal/internal.module.js';
 import { MemoriesModule } from './memories/memories.module.js';
 import { PipelinesModule } from './pipelines/pipelines.module.js';
+import { SettingsController } from './settings/settings.controller.js';
 import { YouTubeModule } from './youtube/youtube.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
-@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, ArtifactsModule, AssetsModule, AuditModule, ExecutionsModule, MemoriesModule, InternalModule, N8nModule, IntegrationsModule, YouTubeModule], controllers: [HealthController],
+@Module({ imports: [DbModule, AuthModule, WorkspacesModule, AgentsModule, PipelinesModule, QueueModule, RunsModule, ApprovalsModule, ArtifactsModule, AssetsModule, AuditModule, ExecutionsModule, MemoriesModule, InternalModule, N8nModule, IntegrationsModule, YouTubeModule], controllers: [HealthController, SettingsController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

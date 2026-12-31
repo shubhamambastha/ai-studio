@@ -1,12 +1,13 @@
-import { notFound } from "next/navigation";
-import { EditingWorkspace } from "@/components/editing-workspace";
-import { demoRun, initialVersions, transcript } from "@/lib/mock-editing";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RunEdit } from "@/components/run-edit";
 
 export const instant = false;
-export const generateStaticParams = () => [{ id: demoRun.id }];
 
-// The API has no editing workspace yet, so only the demo run has one. A real run's ID is not found here.
-export default async function EditPage({ params }: PageProps<"/runs/[id]/edit">) {
-  if ((await params).id !== demoRun.id) notFound();
-  return <EditingWorkspace title={`${demoRun.name}: editing`} transcript={transcript} initialVersions={initialVersions} />;
+export default function EditPage({ params }: PageProps<"/runs/[id]/edit">) {
+  return <Suspense fallback={<PageSkeleton variant="detail" />}><Edit params={params} /></Suspense>;
+}
+
+async function Edit({ params }: Pick<PageProps<"/runs/[id]/edit">, "params">) {
+  return <RunEdit id={(await params).id} />;
 }
