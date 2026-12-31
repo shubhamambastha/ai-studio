@@ -58,7 +58,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Actions:** start a pipeline, open the brand memory, open the artifacts.
 - **States:** a workspace with no runs shows the pipelines and a hint about the first step.
 
-### 3a. Competitors (YouTube)
+### 3a. Competitors (a tab of the YouTube workspace, not a separate sidebar entry)
 
 - **Purpose:** follow other channels and turn their videos into your own ideas.
 - **Shows:** saved channels, and the open channel's latest 50 uploads with thumbnail, views, length and date, most viewed first. Filter by length (over 3 minutes, 3 minutes or less, every length).

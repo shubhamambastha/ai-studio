@@ -7,7 +7,7 @@ export const nav: NavItem[] = [
   { title: "Approvals", href: "/approvals", icon: CheckCheck },
   {
     title: "Content Studio", href: "/content-studio", icon: Clapperboard,
-    children: [{ title: "YouTube", href: "/youtube" }, { title: "Competitors", href: "/youtube/competitors" }, { title: "Instagram", href: "/instagram" }],
+    children: [{ title: "YouTube", href: "/youtube" }, { title: "Instagram", href: "/instagram" }],
   },
   { title: "Product Studio", href: "/product-studio", icon: Boxes },
   { title: "Agents", href: "/agents", icon: Bot },
