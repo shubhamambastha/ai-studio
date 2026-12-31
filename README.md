@@ -108,7 +108,14 @@ docker compose --profile tools run --rm migrate   # apply migrations and create 
 
 The database publishes no ports. Only containers on the internal network can reach it.
 
-The app setup steps will be added here once the app is scaffolded.
+**Start the app**
+
+```bash
+(cd api && npm ci && npm run set-password)   # creates the owner password and secrets
+docker compose up -d --build
+```
+
+Open http://localhost:3000 and sign in. To work on the screens with live reload, run `docker compose stop web`, then `npm --prefix web run dev`.
 
 ## Configuration
 

@@ -92,6 +92,23 @@ services:
       - "127.0.0.1:3001:3001"
     networks: [internal]
 
+  # The screens. The browser talks only to this address, and /api/v1 is passed on to the API.
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # Loopback only, like the API. PUBLIC_ORIGIN must match the address you open, or sign-in is refused.
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [internal]
+
   # Runs the pipelines (part 4). It reaches the database with the worker role and the product data only through the API.
   worker:
     build: ./worker

@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The Docker image runs .next/standalone, which carries only the files the server needs.
+  output: "standalone",
   // The runs list used to live at /workflows.
   async redirects() {
     return [{ source: "/workflows", destination: "/runs", permanent: false }];
