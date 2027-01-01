@@ -61,6 +61,10 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --color-accent-soft-foreground: var(--accent-soft-foreground);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-chart-red: var(--chart-red);
+  --color-chart-blue: var(--chart-blue);
+  --color-chart-yellow: var(--chart-yellow);
+  --color-chart-aqua: var(--chart-aqua);
   --color-brand-youtube: #FF0033;
   --color-brand-instagram: #E1306C;
   --color-brand-clickup: #7B68EE;
@@ -95,7 +99,7 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
 /* Colour roles. Change colours here only; components use the utilities mapped below.
    60% surface, 30% raised and subtle surfaces with text and borders, 10% accent.
    The accent marks the primary action, the current item and anything waiting on you. Status red is for failures only and
-   green for what finished well. The brand colours (in the theme block above) are for logos only, in components/brand-icon.tsx. */
+   green for what finished well or went up. The chart colours are for the analytics screen only: its marks, glows and live dot, never text. The brand colours (in the theme block above) are for logos only, in components/brand-icon.tsx. */
 :root {
   --surface: #F6F7F8;
   --surface-raised: #FFFFFF;
@@ -111,6 +115,10 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --destructive: #A3362B;
   --success: #1F6B3A;
   --success-soft: #E1F1E6;
+  --chart-red: #EC4647;
+  --chart-blue: #257DE0;
+  --chart-yellow: #F2A600;
+  --chart-aqua: #00B894;
 }
 
 .dark {
@@ -128,6 +136,10 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --destructive: #FF8A8A;
   --success: #8FD3A3;
   --success-soft: #17341F;
+  --chart-red: #EB6263;
+  --chart-blue: #338CED;
+  --chart-yellow: #D28E05;
+  --chart-aqua: #00A888;
 }
 
 /* shadcn names, pointed at the roles. In shadcn, "primary" is the accent colour and "accent" is the hover surface. */
@@ -172,6 +184,10 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
       backdrop-filter: blur(12px);
     }
   }
+}
+/* The light around the analytics line and its dot. */
+@utility chart-glow {
+  filter: drop-shadow(0 0 6px var(--chart-red));
 }
 /* A list's search and filters. From md up it stays under the top bar while the list scrolls; on phones it would cover too much. */
 @utility search-bar {

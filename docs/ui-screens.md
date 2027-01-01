@@ -66,6 +66,14 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Actions:** add a channel by name, @handle or link; remove one; pick up to 5 videos, across channels, and start "Ideas from competitor videos".
 - **States:** no channels (a hint); no key or a YouTube error (the reason).
 
+### 3b. Analytics (a tab of the YouTube workspace)
+
+- **Purpose:** how the channel did in the last 28 days.
+- **Shows:** sample data only, labelled on the screen, until the channel is connected. Subscribers, views, watch time and revenue with their change; views per day; views per hour for the last 48 hours, which keep moving; the top videos. Numbers use lakh and crore.
+- **Actions:** read a day on the chart by pointing or with the arrow keys; show the chart as a table.
+- **Layout:** the sidebar shrinks to icons on this screen.
+- **Motion:** figures count up and the line draws once. With reduced motion, both appear finished.
+
 ### 4. Agents
 
 - **Purpose:** see and manage the agents.

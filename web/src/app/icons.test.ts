@@ -6,8 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx") && !f.includes(".test."));
 const matches = (re: RegExp) => files.flatMap((f) => (readFileSync(join("src", f), "utf8").match(re) ?? []).map((m) => `${f}: ${m}`));
 
-test("icons are Lucide components, never emojis, arrow characters or hand-drawn SVGs, except other companies' logos", () => {
-  expect(matches(/[\u2190-\u21FF\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF]|\p{Extended_Pictographic}|<svg/gu).filter((m) => m !== `${join("components", "brand-icon.tsx")}: <svg`)).toEqual([]);
+test("icons are Lucide components, never emojis, arrow characters or hand-drawn SVGs, except other companies' logos and the analytics chart", () => {
+  expect(matches(/[\u2190-\u21FF\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF]|\p{Extended_Pictographic}|<svg/gu).filter((m) => !["brand-icon.tsx", "creator-analytics.tsx"].some((f) => m === `${join("components", f)}: <svg`))).toEqual([]);
 });
 
 test("Lucide icons are 16, 20 or 32px", () => {

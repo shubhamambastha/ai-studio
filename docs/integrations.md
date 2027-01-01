@@ -49,6 +49,8 @@
 
 **Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29, moved into the API 2026-12-25. Not yet checked with a real key.
 
+**Your own channel's analytics (not connected):** the Analytics tab shows sample data. Views by day, watch time and revenue come from the YouTube Analytics API, which needs Google sign-in (OAuth) instead of the API key, and revenue needs a monetised channel. No YouTube API gives the 48-hour realtime chart. Decided 2027-01-01: once connected, estimate it by reading the channel's public view count regularly, and label it an estimate. Check the terms on derived metrics and the 30-day limit first.
+
 **What competitors say in a video:** YouTube gives captions only to people who can edit the video. Agents use `video_watch` instead, where Gemini watches the public video ([openrouter.md](openrouter.md#watching-youtube-videos)).
 
 ## Web search

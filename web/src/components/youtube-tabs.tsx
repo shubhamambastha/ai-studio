@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const tabs = [{ title: "Overview", href: "/youtube" }, { title: "Competitors", href: "/youtube/competitors" }];
+const tabs = [{ title: "Overview", href: "/youtube" }, { title: "Analytics", href: "/youtube/analytics" }, { title: "Competitors", href: "/youtube/competitors" }] as const;
 
-/** The two halves of the YouTube workspace. Each keeps its own address, so Back and links work. */
-export const YouTubeTabs = ({ current }: { current: "/youtube" | "/youtube/competitors" }) => (
+/** The parts of the YouTube workspace. Each keeps its own address, so Back and links work. */
+export const YouTubeTabs = ({ current }: { current: (typeof tabs)[number]["href"] }) => (
   <nav aria-label="YouTube" className="flex gap-2 border-b">
     {tabs.map((t) => (
       <Link key={t.href} href={t.href} aria-current={t.href === current ? "page" : undefined}
