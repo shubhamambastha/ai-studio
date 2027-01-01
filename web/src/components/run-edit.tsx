@@ -28,7 +28,7 @@ export function RunEdit({ id }: { id: string }) {
   if (!run.data || !plans.data) return <PageSkeleton variant="detail" />;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href={`/runs/${id}`}>Run</BackLink>
         <h1 className="text-title">{runTitle(run.data)}: editing</h1>

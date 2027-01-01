@@ -35,7 +35,7 @@ export function AgentDetail({ id }: { id: string }) {
   const used = agent.allowedTools.map((t) => tools.find((x) => x.id === t) ?? { id: t, label: t, effect: "" });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/agents">Agents</BackLink>
         <div className="flex flex-wrap items-center gap-4">
@@ -48,9 +48,10 @@ export function AgentDetail({ id }: { id: string }) {
       </header>
       <ModelOverride />
 
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
       <Section title="Instructions"><p className="whitespace-pre-wrap text-body">{agent.systemPrompt}</p></Section>
 
-      <div className="grid items-start gap-6 md:grid-cols-2">
+      <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
         <Section title="Tools">
           {used.length ? (
             <ul className="flex flex-col gap-2 text-body">
@@ -70,6 +71,7 @@ export function AgentDetail({ id }: { id: string }) {
           </dl>
         </Section>
       </div>
+      </div>
     </div>
   );
 }
@@ -78,7 +80,7 @@ export function AgentEdit({ id }: { id: string }) {
   const { agent, fallback } = useAgent(id);
   if (!agent) return fallback;
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header><h1 className="text-title">Edit {agent.name}</h1></header>
       <AgentEditor agentId={agent.id} initial={formOf(agent)} enabled={agent.enabled} />
     </div>

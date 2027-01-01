@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 // The pulse stops when the system asks for reduced motion (see ui/skeleton.tsx).
 export function PageSkeleton({ variant = "list" }: { variant?: "list" | "detail" }) {
   return (
-    <div role="status" aria-busy="true" className="flex max-w-5xl flex-col gap-8">
+    <div role="status" aria-busy="true" className="flex flex-col gap-8">
       <span className="sr-only">Loading…</span>
       {variant === "list" ? (
         <>

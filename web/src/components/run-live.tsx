@@ -20,6 +20,7 @@ import { api, describe } from "@/lib/api";
 import { kindLabel, useArtifacts } from "@/lib/artifacts";
 import type { Run, RunStatus } from "@/lib/runs";
 import { useApi } from "@/lib/use-api";
+import { cn } from "@/lib/utils";
 import { useWorkspaces } from "@/lib/workspaces";
 
 const human = (name: string) => { const s = name.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
@@ -71,7 +72,7 @@ export function LiveRun({ id }: { id: string }) {
   if (error?.status === 404) return <NotFoundCard />;
   if (!run)
     return error ? (
-      <div className="flex max-w-4xl flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <p role="alert" className="flex-1 text-body">Couldn&apos;t load the run. {describe(error)}</p>
         <Button variant="outline" onClick={reload}>Try again</Button>
       </div>
@@ -88,7 +89,7 @@ export function LiveRun({ id }: { id: string }) {
   const pending = run.status === "waiting_approval" ? run.approvals.find((a) => a.decision === "pending") : undefined;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-title">{typeof about === "string" ? about : pipeline}</h1>
@@ -105,6 +106,7 @@ export function LiveRun({ id }: { id: string }) {
       {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
       {error && <p role="alert" className="text-body text-destructive">Couldn&apos;t refresh the run. {describe(error)}</p>}
 
+      <div className={cn("grid grid-cols-1 items-start gap-6", (pending || run.status === "failed" || run.status === "done") && "xl:grid-cols-[minmax(0,1fr)_24rem]")}>
       {run.status === "failed" && (
         <Card className="border-destructive/40">
           <CardHeader className="flex items-center gap-2">
@@ -145,16 +147,17 @@ export function LiveRun({ id }: { id: string }) {
                   {s.status === "done" ? <Check className="size-4 text-primary" /> : s.status === "running" ? <Loader2 className="size-4 animate-spin text-primary" />
                     : s.status === "failed" ? <XCircle className="size-4 text-destructive" /> : <Circle className="size-4 text-muted-foreground" />}
                   <span className="flex-1 font-semibold">{human(s.name)}</span>
-                  <span className="text-body text-muted-foreground">
+                  <StatusBadge s={s.status} />
+                  <span className="w-full text-body text-muted-foreground">
                     {[s.model, `${usd(Number(s.costUsd))}`, s.attempts > 1 ? `${s.attempts} attempts` : null].filter(Boolean).join(" · ")}
                   </span>
-                  <StatusBadge s={s.status} />
                 </li>
               ))}
             </ul>
           ) : <p className="text-body text-muted-foreground">Steps show here as the run reaches them.</p>}
         </CardContent>
       </Card>
+      </div>
 
       <AlertDialog open={cancelAsk} onOpenChange={setCancelAsk}>
         <AlertDialogContent>

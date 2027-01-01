@@ -35,7 +35,7 @@ export function RunHistory({ id }: { id: string }) {
   const r = run.data;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href={`/runs/${id}`}>Run</BackLink>
         <div className="flex flex-wrap items-center gap-4">

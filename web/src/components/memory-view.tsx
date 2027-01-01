@@ -73,7 +73,7 @@ export function MemoryView() {
         <div className="basis-full">{failure("add")}</div>
       </form>
 
-      {memories.loading ? <Loading what="memories" /> : memories.error ? <LoadError what="memories" error={memories.error} reload={memories.reload} /> : memoryKinds.map((kind) => {
+      {memories.loading ? <Loading what="memories" /> : memories.error ? <LoadError what="memories" error={memories.error} reload={memories.reload} /> : <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">{memoryKinds.map((kind) => {
         const group = (memories.data ?? []).filter((m) => m.kind === kind);
         return (
           <section key={kind} aria-labelledby={`k-${kind}`}>
@@ -119,7 +119,7 @@ export function MemoryView() {
             </Card>
           </section>
         );
-      })}
+      })}</div>}
       {failure("delete")}
 
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>

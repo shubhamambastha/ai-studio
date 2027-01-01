@@ -16,6 +16,7 @@ import { StartRunButton } from "@/components/start-run";
 import { ApiError, describe } from "@/lib/api";
 import { fieldKindLabel, fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
+import { cn } from "@/lib/utils";
 import { useWorkspaces, workspaceHref, type WorkspaceSummary } from "@/lib/workspaces";
 
 function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
@@ -29,7 +30,7 @@ function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
 
 function Cards({ items }: { items: Pipeline[] }) {
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {items.map((p) => (
         <li key={p.id}>
           <Card className="h-full">
@@ -117,7 +118,7 @@ export function PipelineDetail({ id }: { id: string }) {
   const fields = fieldsOf(p.inputSchema);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/pipelines">Pipelines</BackLink>
         <div className="flex flex-wrap items-center gap-4">
@@ -130,6 +131,7 @@ export function PipelineDetail({ id }: { id: string }) {
         </div>
         {p.description && <p>{p.description}</p>}
       </header>
+      <div className={cn("grid grid-cols-1 items-start gap-6", p.steps && "xl:grid-cols-2")}>
       <Card>
         <CardHeader><CardTitle>Input</CardTitle></CardHeader>
         <CardContent>
@@ -159,6 +161,7 @@ export function PipelineDetail({ id }: { id: string }) {
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }

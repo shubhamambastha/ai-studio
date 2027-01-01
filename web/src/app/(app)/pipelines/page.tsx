@@ -5,7 +5,7 @@ import { PipelinesList } from "@/components/pipelines-list";
 
 export default function PipelinesPage() {
   return (
-    <div className="flex max-w-6xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <h1 className="text-title">Pipelines</h1>

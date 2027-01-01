@@ -73,7 +73,7 @@ export function ArtifactViewer({ id }: { id: string }) {
   }
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4">
         <BackLink href="/artifacts">Artifacts</BackLink>
         <div className="flex flex-col gap-2">
@@ -92,19 +92,21 @@ export function ArtifactViewer({ id }: { id: string }) {
         </div>
       </header>
 
-      <Card><CardContent>
-        <ContentView v={body} />
-        <section className="mt-8 border-t pt-4">
-          <h2 className="mb-2 text-body font-semibold text-muted-foreground">Sources</h2>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <Card><CardContent><ContentView v={body} /></CardContent></Card>
+      <Card>
+        <CardHeader><CardTitle>Sources</CardTitle></CardHeader>
+        <CardContent>
           {a.sources.length ? (
             <ul className="list-disc pl-6 text-body">
               {a.sources.map((s, i) => (
-                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
+                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center wrap-anywhere underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
               ))}
             </ul>
           ) : <p className="text-body text-muted-foreground">No sources for this artifact.</p>}
-        </section>
-      </CardContent></Card>
+        </CardContent>
+      </Card>
+      </div>
       {a.uri && <Card><CardHeader><CardTitle>File</CardTitle></CardHeader><CardContent className="text-body break-all">{a.uri}</CardContent></Card>}
     </div>
   );

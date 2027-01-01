@@ -129,6 +129,7 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
     <form onSubmit={save} noValidate className="flex flex-col gap-8">
       <p className="rounded-lg bg-muted px-4 py-2 text-body">Changes apply to new runs only. Past runs keep the settings they used.</p>
 
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:*:last:col-span-2">
       <Section title="Identity">
         <div className={row}><label htmlFor="name" className={label}>Name</label>
           <Input id="name" value={f.name} onChange={(e) => set("name", e.target.value)} {...aria("name")} />{err("name")}</div>
@@ -163,7 +164,7 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
 
       <Section title="Instructions">
         <div className={row}><label htmlFor="systemPrompt" className={label}>What the agent should do</label>
-          <Textarea id="systemPrompt" rows={8} value={f.systemPrompt} onChange={(e) => set("systemPrompt", e.target.value)} {...aria("systemPrompt")} />
+          <Textarea id="systemPrompt" rows={8} className="min-h-48 xl:min-h-96" value={f.systemPrompt} onChange={(e) => set("systemPrompt", e.target.value)} {...aria("systemPrompt")} />
           <div className="flex justify-between text-caption text-muted-foreground"><span>{err("systemPrompt")}</span><span>{f.systemPrompt.length} / {MAX_PROMPT}</span></div></div>
       </Section>
 
@@ -205,6 +206,7 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
         <div className={row}><label htmlFor="providerOptions" className={label}>Provider options (JSON)</label>
           <Textarea id="providerOptions" rows={3} className="text-caption" value={f.providerOptions} onChange={(e) => set("providerOptions", e.target.value)} {...aria("providerOptions")} />{err("providerOptions")}</div>
       </Section>
+      </div>
 
       {err("form")}
       <div className="flex flex-wrap items-center gap-2">

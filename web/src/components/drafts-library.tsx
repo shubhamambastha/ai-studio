@@ -57,7 +57,7 @@ export function DraftsLibrary() {
       ) : !shown.length ? (
         <p className="text-muted-foreground">No drafts match these filters.</p>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
           {shown.map((d) => (
             <li key={d.id}>
               <Card><CardContent className="flex flex-col gap-4">

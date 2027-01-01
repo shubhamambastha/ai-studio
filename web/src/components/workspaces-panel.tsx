@@ -16,7 +16,7 @@ export function WorkspacesPanel() {
     <section aria-labelledby="d-workspaces" className="flex flex-col gap-4">
       <h2 id="d-workspaces" className="text-headline">Workspaces</h2>
       {loading ? (
-        <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
           <span className="sr-only">Loading workspaces…</span>
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
@@ -28,7 +28,7 @@ export function WorkspacesPanel() {
       ) : !data?.length ? (
         <Card><CardContent className="py-12 text-center text-muted-foreground">No workspaces yet. Run the seed on the API to create them.</CardContent></Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
           {data.map((w) => (
             <li key={w.id}>
               <Link href={workspaceHref[w.kind]} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">

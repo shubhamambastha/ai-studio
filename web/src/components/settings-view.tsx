@@ -22,7 +22,7 @@ function Account() {
 // Only Integrations can be changed here, so it comes first. The rest is read from the server.
 export function SettingsView() {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2 xl:*:last:col-span-2">
       <Section id="integrations" title="Integrations"><IntegrationsSection /></Section>
       <Section id="providers" title="Providers"><ProviderKeys /></Section>
       <Section id="approval-policy" title="Approval policy"><ApprovalPolicies /></Section>

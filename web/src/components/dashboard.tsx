@@ -40,7 +40,7 @@ export function Dashboard() {
   const headline = !approvals.data ? "Home" : !lead ? "Nothing needs you right now" : waiting.length === 1 ? "1 decision is waiting for you" : `${waiting.length} decisions are waiting for you`;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-center gap-4">
         <h1 className="flex-1 text-title">{headline}</h1>
         <Button size="lg" variant={approvals.loading || lead ? "outline" : "default"} nativeButton={false} render={<Link href="/pipelines" />}><Plus /> New run</Button>
@@ -84,6 +84,7 @@ export function Dashboard() {
         </section>
       )}
 
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <section aria-labelledby="d-runs" className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 id="d-runs" className="text-headline">Runs</h2>
@@ -108,6 +109,7 @@ export function Dashboard() {
       </section>
 
       <WorkspacesPanel />
+      </div>
 
       {/* The sidebar shows this from md up */}
       {month && <p className="text-body md:hidden text-muted-foreground">Spend this month: <span className="font-semibold text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}

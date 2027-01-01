@@ -2,7 +2,7 @@ import { SettingsView } from "@/components/settings-view";
 
 export default function SettingsPage() {
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-title">Settings</h1>
         <p className="text-muted-foreground">Your connections, and the rules the server runs by.</p>

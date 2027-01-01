@@ -235,7 +235,7 @@ export function PipelineEdit({ id }: { id: string }) {
   if (error) return <LoadError what="pipeline" error={error} reload={reload} />;
   if (!p) return <PageSkeleton variant="detail" />;
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header><h1 className="text-title">Edit {p.title ?? p.name}</h1></header>
       {p.steps ? <PipelineEditor pipeline={p} /> : <p>This pipeline is built in, so it can&apos;t be edited here. <Link href="/pipelines/new" className="underline">Create your own</Link></p>}
     </div>

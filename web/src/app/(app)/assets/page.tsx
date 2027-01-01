@@ -2,7 +2,7 @@ import { AssetsList } from "@/components/assets-list";
 
 export default function AssetsPage() {
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-title">Assets</h1>
         <p className="text-muted-foreground">Footage, audio, thumbnails and renders. The files stay on your NAS or Drive; this is the record of them.</p>
