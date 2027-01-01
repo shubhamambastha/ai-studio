@@ -37,7 +37,7 @@ it("settings: the account and provider key come from the API, and nothing offers
   render(<SettingsView />);
   expect((await screen.findByText(/Signed in as/)).textContent).toMatch(/Signed in as owner/);
   expect(await screen.findByText("Key is set")).toBeTruthy();
-  expect(screen.getByText("Every agent uses deepseek/deepseek-v4.1-flash")).toBeTruthy();
+  expect(screen.queryByText(/deepseek/)).toBeNull(); // the sidebar shows the model on every page
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
 });

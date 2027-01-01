@@ -47,7 +47,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 2. Dashboard
 
 - **Purpose:** what needs attention now.
-- **Shows:** a headline with how many decisions wait. The oldest one large, with the screen's one filled button (Review), and the others as rows. Then integration warnings, runs (running first), workspaces, and spend this month as one line. With nothing waiting, New run is the filled button.
+- **Shows:** a headline with how many decisions wait. The oldest one large, with the screen's one filled button (Review), and the others as rows. Then integration warnings, runs (running first), and workspaces. On phones, spend this month as one line; from tablets up the sidebar shows it. With nothing waiting, New run is the filled button.
 - **Actions:** open an approval, open a run, start a new run from a pipeline.
 - **States:** empty (a short message and a button to start a first run); loading (skeleton cards); error (the cause and a retry button).
 - **Phone:** approvals first, then running runs.
@@ -55,7 +55,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 3. Workspace home (YouTube, Instagram, Products)
 
 - **Purpose:** everything for one workspace.
-- **Shows:** the pipelines it can run, recent runs, its artifacts, and its brand summary (name and first lines of the brand memory).
+- **Shows:** the pipelines it can run (Content Studio has a group for YouTube and one for Instagram, each with a link to that workspace), recent runs, its artifacts, and its brand summary (name and first lines of the brand memory).
 - **Actions:** start a pipeline, open the brand memory, open the artifacts.
 - **States:** a workspace with no runs shows the pipelines and a hint about the first step.
 
@@ -86,7 +86,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 6. Pipelines and the start form
 
 - **Purpose:** choose a pipeline and give it input.
-- **Shows:** a card per pipeline, with its description and the steps in plain language (for example "Ideas, then your pick, then research, then the script, then your approval").
+- **Shows:** pipelines grouped by workspace, each group with its logo and name. A card per pipeline, with its description and the steps in plain language (for example "Ideas, then your pick, then research, then the script, then your approval").
 - **Start form:** built from the pipeline's input schema. Each field has help text. The budget field shows the default and the maximum.
 - **Actions:** start the run. Starting goes straight to the run's page.
 - **Builder** (`/pipelines/new`, `/pipelines/:id/edit`): name and workspace, the start form's fields, and the steps. Drag agents in and reorder them, or use the Add and arrow buttons (keyboard and touch). Built-in pipelines can't be edited.

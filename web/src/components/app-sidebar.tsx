@@ -8,6 +8,7 @@ import {
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { BrandIcon } from "@/components/brand-icon";
 import { ModelStatus } from "@/components/model-status";
 import { logout } from "@/lib/auth";
 import { isActive, nav } from "@/lib/nav";
@@ -50,7 +51,7 @@ export function AppSidebar() {
                   {children.map((c) => (
                     <SidebarMenuSubItem key={c.href}>
                       <SidebarMenuSubButton isActive={isActive(pathname, c.href)} render={<Link href={c.href} onClick={close} />}>
-                        {c.title}
+                        <BrandIcon id={c.brand} className="size-4" /> {c.title}
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}

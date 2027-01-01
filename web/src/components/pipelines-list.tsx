@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ListTree, Plus } from "lucide-react";
-import { BackLink } from "@/components/nav-links";
+import { BrandIcon } from "@/components/brand-icon";
+import { BackLink, MoreLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { StartRunButton } from "@/components/start-run";
 import { ApiError, describe } from "@/lib/api";
 import { fieldKindLabel, fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
-import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
+import { useWorkspaces, workspaceHref, type WorkspaceSummary } from "@/lib/workspaces";
 
 function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
   return (
@@ -26,7 +27,26 @@ function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
   );
 }
 
-// The pipelines from GET /pipelines. `kinds` keeps only those of some workspaces, for a workspace's home.
+function Cards({ items }: { items: Pipeline[] }) {
+  return (
+    <ul className="grid gap-4 md:grid-cols-2">
+      {items.map((p) => (
+        <li key={p.id}>
+          <Card className="h-full">
+            <CardContent className="flex h-full flex-col gap-4">
+              <h3 className="text-body font-semibold"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h3>
+              {p.description && <p className="text-body">{p.description}</p>}
+              <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
+            </CardContent>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The pipelines from GET /pipelines, grouped by workspace. `kinds` keeps only those of some workspaces, for a workspace's home;
+// with just one the page already names it, so there is no group heading.
 export function PipelinesList({ kinds, filterable = false }: { kinds?: WorkspaceSummary["kind"][]; filterable?: boolean }) {
   const { data, error, reload } = usePipelines();
   const wsList = useWorkspaces();
@@ -36,13 +56,15 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
 
   if (error) return <LoadError error={error} reload={reload} />;
   if (kinds && wsList.error) return <LoadError error={wsList.error} reload={wsList.reload} />;
-  if (!data || (kinds && !workspaces))
+  if (!data || (!workspaces && !wsList.error)) // wait, so the cards don't jump into their groups
     return <div role="status" aria-busy="true"><span className="sr-only">Loading pipelines…</span><Skeleton className="h-32 rounded-xl" /></div>;
 
   const workspace = (id: string) => workspaces?.find((w) => w.id === id);
   const mine = data.filter((p) => !kinds || kinds.includes(workspace(p.workspaceId)?.kind as WorkspaceSummary["kind"]));
   const shown = mine.filter((p) =>
     (!ws || p.workspaceId === ws) && (!q || `${p.title} ${p.name} ${p.description}`.toLowerCase().includes(q.toLowerCase())));
+
+  const ungrouped = shown.filter((p) => !workspace(p.workspaceId)); // the workspaces failed to load
 
   if (!mine.length)
     return (
@@ -52,7 +74,7 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
       </CardContent></Card>
     );
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {filterable && (
         <div className="search-bar">
           <Input aria-label="Search pipelines" placeholder="Search pipelines" className="w-56" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -63,22 +85,24 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
         </div>
       )}
       {!shown.length && <p className="text-muted-foreground">No pipelines match.</p>}
-      <ul className="grid gap-4 md:grid-cols-2">
-        {shown.map((p) => (
-          <li key={p.id}>
-            <Card className="h-full">
-              <CardContent className="flex h-full flex-col gap-4">
+      {kinds?.length === 1 ? <Cards items={shown} /> : (
+        <div className="flex flex-col gap-8">
+          {workspaces?.map((w) => {
+            const items = shown.filter((p) => p.workspaceId === w.id);
+            return items.length > 0 && (
+              <section key={w.id} aria-labelledby={`pipelines-${w.id}`} className="flex flex-col gap-4">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-headline"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
-                  {workspace(p.workspaceId) && <Badge className="ml-auto bg-secondary text-secondary-foreground">{workspace(p.workspaceId)!.title}</Badge>}
+                  <BrandIcon id={w.kind} />
+                  <h2 id={`pipelines-${w.id}`} className="flex-1 text-headline">{w.title}</h2>
+                  {kinds && <MoreLink href={workspaceHref[w.kind]}>Open {w.title}</MoreLink>}
                 </div>
-                {p.description && <p className="text-body">{p.description}</p>}
-                <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
+                <Cards items={items} />
+              </section>
+            );
+          })}
+          {ungrouped.length > 0 && <Cards items={ungrouped} />}
+        </div>
+      )}
     </div>
   );
 }

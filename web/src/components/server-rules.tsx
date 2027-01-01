@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { LoadError, Loading } from "@/components/load-state";
-import { usd, type ModelStatusData } from "@/components/model-status";
+import { usd } from "@/components/model-status";
 import { providers as providerName, type Provider } from "@/lib/agents";
 import { useApi } from "@/lib/use-api";
 
@@ -24,7 +24,6 @@ function useSettings(what: string) {
 
 export function ProviderKeys() {
   const { data, fallback } = useSettings("providers");
-  const models = useApi<ModelStatusData>("/models").data;
   if (!data) return fallback;
   return (
     <>
@@ -32,10 +31,7 @@ export function ProviderKeys() {
         {/* Every seeded agent uses OpenRouter, so it comes first */}
         {[...data.providers].sort((a, b) => Number(b.id === "openrouter") - Number(a.id === "openrouter")).map((p) => (
           <li key={p.id} className={row}>
-            <span className="flex-1"><span className="font-semibold">{providerName[p.id]}</span>
-              {p.id === "openrouter" && models && (
-                <span className="block text-body text-muted-foreground">{models.active ? `Every agent uses ${models.active}` : "Each agent uses its own model"}{models.last ? `. Last used: ${models.last.model}` : ""}</span>
-              )}</span>
+            <span className="flex-1 font-semibold">{providerName[p.id]}</span>
             <Badge className={p.configured ? good : "bg-muted text-muted-foreground"}>{p.configured ? "Key is set" : "No key set"}</Badge>
           </li>
         ))}

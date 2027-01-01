@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandIcon } from "@/components/brand-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +33,7 @@ export function WorkspacesPanel() {
             <li key={w.id}>
               <Link href={workspaceHref[w.kind]} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
                 <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-col gap-2">
-                  <span className="text-body font-semibold">{w.title}</span>
+                  <span className="flex items-center gap-2 text-body font-semibold"><BrandIcon id={w.kind} /> {w.title}</span>
                   <span className="text-body text-muted-foreground">{w.runningRuns} running · {w.pendingApprovals} waiting for you</span>
                 </CardContent></Card>
               </Link>

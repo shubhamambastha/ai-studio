@@ -5,7 +5,7 @@ export const runTone: Record<StepStatus, string> = {
   queued: "bg-muted text-muted-foreground",
   running: "bg-secondary text-secondary-foreground",
   waiting_approval: "bg-accent-soft text-accent-soft-foreground",
-  done: "bg-secondary text-muted-foreground",
+  done: "bg-success-soft text-success",
   failed: "bg-destructive/15 text-destructive",
   cancelled: "bg-muted text-muted-foreground",
   skipped: "bg-muted text-muted-foreground",

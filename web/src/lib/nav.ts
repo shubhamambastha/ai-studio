@@ -1,6 +1,6 @@
 import { Home, CheckCheck, Clapperboard, Boxes, Bot, ListTree, Workflow, FileText, FolderOpen, Brain, ScrollText, Settings, type LucideIcon } from "lucide-react";
 
-export type NavItem = { title: string; href: string; icon: LucideIcon; daily?: boolean; children?: { title: string; href: string }[] };
+export type NavItem = { title: string; href: string; icon: LucideIcon; daily?: boolean; children?: { title: string; href: string; brand: "youtube" | "instagram" }[] };
 
 // `daily` places are shown larger in the sidebar; the rest support them.
 export const nav: NavItem[] = [
@@ -8,7 +8,7 @@ export const nav: NavItem[] = [
   { title: "Approvals", href: "/approvals", icon: CheckCheck, daily: true },
   {
     title: "Content Studio", href: "/content-studio", icon: Clapperboard, daily: true,
-    children: [{ title: "YouTube", href: "/youtube" }, { title: "Instagram", href: "/instagram" }],
+    children: [{ title: "YouTube", href: "/youtube", brand: "youtube" }, { title: "Instagram", href: "/instagram", brand: "instagram" }],
   },
   { title: "Product Studio", href: "/product-studio", icon: Boxes, daily: true },
   { title: "Agents", href: "/agents", icon: Bot },

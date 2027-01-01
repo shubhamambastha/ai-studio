@@ -51,8 +51,9 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
 
       {intro}
 
-      <section aria-labelledby="ws-pipelines" className="flex flex-col gap-4">
-        <h2 id="ws-pipelines" className="text-headline">Pipelines</h2>
+      <section aria-label="Pipelines" className="flex flex-col gap-4">
+        {/* Several workspaces: the list has a heading for each */}
+        {kinds.length === 1 && <h2 className="text-headline">Pipelines</h2>}
         <PipelinesList kinds={kinds} />
       </section>
 

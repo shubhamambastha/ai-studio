@@ -24,7 +24,7 @@ test.each([":root", ".dark"])("%s text and controls meet WCAG AA", (selector) =>
     ["text-muted", "surface", 4.5], ["text-muted", "surface-raised", 4.5], ["text-muted", "surface-subtle", 4.5],
     ["on-accent", "accent-solid", 4.5], ["accent-solid", "surface", 4.5], ["accent-solid", "surface-raised", 4.5],
     ["accent-soft-foreground", "accent-soft", 4.5], ["text", "accent-soft", 4.5], ["text-muted", "accent-soft", 4.5],
-    ["destructive", "surface", 4.5], ["destructive", "surface-raised", 4.5],
+    ["success", "success-soft", 4.5], ["destructive", "surface", 4.5], ["destructive", "surface-raised", 4.5],
     ["border-strong", "surface", 3], ["border-strong", "surface-raised", 3],
   ] as const) expect(contrast(c[fg], c[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
 });

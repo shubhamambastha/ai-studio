@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { BrandIcon } from "@/components/brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,8 +78,9 @@ function Row({ i0 }: { i0: Integration }) {
 
   return (
     <li className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <BrandIcon id={i.id} />
       <span className="flex-1 font-semibold">{i.name}</span>
-      <Badge className={cn(isProblem(i.health) ? "bg-destructive/15 text-destructive" : "bg-secondary text-secondary-foreground")}>{healthLabel[i.health]}</Badge>
+      <Badge className={cn(isProblem(i.health) ? "bg-destructive/15 text-destructive" : i.health === "healthy" ? "bg-success-soft text-success" : "bg-secondary text-secondary-foreground")}>{healthLabel[i.health]}</Badge>
       {i.authorize === "app" && <DriveAuthorize integration={i} />}
       {i.canTest && (
         <Button variant="outline" size="sm" disabled={test === "busy"} onClick={() => void runTest()}>

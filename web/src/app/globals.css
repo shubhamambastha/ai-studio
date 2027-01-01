@@ -59,6 +59,14 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --color-sidebar: var(--sidebar);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-brand-youtube: #FF0033;
+  --color-brand-instagram: #E1306C;
+  --color-brand-clickup: #7B68EE;
+  --color-brand-drive-green: #0F9D58;
+  --color-brand-drive-yellow: #F4B400;
+  --color-brand-drive-blue: #4285F4;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -86,7 +94,8 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
 
 /* Colour roles. Change colours here only; components use the utilities mapped below.
    60% surface, 30% raised and subtle surfaces with text and borders, 10% accent.
-   The accent marks the primary action, the current item and anything waiting on you. Status red is for failures only. */
+   The accent marks the primary action, the current item and anything waiting on you. Status red is for failures only and
+   green for what finished well. The brand colours (in the theme block above) are for logos only, in components/brand-icon.tsx. */
 :root {
   --surface: #F6F7F8;
   --surface-raised: #FFFFFF;
@@ -100,6 +109,8 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --accent-soft: #E1F0F8;
   --accent-soft-foreground: #005A8A;
   --destructive: #A3362B;
+  --success: #1F6B3A;
+  --success-soft: #E1F1E6;
 }
 
 .dark {
@@ -115,6 +126,8 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
   --accent-soft: #12303F;
   --accent-soft-foreground: #8FD0F0;
   --destructive: #FF8A8A;
+  --success: #8FD3A3;
+  --success-soft: #17341F;
 }
 
 /* shadcn names, pointed at the roles. In shadcn, "primary" is the accent colour and "accent" is the hover surface. */

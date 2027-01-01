@@ -109,7 +109,8 @@ export function Dashboard() {
 
       <WorkspacesPanel />
 
-      {month && <p className="text-body text-muted-foreground">Spend this month: <span className="font-semibold text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}
+      {/* The sidebar shows this from md up */}
+      {month && <p className="text-body md:hidden text-muted-foreground">Spend this month: <span className="font-semibold text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}
     </div>
   );
 }
