@@ -8,7 +8,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="en">
       <body>
-        <main className="grid min-h-svh place-items-center p-4">
+        <main className="grid min-h-svh place-items-center p-(--screen-margin)">
           <ErrorCard reset={reset} digest={error.digest} />
         </main>
       </body>

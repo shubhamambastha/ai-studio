@@ -16,13 +16,13 @@ function Account() {
   const { data, error, loading, reload } = useApi<{ user: { id: string; role: string } }>("/auth/me");
   if (loading) return <Loading what="account" className="h-6" />;
   if (error) return <LoadError what="account" error={error} reload={reload} />;
-  return <p className="text-sm">Signed in as <span className="font-medium">{data?.user.role}</span>. To change the password, run <code>npm run set-password</code> in <code>api/</code> on the server.</p>;
+  return <p className="text-body">Signed in as <span className="font-semibold">{data?.user.role}</span>. To change the password, run <code>npm run set-password</code> in <code>api/</code> on the server.</p>;
 }
 
 // Only Integrations can be changed here, so it comes first. The rest is read from the server.
 export function SettingsView() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <Section id="integrations" title="Integrations"><IntegrationsSection /></Section>
       <Section id="providers" title="Providers"><ProviderKeys /></Section>
       <Section id="approval-policy" title="Approval policy"><ApprovalPolicies /></Section>

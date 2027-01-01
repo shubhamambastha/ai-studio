@@ -64,19 +64,19 @@ export function GatePanel({
   }
 
   const body = (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {children}
       {forced ? (
-        <p className="text-sm">{maxReworks === 1 ? "One rework used." : `${maxReworks} reworks used.`} Approve the latest output{onCancel ? ", or cancel the run" : ""}.</p>
+        <p className="text-body">{maxReworks === 1 ? "One rework used." : `${maxReworks} reworks used.`} Approve the latest output{onCancel ? ", or cancel the run" : ""}.</p>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-note`} className="text-sm text-muted-foreground">Note (required to reject)</label>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-note`} className="text-body text-muted-foreground">Note (required to reject)</label>
           <Textarea id={`${id}-note`} value={note} placeholder="What should change?" aria-invalid={!!noteError} aria-describedby={noteError ? `${id}-err` : undefined}
             onChange={(e) => { setNote(e.target.value); if (noteError) setNoteError(""); }} />
-          {noteError && <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{noteError}</p>}
+          {noteError && <p id={`${id}-err`} role="alert" className="text-body text-destructive">{noteError}</p>}
         </div>
       )}
-      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+      {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => void send(onApprove, false)}>
           {busy ? <Loader2 className="animate-spin" /> : <Check />}{approveLabel}
@@ -102,10 +102,10 @@ export function GatePanel({
 
   if (bare) return body;
   return (
-    <Card className="border-accent bg-accent/40">
+    <Card className="border-primary bg-accent-soft">
       <CardHeader className="flex items-center justify-between">
         <CardTitle>{title}</CardTitle>
-        {rework !== undefined && <span className="text-sm text-muted-foreground">Rework {rework} of {maxReworks}</span>}
+        {rework !== undefined && <span className="text-body text-muted-foreground">Rework {rework} of {maxReworks}</span>}
       </CardHeader>
       <CardContent>{body}</CardContent>
     </Card>

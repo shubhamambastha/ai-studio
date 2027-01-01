@@ -15,7 +15,7 @@ export function ThemeToggle() {
   const Current = options.find((o) => o.value === theme)!.icon;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Theme: ${theme}`} className="grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+      <DropdownMenuTrigger aria-label={`Theme: ${theme}`} className="grid size-11 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
         <Current className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-36">

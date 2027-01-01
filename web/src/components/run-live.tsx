@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Circle, Loader2, XCircle } from "lucide-react";
+import { MoreLink } from "@/components/nav-links";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -30,18 +31,18 @@ function Output({ runId }: { runId: string }) {
   if (error) return <LoadError what="output" error={error} reload={reload} />;
   if (!data) return <Loading what="output" />;
   const [result, ...earlier] = data.items;
-  if (!result) return <p className="text-sm text-muted-foreground">This run finished without an output.</p>;
+  if (!result) return <p className="text-body text-muted-foreground">This run finished without an output.</p>;
   return (
     <section aria-label="Output" className="flex flex-col gap-2">
       <Card className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
-        <div className="flex min-w-60 flex-1 flex-col gap-1">
-          <h2 className="text-xl font-semibold">{result.title}</h2>
-          <p className="text-sm text-muted-foreground">{kindLabel(result.kind)}{result.approved && " · Approved"}</p>
+        <div className="flex min-w-60 flex-1 flex-col gap-2">
+          <h2 className="text-headline">{result.title}</h2>
+          <p className="text-body text-muted-foreground">{kindLabel(result.kind)}{result.approved && " · Approved"}</p>
         </div>
         <Button size="lg" className="px-6" nativeButton={false} render={<Link href={`/artifacts/${result.id}`} />}>Open output</Button>
       </CardContent></Card>
       {earlier.length > 0 && (
-        <p className="px-2 text-sm text-muted-foreground">Made along the way: {earlier.map((a, i) => (
+        <p className="text-body text-muted-foreground">Made along the way: {earlier.map((a, i) => (
           <span key={a.id}>{i > 0 && ", "}<Link href={`/artifacts/${a.id}`} className="underline underline-offset-4">{kindLabel(a.kind)}</Link></span>
         ))}</p>
       )}
@@ -70,8 +71,8 @@ export function LiveRun({ id }: { id: string }) {
   if (error?.status === 404) return <NotFoundCard />;
   if (!run)
     return error ? (
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
-        <p role="alert" className="flex-1 text-sm">Couldn&apos;t load the run. {describe(error)}</p>
+      <div className="flex max-w-4xl flex-wrap items-center gap-4">
+        <p role="alert" className="flex-1 text-body">Couldn&apos;t load the run. {describe(error)}</p>
         <Button variant="outline" onClick={reload}>Try again</Button>
       </div>
     ) : <PageSkeleton variant="detail" />;
@@ -87,32 +88,34 @@ export function LiveRun({ id }: { id: string }) {
   const pending = run.status === "waiting_approval" ? run.approvals.find((a) => a.decision === "pending") : undefined;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{typeof about === "string" ? about : pipeline}</h1>
-        <StatusBadge s={run.status} />
-        {run.cancelRequested && active(run.status) && <span className="text-sm text-muted-foreground">Cancelling…</span>}
-        {active(run.status) && !run.cancelRequested && (
-          <Button variant="ghost" className="ml-auto text-muted-foreground" onClick={() => setCancelAsk(true)}>Cancel run</Button>
-        )}
+    <div className="flex max-w-4xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-title">{typeof about === "string" ? about : pipeline}</h1>
+          <StatusBadge s={run.status} />
+          {run.cancelRequested && active(run.status) && <span className="text-body text-muted-foreground">Cancelling…</span>}
+          {active(run.status) && !run.cancelRequested && (
+            <Button variant="ghost" className="ml-auto text-muted-foreground" onClick={() => setCancelAsk(true)}>Cancel run</Button>
+          )}
+        </div>
+        <p className="text-body text-muted-foreground">
+          {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
+        </p>
       </header>
-      <p className="text-sm text-muted-foreground">
-        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
-      </p>
-      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">Couldn&apos;t refresh the run. {describe(error)}</p>}
+      {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
+      {error && <p role="alert" className="text-body text-destructive">Couldn&apos;t refresh the run. {describe(error)}</p>}
 
       {run.status === "failed" && (
         <Card className="border-destructive/40">
           <CardHeader className="flex items-center gap-2">
             <XCircle className="size-5 text-destructive" aria-hidden />
-            <CardTitle className="text-xl">{failed ? `${human(failed.name)} failed` : "The run failed"}</CardTitle>
+            <CardTitle>{failed ? `${human(failed.name)} failed` : "The run failed"}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-sm">{run.error ?? failed?.error ?? "No reason was recorded."}</p>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-body">{run.error ?? failed?.error ?? "No reason was recorded."}</p>
             {failed && (
               <>
-                <p className="text-sm text-muted-foreground">Retrying runs only this step again. Everything finished before it is kept.</p>
+                <p className="text-body text-muted-foreground">Retrying runs only this step again. Everything finished before it is kept.</p>
                 <div><Button onClick={() => setRetryAsk(true)}>Retry step</Button></div>
               </>
             )}
@@ -132,24 +135,24 @@ export function LiveRun({ id }: { id: string }) {
       <Card>
         <CardHeader className="flex items-center justify-between">
           <CardTitle>Steps</CardTitle>
-          <Link href={`/runs/${id}/history`} className="text-sm font-medium underline-offset-4 hover:underline">Execution history →</Link>
+          <MoreLink href={`/runs/${id}/history`}>Execution history</MoreLink>
         </CardHeader>
         <CardContent>
           {run.steps.length ? (
             <ul>
               {run.steps.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
+                <li key={s.id} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
                   {s.status === "done" ? <Check className="size-4 text-primary" /> : s.status === "running" ? <Loader2 className="size-4 animate-spin text-primary" />
                     : s.status === "failed" ? <XCircle className="size-4 text-destructive" /> : <Circle className="size-4 text-muted-foreground" />}
-                  <span className="flex-1 font-medium">{human(s.name)}</span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="flex-1 font-semibold">{human(s.name)}</span>
+                  <span className="text-body text-muted-foreground">
                     {[s.model, `${usd(Number(s.costUsd))}`, s.attempts > 1 ? `${s.attempts} attempts` : null].filter(Boolean).join(" · ")}
                   </span>
                   <StatusBadge s={s.status} />
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted-foreground">Steps show here as the run reaches them.</p>}
+          ) : <p className="text-body text-muted-foreground">Steps show here as the run reaches them.</p>}
         </CardContent>
       </Card>
 

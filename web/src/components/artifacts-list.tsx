@@ -11,7 +11,7 @@ import { kindLabel, useArtifacts } from "@/lib/artifacts";
 import { midnight } from "@/lib/format";
 import { useWorkspaces } from "@/lib/workspaces";
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 // GET /artifacts, newest first. The filters go to the API as query parameters.
 export function ArtifactsList() {
@@ -46,20 +46,20 @@ export function ArtifactsList() {
           </CardContent></Card>
         )
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {data.items.map((a) => (
             <li key={a.id}>
               <Link href={`/artifacts/${a.id}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
-                <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-base font-medium">{a.title}</span>
+                <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className="text-body font-semibold">{a.title}</span>
                   <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-                  {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
-                  <span className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
+                  {a.approved && <Badge className="bg-secondary text-secondary-foreground">Approved</Badge>}
+                  <span className="w-full text-body text-muted-foreground sm:ml-auto sm:w-auto">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
                 </CardContent></Card>
               </Link>
             </li>
           ))}
-          {data.nextCursor && <li className="text-sm text-muted-foreground">Showing the newest {data.items.length} artifacts.</li>}
+          {data.nextCursor && <li className="text-body text-muted-foreground">Showing the newest {data.items.length} artifacts.</li>}
         </ul>
       )}
     </div>

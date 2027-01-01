@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AlertTriangle, Plus } from "lucide-react";
+import { MoreLink } from "@/components/nav-links";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
@@ -16,7 +17,6 @@ import { runTitle, useRuns } from "@/lib/runs";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
-const more = "text-sm font-medium underline-offset-4 hover:underline";
 
 // What needs the owner now: the oldest decision leads, then the other decisions, problems, runs and workspaces.
 // One filled button: Review while something waits, else New run.
@@ -40,19 +40,19 @@ export function Dashboard() {
   const headline = !approvals.data ? "Home" : !lead ? "Nothing needs you right now" : waiting.length === 1 ? "1 decision is waiting for you" : `${waiting.length} decisions are waiting for you`;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+    <div className="flex max-w-4xl flex-col gap-8">
       <header className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 text-2xl font-semibold tracking-tight md:text-3xl">{headline}</h1>
+        <h1 className="flex-1 text-title">{headline}</h1>
         <Button size="lg" variant={approvals.loading || lead ? "outline" : "default"} nativeButton={false} render={<Link href="/pipelines" />}><Plus /> New run</Button>
       </header>
 
       {approvals.loading ? <Loading what="approvals" className="h-36" /> : approvals.error ? <LoadError what="approvals" error={approvals.error} reload={approvals.reload} /> : lead && (
-        <section aria-label="Decisions" className="flex flex-col gap-3">
+        <section aria-label="Decisions" className="flex flex-col gap-4">
           <Card className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
-            <div className="flex min-w-60 flex-1 flex-col gap-1">
-              <h2 className="text-xl font-semibold">{approvalTitle(lead)}</h2>
-              <p className="text-base">{approvalAbout(lead)}</p>
-              <p className="text-sm text-muted-foreground">{lead.workspaceTitle} · waiting {age(hoursSince(lead.createdAt, now))}</p>
+            <div className="flex min-w-60 flex-1 flex-col gap-2">
+              <h2 className="text-headline">{approvalTitle(lead)}</h2>
+              <p className="text-body">{approvalAbout(lead)}</p>
+              <p className="text-body text-muted-foreground">{lead.workspaceTitle} · waiting {age(hoursSince(lead.createdAt, now))}</p>
             </div>
             <Button size="lg" className="px-6" nativeButton={false} render={<Link href={`/runs/${lead.runId}`} />}>Review</Button>
           </CardContent></Card>
@@ -60,34 +60,34 @@ export function Dashboard() {
             <ul>
               {others.slice(0, 4).map((a) => (
                 <li key={a.id} className="border-t first:border-t-0">
-                  <Link href={`/runs/${a.runId}`} className="flex flex-wrap items-baseline gap-x-3 rounded-lg px-2 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
-                    <span className="font-medium">{approvalTitle(a)}</span>
-                    <span className="text-sm">{approvalAbout(a)}</span>
-                    <span className="text-sm text-muted-foreground sm:ml-auto">{a.workspaceTitle} · waiting {age(hoursSince(a.createdAt, now))}</span>
+                  <Link href={`/runs/${a.runId}`} className="flex flex-wrap items-baseline gap-x-4 rounded-lg px-2 py-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+                    <span className="font-semibold">{approvalTitle(a)}</span>
+                    <span className="text-body">{approvalAbout(a)}</span>
+                    <span className="text-body text-muted-foreground sm:ml-auto">{a.workspaceTitle} · waiting {age(hoursSince(a.createdAt, now))}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          {others.length > 4 && <Link href="/approvals" className={`self-start px-2 ${more}`}>All {waiting.length} approvals →</Link>}
+          {others.length > 4 && <MoreLink href="/approvals" className="self-start">All {waiting.length} approvals</MoreLink>}
         </section>
       )}
 
       {warnings.length > 0 && (
-        <section aria-labelledby="d-warn" className="flex flex-wrap items-start gap-3 rounded-lg bg-destructive/10 px-4 py-3">
+        <section aria-labelledby="d-warn" className="flex flex-wrap items-start gap-4 rounded-lg bg-destructive/10 px-4 py-4">
           <AlertTriangle className="mt-0.5 size-4 text-destructive" aria-hidden />
-          <div className="flex-1 text-sm">
-            <h2 id="d-warn" className="font-medium">Integrations need attention</h2>
+          <div className="flex-1 text-body">
+            <h2 id="d-warn" className="font-semibold">Integrations need attention</h2>
             <ul className="text-muted-foreground">{warnings.map((w) => <li key={w.id}>{w.name}: {healthLabel[w.health]}</li>)}</ul>
           </div>
-          <Link href="/settings" className={more}>Open Settings →</Link>
+          <MoreLink href="/settings">Open Settings</MoreLink>
         </section>
       )}
 
-      <section aria-labelledby="d-runs" className="flex flex-col gap-3">
+      <section aria-labelledby="d-runs" className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 id="d-runs" className="text-lg font-semibold">Runs</h2>
-          {all.length > 0 && <Link href="/runs" className={more}>View all →</Link>}
+          <h2 id="d-runs" className="text-headline">Runs</h2>
+          {all.length > 0 && <MoreLink href="/runs">View all</MoreLink>}
         </div>
         {runs.loading ? <Loading what="runs" /> : runs.error ? <LoadError what="runs" error={runs.error} reload={runs.reload} /> : !all.length ? (
           <p className="text-muted-foreground">No runs yet. Start your first one from a pipeline, or <Link href="/onboarding" className="underline underline-offset-4">finish setup</Link>.</p>
@@ -95,11 +95,11 @@ export function Dashboard() {
           <Card><CardContent>
             <ul>
               {listed.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
-                  <Link href={`/runs/${r.id}`} className="font-medium underline-offset-4 hover:underline">{runTitle(r)}</Link>
+                <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                  <Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>
                   <StatusBadge s={r.status} />
                   <span className="ml-auto"><Cost spent={Number(r.spentUsd)} budget={Number(r.budgetUsd)} /></span>
-                  <span className="w-full text-sm text-muted-foreground">{[wsTitle(r.workspaceId), r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
+                  <span className="w-full text-body text-muted-foreground">{[wsTitle(r.workspaceId), r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
                 </li>
               ))}
             </ul>
@@ -109,7 +109,7 @@ export function Dashboard() {
 
       <WorkspacesPanel />
 
-      {month && <p className="text-sm text-muted-foreground">Spend this month: <span className="font-medium text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}
+      {month && <p className="text-body text-muted-foreground">Spend this month: <span className="font-semibold text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}
     </div>
   );
 }

@@ -12,15 +12,15 @@ import { runTone } from "@/lib/format";
 import { runStatuses, runTitle, statusLabel, useRuns, type RunSummary, type StepStatus } from "@/lib/runs";
 import { useWorkspaces } from "@/lib/workspaces";
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 export const StatusBadge = ({ s }: { s: StepStatus }) => <Badge className={runTone[s]}>{statusLabel[s]}</Badge>;
 
-// Cost chip: turns amber at 80 percent of the budget
+// Cost chip: takes the accent at 80 percent of the budget
 export function Cost({ spent, budget }: { spent: number; budget: number }) {
   const warn = budget > 0 && spent / budget >= 0.8;
   return (
-    <span className={cn("rounded-full px-2 py-0.5 text-xs", warn ? "bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200" : "bg-muted text-muted-foreground")}>
+    <span className={cn("inline-flex h-5 items-center rounded-full px-2 text-caption", warn ? "bg-accent-soft text-accent-soft-foreground" : "bg-muted text-muted-foreground")}>
       {usd(spent)} / {usd(budget)}{warn && " · near budget"}
     </span>
   );
@@ -33,11 +33,11 @@ export function RunCard({ r, workspace }: { r: RunSummary; workspace?: string })
       <Card className="transition-colors hover:bg-muted/50">
         <CardContent className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{runTitle(r)}</span>
+            <span className="font-semibold">{runTitle(r)}</span>
             <StatusBadge s={r.status} />
             <span className="ml-auto"><Cost spent={Number(r.spentUsd)} budget={Number(r.budgetUsd)} /></span>
           </div>
-          <div className="text-sm text-muted-foreground">{[workspace, r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</div>
+          <div className="text-body text-muted-foreground">{[workspace, r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</div>
         </CardContent>
       </Card>
     </Link>
@@ -72,9 +72,9 @@ export function RunsList() {
           </CardContent></Card>
         )
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {data.items.map((r) => <li key={r.id}><RunCard r={r} workspace={workspaces.find((w) => w.id === r.workspaceId)?.title} /></li>)}
-          {data.nextCursor && <li className="text-sm text-muted-foreground">Showing the newest {data.items.length} runs.</li>}
+          {data.nextCursor && <li className="text-body text-muted-foreground">Showing the newest {data.items.length} runs.</li>}
         </ul>
       )}
     </div>

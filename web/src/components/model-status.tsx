@@ -51,10 +51,10 @@ export function ModelStatus() {
   const picked = data.models.find((m) => m.model === data.active);
   const sums = (s: Sums) => `${usd(s.costUsd)} · ${tokens(s.inputTokens + s.outputTokens)} tokens`;
   return (
-    <div className="mb-2 flex flex-col gap-2 rounded-lg border border-sidebar-border p-3 text-xs">
-      <label htmlFor="active-model" className="text-sm font-medium">Model</label>
+    <div className="mb-2 flex flex-col gap-2 rounded-lg border border-sidebar-border p-4 text-caption">
+      <label htmlFor="active-model" className="text-body font-semibold">Model</label>
       <select id="active-model" value={data.active ?? ""} disabled={state.busy} onChange={(e) => void choose(e.target.value)}
-        className="h-8 w-full rounded-md border border-sidebar-border bg-sidebar px-2 text-xs focus-visible:outline-2 focus-visible:outline-sidebar-ring">
+        className="h-11 w-full rounded-md border border-sidebar-border bg-sidebar px-2 text-caption focus-visible:outline-2 focus-visible:outline-sidebar-ring">
         <option value="">Each agent&apos;s own</option>
         {data.models.map((m) => (
           <option key={m.model} value={m.model}>{m.model}</option>
@@ -62,7 +62,7 @@ export function ModelStatus() {
       </select>
       {picked && <p className="text-sidebar-foreground/70">${picked.inputPerMTok} in · ${picked.outputPerMTok} out, per 1M tokens</p>}
       {!data.active && data.last && <p className="truncate text-sidebar-foreground/70" title={data.last.model}>Last used: {data.last.model}</p>}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0">
         <dt className="text-sidebar-foreground/70">Today</dt><dd className="text-right tabular-nums">{sums(data.today)}</dd>
         <dt className="text-sidebar-foreground/70">This month</dt><dd className="text-right tabular-nums">{sums(data.month)}</dd>
       </dl>

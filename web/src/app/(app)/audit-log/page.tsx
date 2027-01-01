@@ -2,9 +2,9 @@ import { AuditTable } from "@/components/audit-table";
 
 export default function AuditLogPage() {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Audit log</h1>
+        <h1 className="text-title">Audit log</h1>
         <p className="text-muted-foreground">A record of every significant action, newest first.</p>
       </header>
       <AuditTable />

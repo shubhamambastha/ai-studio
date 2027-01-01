@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MoreLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
@@ -12,8 +13,7 @@ import { useMemories } from "@/lib/memories";
 import { runTitle, useRuns } from "@/lib/runs";
 import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
-const more = "text-sm font-medium underline-offset-4 hover:underline";
-const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
+const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-body text-muted-foreground">{children}</p>;
 
 // A workspace's brand memories (GET /memories needs one workspace per request).
 function Brand({ w, named }: { w: WorkspaceSummary; named: boolean }) {
@@ -21,7 +21,7 @@ function Brand({ w, named }: { w: WorkspaceSummary; named: boolean }) {
   if (error) return <LoadError what={`${w.title} brand memory`} error={error} reload={reload} />;
   if (!data) return <Loading what="brand memory" className="h-6" />;
   const label = named && <span className="text-muted-foreground">{w.title}: </span>;
-  if (!data.length) return <p className="text-sm text-muted-foreground">{label}No brand memory yet. Add voice and tone rules so agents follow them.</p>;
+  if (!data.length) return <p className="text-body text-muted-foreground">{label}No brand memory yet. Add voice and tone rules so agents follow them.</p>;
   return <ul className="list-disc pl-6">{data.slice(0, 2).map((m) => <li key={m.id}>{label}{m.content}</li>)}</ul>;
 }
 
@@ -43,33 +43,33 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+        <h1 className="text-title">{title}</h1>
         <p className="text-muted-foreground">{blurb}</p>
       </header>
 
       {intro}
 
-      <section aria-labelledby="ws-pipelines" className="flex flex-col gap-3">
-        <h2 id="ws-pipelines" className="text-lg font-semibold">Pipelines</h2>
+      <section aria-labelledby="ws-pipelines" className="flex flex-col gap-4">
+        <h2 id="ws-pipelines" className="text-headline">Pipelines</h2>
         <PipelinesList kinds={kinds} />
       </section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle>Recent runs</CardTitle>
-            <Link href="/runs" className={more}>View all →</Link>
+            <MoreLink href="/runs">View all</MoreLink>
           </CardHeader>
           <CardContent>
             {waitFor("runs", workspaces, allRuns) ?? (runs.length ? (
               <ul>
                 {runs.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
-                    <Link href={`/runs/${r.id}`} className="font-medium underline-offset-4 hover:underline">{runTitle(r)}</Link>
+                  <li key={r.id} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                    <Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>
                     <StatusBadge s={r.status} />
-                    <span className="w-full text-sm text-muted-foreground">{r.pipelineTitle ?? r.pipelineName} · {new Date(r.createdAt).toLocaleString()}</span>
+                    <span className="w-full text-body text-muted-foreground">{r.pipelineTitle ?? r.pipelineName} · {new Date(r.createdAt).toLocaleString()}</span>
                   </li>
                 ))}
               </ul>
@@ -80,16 +80,16 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle>Artifacts</CardTitle>
-            <Link href="/artifacts" className={more}>Open artifacts →</Link>
+            <MoreLink href="/artifacts">Open artifacts</MoreLink>
           </CardHeader>
           <CardContent>
             {waitFor("artifacts", workspaces, allArtifacts) ?? (artifacts.length ? (
               <ul>
                 {artifacts.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
+                  <li key={a.id} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
                     <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-                    <Link href={`/artifacts/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.title}</Link>
-                    <span className="ml-auto text-sm text-muted-foreground">{new Date(a.createdAt).toLocaleDateString()}</span>
+                    <Link href={`/artifacts/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.title}</Link>
+                    <span className="ml-auto text-body text-muted-foreground">{new Date(a.createdAt).toLocaleDateString()}</span>
                   </li>
                 ))}
               </ul>
@@ -101,7 +101,7 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
       <Card>
         <CardHeader className="flex items-center justify-between">
           <CardTitle>Brand</CardTitle>
-          <Link href="/memory" className={more}>Open brand memory →</Link>
+          <MoreLink href="/memory">Open brand memory</MoreLink>
         </CardHeader>
         <CardContent>
           {waitFor("brand memory", workspaces) ?? (mine.length

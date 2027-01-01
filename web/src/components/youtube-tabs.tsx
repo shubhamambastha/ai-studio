@@ -5,10 +5,10 @@ const tabs = [{ title: "Overview", href: "/youtube" }, { title: "Competitors", h
 
 /** The two halves of the YouTube workspace. Each keeps its own address, so Back and links work. */
 export const YouTubeTabs = ({ current }: { current: "/youtube" | "/youtube/competitors" }) => (
-  <nav aria-label="YouTube" className="flex gap-1 border-b">
+  <nav aria-label="YouTube" className="flex gap-2 border-b">
     {tabs.map((t) => (
       <Link key={t.href} href={t.href} aria-current={t.href === current ? "page" : undefined}
-        className={cn("-mb-px border-b-2 px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring",
+        className={cn("-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-ring",
           t.href === current ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
         {t.title}
       </Link>

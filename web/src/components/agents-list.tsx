@@ -12,7 +12,7 @@ import { providers, type AgentSummary } from "@/lib/agents";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
@@ -30,7 +30,7 @@ export const EnabledBadge = ({ on }: { on: boolean }) => (
 /** Shown wherever an agent's own model is, while the sidebar's pick replaces it. */
 export function ModelOverride() {
   const active = useApi<{ active: string | null }>("/models").data?.active;
-  return active ? <p role="note" className="rounded-lg bg-muted px-3 py-2 text-sm">Every agent runs on <span className="font-medium">{active}</span> right now, picked in the sidebar. An agent&apos;s own model is used again when you set that back to &ldquo;Each agent&apos;s own&rdquo;.</p> : null;
+  return active ? <p role="note" className="rounded-lg bg-muted px-4 py-2 text-body">Every agent runs on <span className="font-semibold">{active}</span> right now, picked in the sidebar. An agent&apos;s own model is used again when you set that back to &ldquo;Each agent&apos;s own&rdquo;.</p> : null;
 }
 
 // GET /agents, with enable and disable through PATCH /agents/:id.
@@ -70,10 +70,10 @@ export function AgentsList() {
         <Filter label="Provider" value={provider} onChange={setProvider} options={Object.entries(providers)} />
       </div>
       <ModelOverride />
-      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+      {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
 
       {!shown.length ? (
-        <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+        <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-muted-foreground">
           <Bot className="size-8" />
           <p>{agents.length ? "No agents match these filters." : "No agents yet."}</p>
           {!agents.length && <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>}
@@ -81,14 +81,14 @@ export function AgentsList() {
       ) : (
         <>
           <Card className="hidden md:block"><CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-body">
               <thead className="text-left text-muted-foreground">
-                <tr>{["Name", "Workspace", "Provider / model", "Status", ""].map((h) => <th key={h} className="pb-2 pr-4 font-medium">{h}</th>)}</tr>
+                <tr>{["Name", "Workspace", "Provider / model", "Status", ""].map((h) => <th key={h} className="pb-2 pr-4 font-semibold">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-t">
-                    <td className="py-3 pr-4"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
+                    <td className="py-4 pr-4"><Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
                     <td className="whitespace-nowrap pr-4">{wsTitle(a.workspaceId)}</td>
                     <td className="pr-4">{providers[a.provider]} · {a.model}</td>
                     <td className="pr-4"><EnabledBadge on={a.enabled} /></td>
@@ -99,12 +99,12 @@ export function AgentsList() {
             </table>
           </CardContent></Card>
 
-          <ul className="flex flex-col gap-3 md:hidden">
+          <ul className="flex flex-col gap-4 md:hidden">
             {shown.map((a) => (
               <li key={a.id}><Card><CardContent className="flex flex-col gap-2">
-                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto"><EnabledBadge on={a.enabled} /></span></div>
-                <div className="text-sm text-muted-foreground">{a.purpose}</div>
-                <div className="flex items-center justify-between gap-2 text-sm">{wsTitle(a.workspaceId)} · {providers[a.provider]} · {a.model}{toggleBtn(a)}</div>
+                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto"><EnabledBadge on={a.enabled} /></span></div>
+                <div className="text-body text-muted-foreground">{a.purpose}</div>
+                <div className="flex items-center justify-between gap-2 text-body">{wsTitle(a.workspaceId)} · {providers[a.provider]} · {a.model}{toggleBtn(a)}</div>
               </CardContent></Card></li>
             ))}
           </ul>

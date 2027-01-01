@@ -13,6 +13,7 @@
 3. **Show what will happen.** Any action that changes something outside the app shows its exact preview before it runs.
 4. **Works on a phone.** The approval flow must work with one hand on a phone.
 5. **Never lose work.** Typed notes and edits are kept when a request fails.
+6. **Spacing shows what belongs together.** Gaps, padding and margins use five steps: 8px inside one thing, 16px between things in a group, 24px between panels side by side, 32px between sections, 48px around empty states. Every screen starts at the same left edge as the top bar: 16px on phones, 32px from tablets up.
 
 ## Navigation
 

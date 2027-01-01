@@ -35,28 +35,28 @@ function DriveAuthorize({ integration }: { integration: Integration }) {
     return <Button variant={integration.health === "needs_reauth" ? "default" : "outline"} size="sm" onClick={() => setOpen(true)}>{authorizeLabel(integration.health)}</Button>;
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-2 flex basis-full flex-col gap-3 rounded-lg border p-3">
-      <p className="text-sm text-muted-foreground">
+    <form onSubmit={submit} noValidate className="mt-2 flex basis-full flex-col gap-4 rounded-lg border p-4">
+      <p className="text-body text-muted-foreground">
         In Google Cloud, create an OAuth client of type <strong>Web application</strong> and add this redirect address to it, exactly:{" "}
         <code className="break-all rounded bg-muted px-1">{state.redirectUri ?? `${typeof window === "undefined" ? "" : window.location.origin}/api/v1/integrations/google_drive/callback`}</code>
       </p>
       {(["clientId", "clientSecret"] as const).map((k) => (
-        <div key={k} className="flex flex-col gap-1.5">
-          <label htmlFor={`drive-${k}`} className="text-sm font-medium">{k === "clientId" ? "Client ID" : "Client secret"}</label>
+        <div key={k} className="flex flex-col gap-2">
+          <label htmlFor={`drive-${k}`} className="text-body font-semibold">{k === "clientId" ? "Client ID" : "Client secret"}</label>
           <Input id={`drive-${k}`} type={k === "clientSecret" ? "password" : "text"} autoComplete="off" spellCheck={false} value={form[k]}
             aria-invalid={!!state.fields?.[k]} aria-describedby={state.fields?.[k] ? `drive-${k}-e` : undefined}
             onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
-          {state.fields?.[k] && <p id={`drive-${k}-e`} role="alert" className="text-sm text-destructive">{state.fields[k]}</p>}
+          {state.fields?.[k] && <p id={`drive-${k}-e`} role="alert" className="text-body text-destructive">{state.fields[k]}</p>}
         </div>
       ))}
-      {state.error && !state.fields && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      {state.error && !state.fields && <p role="alert" className="text-body text-destructive">{state.error}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={state.busy || !form.clientId || !form.clientSecret}>
           {state.busy ? <Loader2 className="animate-spin" /> : null}Continue to Google
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
       </div>
-      <p className="text-xs text-muted-foreground">The secret is saved encrypted on the server and never shown again.</p>
+      <p className="text-caption text-muted-foreground">The secret is saved encrypted on the server and never shown again.</p>
     </form>
   );
 }
@@ -76,8 +76,8 @@ function Row({ i0 }: { i0: Integration }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-      <span className="flex-1 font-medium">{i.name}</span>
+    <li className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <span className="flex-1 font-semibold">{i.name}</span>
       <Badge className={cn(isProblem(i.health) ? "bg-destructive/15 text-destructive" : "bg-secondary text-secondary-foreground")}>{healthLabel[i.health]}</Badge>
       {i.authorize === "app" && <DriveAuthorize integration={i} />}
       {i.canTest && (
@@ -85,9 +85,9 @@ function Row({ i0 }: { i0: Integration }) {
           {test === "busy" ? <Loader2 className="animate-spin" /> : null}Test connection
         </Button>
       )}
-      <p className="basis-full text-sm text-muted-foreground">{i.hint}</p>
-      {i.reason && isProblem(i.health) && <p className="basis-full text-sm text-destructive">{i.reason}</p>}
-      <span role="status" className={cn("basis-full text-sm empty:hidden", test && test !== "busy" && !test.ok ? "text-destructive" : "text-muted-foreground")}>
+      <p className="basis-full text-body text-muted-foreground">{i.hint}</p>
+      {i.reason && isProblem(i.health) && <p className="basis-full text-body text-destructive">{i.reason}</p>}
+      <span role="status" className={cn("basis-full text-body empty:hidden", test && test !== "busy" && !test.ok ? "text-destructive" : "text-muted-foreground")}>
         {test === "busy" ? "Testing…" : test?.message}
       </span>
     </li>
@@ -109,16 +109,16 @@ export function IntegrationsSection() {
 
   return (
     <>
-      {banner && <p role={banner.ok ? "status" : "alert"} className={cn("mb-3 rounded-lg border p-3 text-sm", banner.ok ? "" : "border-destructive/40 text-destructive")}>{banner.text}</p>}
+      {banner && <p role={banner.ok ? "status" : "alert"} className={cn("mb-4 rounded-lg border p-4 text-body", banner.ok ? "" : "border-destructive/40 text-destructive")}>{banner.text}</p>}
       {loading ? (
         <div role="status" aria-busy="true"><span className="sr-only">Loading integrations…</span><Skeleton className="h-16 rounded-lg" /></div>
       ) : error ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="flex-1 text-sm">Couldn&apos;t load the integrations. {describe(error)}</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <p role="alert" className="flex-1 text-body">Couldn&apos;t load the integrations. {describe(error)}</p>
           <Button variant="outline" onClick={reload}>Try again</Button>
         </div>
       ) : (
-        data?.length ? <ul>{data.map((i) => <Row key={i.id} i0={i} />)}</ul> : <p className="text-sm text-muted-foreground">No integrations on this server.</p>
+        data?.length ? <ul>{data.map((i) => <Row key={i.id} i0={i} />)}</ul> : <p className="text-body text-muted-foreground">No integrations on this server.</p>
       )}
     </>
   );

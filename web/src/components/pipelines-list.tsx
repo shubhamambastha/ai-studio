@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, ListTree, Plus } from "lucide-react";
+import { ListTree, Plus } from "lucide-react";
+import { BackLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,8 +19,8 @@ import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
 function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p role="alert" className="flex-1 text-sm">Couldn&apos;t load the pipelines. {describe(error)}</p>
+    <div className="flex flex-wrap items-center gap-4">
+      <p role="alert" className="flex-1 text-body">Couldn&apos;t load the pipelines. {describe(error)}</p>
       <Button variant="outline" onClick={reload}>Try again</Button>
     </div>
   );
@@ -45,7 +46,7 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
 
   if (!mine.length)
     return (
-      <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+      <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-muted-foreground">
         <ListTree className="size-8" /><p>No pipelines here yet.</p>
         <Button nativeButton={false} render={<Link href="/pipelines/new" />}><Plus /> Create pipeline</Button>
       </CardContent></Card>
@@ -53,9 +54,9 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
   return (
     <div className="flex flex-col gap-4">
       {filterable && (
-        <div className="flex flex-wrap gap-2">
+        <div className="search-bar">
           <Input aria-label="Search pipelines" placeholder="Search pipelines" className="w-56" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select aria-label="Workspace" className="h-9 rounded-lg border border-input bg-card px-3 text-sm" value={ws} onChange={(e) => setWs(e.target.value)}>
+          <select aria-label="Workspace" className="h-11 rounded-lg border border-input bg-card px-2 text-body" value={ws} onChange={(e) => setWs(e.target.value)}>
             <option value="">Workspace: all</option>
             {workspaces?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
           </select>
@@ -66,12 +67,12 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
         {shown.map((p) => (
           <li key={p.id}>
             <Card className="h-full">
-              <CardContent className="flex h-full flex-col gap-3">
+              <CardContent className="flex h-full flex-col gap-4">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold"><Link href={`/pipelines/${p.id}`} className="underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
+                  <h2 className="text-headline"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
                   {workspace(p.workspaceId) && <Badge className="ml-auto bg-secondary text-secondary-foreground">{workspace(p.workspaceId)!.title}</Badge>}
                 </div>
-                {p.description && <p className="text-sm">{p.description}</p>}
+                {p.description && <p className="text-body">{p.description}</p>}
                 <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
               </CardContent>
             </Card>
@@ -92,26 +93,28 @@ export function PipelineDetail({ id }: { id: string }) {
   const fields = fieldsOf(p.inputSchema);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <Link href="/pipelines" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Pipelines</Link>
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{p.title ?? p.name}</h1>
-        {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
-        <span className="ml-auto flex gap-2">
-          {p.steps && <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} />}>Edit</Button>}
-          <StartRunButton p={p} />
-        </span>
+    <div className="flex max-w-4xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <BackLink href="/pipelines">Pipelines</BackLink>
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-title">{p.title ?? p.name}</h1>
+          {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
+          <span className="ml-auto flex gap-2">
+            {p.steps && <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} />}>Edit</Button>}
+            <StartRunButton p={p} />
+          </span>
+        </div>
+        {p.description && <p>{p.description}</p>}
       </header>
-      {p.description && <p>{p.description}</p>}
       <Card>
         <CardHeader><CardTitle>Input</CardTitle></CardHeader>
         <CardContent>
-          {!fields.length && <p className="text-sm text-muted-foreground">This pipeline asks for no input.</p>}
+          {!fields.length && <p className="text-body text-muted-foreground">This pipeline asks for no input.</p>}
           <ul>
             {fields.map((f) => (
-              <li key={f.name} className="border-t py-3 first:border-t-0 first:pt-0">
-                <div className="flex items-center gap-2"><span className="font-medium">{f.label}</span><span className="text-xs text-muted-foreground">{fieldKindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
-                {f.help && <div className="text-sm text-muted-foreground">{f.help}</div>}
+              <li key={f.name} className="border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-2"><span className="font-semibold">{f.label}</span><span className="text-caption text-muted-foreground">{fieldKindLabel[f.kind]}{f.required ? " · required" : ""}</span></div>
+                {f.help && <div className="text-body text-muted-foreground">{f.help}</div>}
               </li>
             ))}
           </ul>
@@ -123,9 +126,9 @@ export function PipelineDetail({ id }: { id: string }) {
           <CardContent>
             <ol>
               {p.steps.map((s, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 first:pt-0">
-                  <span className="flex-1 font-medium">{i + 1}. {s.agent}</span>
-                  {(s.approve || i === p.steps!.length - 1) && <span className="text-sm text-muted-foreground">Then waits for your approval</span>}
+                <li key={i} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                  <span className="flex-1 font-semibold">{i + 1}. {s.agent}</span>
+                  {(s.approve || i === p.steps!.length - 1) && <span className="text-body text-muted-foreground">Then waits for your approval</span>}
                 </li>
               ))}
             </ol>

@@ -10,8 +10,8 @@ export const Loading = ({ what, className = "h-32" }: { what: string; className?
 );
 
 export const LoadError = ({ what, error, reload }: { what: string; error: ApiError; reload: () => void }) => (
-  <div className="flex flex-wrap items-center gap-3">
-    <p role="alert" className="flex-1 text-sm">Couldn&apos;t load the {what}. {describe(error)}</p>
+  <div className="flex flex-wrap items-center gap-4">
+    <p role="alert" className="flex-1 text-body">Couldn&apos;t load the {what}. {describe(error)}</p>
     <Button variant="outline" onClick={reload}>Try again</Button>
   </div>
 );

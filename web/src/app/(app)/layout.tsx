@@ -10,7 +10,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         {/* bottom padding clears the phone tab bar */}
-        <main className="flex-1 p-4 pb-24 md:p-8">{children}</main>
+        <main className="flex-1 p-(--screen-margin) pb-24 md:pb-(--screen-margin)">{children}</main>
       </div>
       <BottomBar />
     </SidebarProvider>

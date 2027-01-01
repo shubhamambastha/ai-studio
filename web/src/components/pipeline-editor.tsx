@@ -35,7 +35,7 @@ const formOf = (p?: Pipeline): Form => ({
 });
 const bodyOf = (f: Form) => ({ title: f.title.trim(), description: f.description.trim(), inputs: unrow(f.inputs), steps: unrow(f.steps) });
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 /** Builds a pipeline (POST /pipelines), or saves the next version of one (PUT /pipelines/:id). */
 export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
@@ -79,7 +79,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
     onDragEnd: endDrag,
   });
 
-  const err = (k: string) => errors[k] && <p id={`${k}-e`} role="alert" className="text-sm text-destructive">{errors[k]}</p>;
+  const err = (k: string) => errors[k] && <p id={`${k}-e`} role="alert" className="text-body text-destructive">{errors[k]}</p>;
   const aria = (k: string) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-e` : undefined });
 
   async function save(e: React.FormEvent) {
@@ -107,31 +107,31 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
 
   const line = <li key="line" aria-hidden className="pointer-events-none h-1 rounded-full bg-primary" />;
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      {pipeline && <p className="rounded-lg bg-muted px-3 py-2 text-sm">Saving makes version {pipeline.version + 1}. Runs already started keep the version they started with.</p>}
+    <form onSubmit={save} noValidate className="flex flex-col gap-8">
+      {pipeline && <p className="rounded-lg bg-muted px-4 py-2 text-body">Saving makes version {pipeline.version + 1}. Runs already started keep the version they started with.</p>}
 
       <Card>
         <CardHeader><CardTitle>About</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5"><label htmlFor="title" className="text-sm font-medium">Name</label>
+          <div className="flex flex-col gap-2"><label htmlFor="title" className="text-body font-semibold">Name</label>
             <Input id="title" maxLength={80} value={f.title} onChange={(e) => set({ title: e.target.value })} {...aria("title")} />{err("title")}</div>
-          <div className="flex flex-col gap-1.5"><label htmlFor="workspaceId" className="text-sm font-medium">Workspace</label>
+          <div className="flex flex-col gap-2"><label htmlFor="workspaceId" className="text-body font-semibold">Workspace</label>
             {/* Agents belong to a workspace, so another one starts with no steps. */}
             <select id="workspaceId" className={selectCls} value={f.workspaceId} disabled={!!pipeline} onChange={(e) => set({ workspaceId: e.target.value, steps: [] })} {...aria("workspaceId")}>
               <option value="">Pick a workspace</option>
               {workspaces.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
             </select>{err("workspaceId")}</div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2"><label htmlFor="description" className="text-sm font-medium">Description (optional)</label>
+          <div className="flex flex-col gap-2 sm:col-span-2"><label htmlFor="description" className="text-body font-semibold">Description (optional)</label>
             <Input id="description" maxLength={500} value={f.description} onChange={(e) => set({ description: e.target.value })} {...aria("description")} />{err("description")}</div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Start form</CardTitle><CardDescription>What you fill in to start a run. Every step can read it.</CardDescription></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
+        <CardContent className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-4">
             {f.inputs.map((x, i) => (
-              <li key={x.id} className="flex flex-col gap-1.5">
+              <li key={x.id} className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Field ${i + 1} name`} placeholder="Field name" maxLength={60} className="min-w-40 flex-1" value={x.label} onChange={(e) => setInput(i, { label: e.target.value })} {...aria(`inputs.${i}.label`)} />
                   <select aria-label={`Field ${i + 1} type`} className={selectCls} value={x.kind}
@@ -143,7 +143,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
                       {[...outputSchemas, "text"].map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
                     </select>
                   ) : (
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={x.required} onChange={(e) => setInput(i, { required: e.target.checked })} /> Required</label>
+                    <label className="flex min-h-11 items-center gap-2 text-body"><input type="checkbox" className="size-4 accent-primary" checked={x.required} onChange={(e) => setInput(i, { required: e.target.checked })} /> Required</label>
                   )}
                   <Button type="button" variant="ghost" size="icon" aria-label={`Remove field ${i + 1}`} onClick={() => set({ inputs: f.inputs.filter((_, j) => j !== i) })}><Trash2 /></Button>
                 </div>
@@ -160,16 +160,16 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
         <CardHeader><CardTitle>Steps</CardTitle><CardDescription>Drag agents in, or use Add. They run top to bottom, and each one reads the output of every step above it.</CardDescription></CardHeader>
         <CardContent className="grid items-start gap-6 md:grid-cols-[16rem_1fr]">
           <section aria-label="Agents" className="flex flex-col gap-2">
-            {!f.workspaceId ? <p className="text-sm text-muted-foreground">Pick a workspace to see its agents.</p>
+            {!f.workspaceId ? <p className="text-body text-muted-foreground">Pick a workspace to see its agents.</p>
               : agents.error ? <LoadError what="agents" error={agents.error} reload={agents.reload} />
               : !agents.data ? <Loading what="agents" />
-              : !usable.length ? <p className="text-sm text-muted-foreground">No enabled agents in this workspace. <Link href="/agents" className="underline">Open agents</Link></p>
+              : !usable.length ? <p className="text-body text-muted-foreground">No enabled agents in this workspace. <Link href="/agents" className="underline">Open agents</Link></p>
               : (
                 <ul className="flex flex-col gap-2">
                   {usable.map((a) => (
-                    <li key={a.id} {...dragProps(a.name)} title={a.purpose} className="flex cursor-grab items-center gap-2 rounded-lg border px-2 py-1.5">
+                    <li key={a.id} {...dragProps(a.name)} title={a.purpose} className="flex cursor-grab items-center gap-2 rounded-lg border px-2 py-2">
                       <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="flex-1 text-sm font-medium">{a.name}</span>
+                      <span className="flex-1 text-body font-semibold">{a.name}</span>
                       <Button type="button" variant="ghost" size="sm" aria-label={`Add ${a.name}`} disabled={f.steps.length >= 12} onClick={() => add(a.name)}><Plus /> Add</Button>
                     </li>
                   ))}
@@ -180,18 +180,18 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
           <div className="flex flex-col gap-2">
             <ol aria-label="Steps in order" onDrop={drop} onDragOver={(e) => { if (drag === null) return; e.preventDefault(); if (e.target === e.currentTarget && !f.steps.length) setOver(0); }}
               className={cn("flex min-h-24 flex-col gap-2 rounded-lg", !f.steps.length && "items-center justify-center border-2 border-dashed", !f.steps.length && over !== null && "border-primary")}>
-              {!f.steps.length && <li className="pointer-events-none text-sm text-muted-foreground">Drop an agent here</li>}
+              {!f.steps.length && <li className="pointer-events-none text-body text-muted-foreground">Drop an agent here</li>}
               {f.steps.map((s, i) => {
                 const final = i === f.steps.length - 1;
                 return [
                   over === i && line,
                   <li key={s.id} {...dragProps(i)}
                     onDragOver={(e) => { if (drag === null) return; const r = e.currentTarget.getBoundingClientRect(); setOver(e.clientY > r.top + r.height / 2 ? i + 1 : i); }}
-                    className={cn("flex cursor-grab flex-col gap-1 rounded-lg border bg-card px-3 py-2", drag === i && "opacity-50")}>
+                    className={cn("flex cursor-grab flex-col gap-2 rounded-lg border bg-card px-4 py-2", drag === i && "opacity-50")}>
                     <div className="flex flex-wrap items-center gap-2">
                       <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="flex-1 font-medium">{i + 1}. {s.agent}</span>
-                      <label className="flex items-center gap-2 text-sm">
+                      <span className="flex-1 font-semibold">{i + 1}. {s.agent}</span>
+                      <label className="flex min-h-11 items-center gap-2 text-body">
                         <input type="checkbox" className="size-4 accent-primary" checked={final || s.approve} disabled={final}
                           onChange={(e) => set({ steps: f.steps.map((x, j) => (j === i ? { ...x, approve: e.target.checked } : x)) })} />
                         Wait for my approval
@@ -206,7 +206,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
               })}
               {!!f.steps.length && over === f.steps.length && line}
             </ol>
-            {!!f.steps.length && <p className="text-xs text-muted-foreground">The last step always waits for you. Its approved output is the pipeline&apos;s result.</p>}
+            {!!f.steps.length && <p className="text-caption text-muted-foreground">The last step always waits for you. Its approved output is the pipeline&apos;s result.</p>}
             {err("steps")}
           </div>
         </CardContent>
@@ -216,7 +216,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{pipeline ? "Save new version" : "Create pipeline"}</Button>
         <Button type="button" variant="outline" onClick={() => (dirty ? setLeave(true) : router.push(done))}>Cancel</Button>
-        {dirty && <span role="status" className="text-sm text-muted-foreground">Unsaved changes</span>}
+        {dirty && <span role="status" className="text-body text-muted-foreground">Unsaved changes</span>}
       </div>
 
       <AlertDialog open={leave} onOpenChange={setLeave}>
@@ -235,8 +235,8 @@ export function PipelineEdit({ id }: { id: string }) {
   if (error) return <LoadError what="pipeline" error={error} reload={reload} />;
   if (!p) return <PageSkeleton variant="detail" />;
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <header><h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Edit {p.title ?? p.name}</h1></header>
+    <div className="flex max-w-5xl flex-col gap-8">
+      <header><h1 className="text-title">Edit {p.title ?? p.name}</h1></header>
       {p.steps ? <PipelineEditor pipeline={p} /> : <p>This pipeline is built in, so it can&apos;t be edited here. <Link href="/pipelines/new" className="underline">Create your own</Link></p>}
     </div>
   );

@@ -10,7 +10,7 @@ import { LoadError, Loading } from "@/components/load-state";
 import { fileName, sourceName, useAssets } from "@/lib/assets";
 import { bytes } from "@/lib/format";
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 const kindOf = (mime: string | null) => (mime?.startsWith("video") ? "Video" : mime?.startsWith("audio") ? "Audio" : mime?.startsWith("image") ? "Image" : "Other");
 const icon: Record<string, LucideIcon> = { Video: FileVideo, Audio: FileAudio, Image: FileImage, Other: FolderOpen };
 
@@ -28,7 +28,7 @@ export function AssetsList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="search-bar">
         <Input aria-label="Search assets" placeholder="Search by name" className="w-56" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Kind" className={selectCls} value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="">Kind: all</option>
@@ -38,7 +38,7 @@ export function AssetsList() {
           <option value="">Source: all</option>
           {Object.entries(sourceName).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        {data && <span className="ml-auto self-center text-sm text-muted-foreground">{shown.length} {shown.length === 1 ? "file" : "files"} · {bytes(total)}</span>}
+        {data && <span className="ml-auto self-center text-body text-muted-foreground">{shown.length} {shown.length === 1 ? "file" : "files"} · {bytes(total)}</span>}
       </div>
 
       {loading ? <Loading what="assets" /> : error ? <LoadError what="assets" error={error} reload={reload} /> : !items.length && !source ? (
@@ -48,7 +48,7 @@ export function AssetsList() {
       ) : !shown.length ? (
         <p className="text-muted-foreground">No assets match these filters.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {shown.map((a) => {
             const k = kindOf(a.mimeType); const Icon = icon[k];
             return (
@@ -56,13 +56,13 @@ export function AssetsList() {
                 <Card><CardContent className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Icon className="size-5 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 break-all font-medium">{fileName(a.storageUri)}</span>
+                    <span className="min-w-0 break-all font-semibold">{fileName(a.storageUri)}</span>
                     <Badge className="bg-secondary text-secondary-foreground">{sourceName[a.source]}</Badge>
                     {a.retentionState !== "active" && <Badge className="bg-muted text-muted-foreground capitalize">{a.retentionState}</Badge>}
-                    <span className="ml-auto text-sm text-muted-foreground">{a.sizeBytes === null ? "Size unknown" : bytes(a.sizeBytes)}</span>
+                    <span className="ml-auto text-body text-muted-foreground">{a.sizeBytes === null ? "Size unknown" : bytes(a.sizeBytes)}</span>
                   </div>
-                  <div className="break-all font-mono text-xs text-muted-foreground">{a.storageUri}</div>
-                  <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                  <div className="break-all text-caption text-muted-foreground">{a.storageUri}</div>
+                  <div className="flex flex-wrap items-center gap-x-4 text-body text-muted-foreground">
                     <span>{k} · {new Date(a.createdAt).toLocaleDateString()}</span>
                     <span>{a.rightsNote ? `Rights: ${a.rightsNote}` : "No rights note"}</span>
                     <span className="ml-auto"><CopyButton text={a.storageUri} label="Copy path" /></span>
@@ -71,7 +71,7 @@ export function AssetsList() {
               </li>
             );
           })}
-          {data?.nextCursor && <li className="text-sm text-muted-foreground">Showing the newest {items.length} files.</li>}
+          {data?.nextCursor && <li className="text-body text-muted-foreground">Showing the newest {items.length} files.</li>}
         </ul>
       )}
     </div>

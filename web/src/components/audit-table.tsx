@@ -18,7 +18,7 @@ const actions: [string, string][] = [
   ["auth", "Sign-ins"], ["approval", "Approvals"], ["run", "Runs"], ["agent", "Agents"], ["model", "Model changes"],
   ["memory", "Memory"], ["draft", "Instagram drafts"], ["integration", "Integrations"], ["external_action", "External actions"],
 ];
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 const bad = /fail|reject|locked|revert|unavailable/;
 const csvCell = (s: string) => {
   // quote every cell, and neutralise spreadsheet formulas
@@ -78,17 +78,17 @@ export function AuditTable() {
         {!shown.length ? (
           <p className="py-8 text-center text-muted-foreground">{filtered ? "No events match these filters." : "No events yet."}</p>
         ) : (
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[640px] text-body">
             <thead className="text-left text-muted-foreground">
-              <tr>{["Time", "Actor", "Action", "Target", "Outcome"].map((h) => <th key={h} className="pb-2 font-medium">{h}</th>)}</tr>
+              <tr>{["Time", "Actor", "Action", "Target", "Outcome"].map((h) => <th key={h} className="pb-2 font-semibold">{h}</th>)}</tr>
             </thead>
             <tbody>
               {shown.map((e) => (
                 <tr key={e.id} className="border-t">
-                  <td className="whitespace-nowrap py-3 pr-3 text-muted-foreground">{new Date(e.createdAt).toLocaleString()}</td>
-                  <td className="pr-3">{e.actor}</td>
-                  <td className="pr-3">{e.action}</td>
-                  <td className="max-w-36 truncate pr-3 font-mono text-xs" title={e.target ?? ""}>{e.target ?? "–"}</td>
+                  <td className="whitespace-nowrap py-4 pr-4 text-muted-foreground">{new Date(e.createdAt).toLocaleString()}</td>
+                  <td className="pr-4">{e.actor}</td>
+                  <td className="pr-4">{e.action}</td>
+                  <td className="max-w-36 truncate pr-4 text-caption" title={e.target ?? ""}>{e.target ?? "–"}</td>
                   <td><Badge className={bad.test(e.outcome) ? "bg-destructive/15 text-destructive" : "bg-secondary text-secondary-foreground"}>{e.outcome}</Badge></td>
                 </tr>
               ))}
@@ -97,9 +97,9 @@ export function AuditTable() {
         )}
       </CardContent></Card>
       )}
-      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+      {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
       {cursor && <Button variant="outline" className="self-start" disabled={busy} onClick={() => void loadOlder()}>{busy && <Loader2 className="animate-spin" />}Load older events</Button>}
-      <p className="text-sm text-muted-foreground">This log can&apos;t be edited or deleted.</p>
+      <p className="text-body text-muted-foreground">This log can&apos;t be edited or deleted.</p>
     </div>
   );
 }

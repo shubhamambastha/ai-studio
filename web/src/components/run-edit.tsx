@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Clapperboard } from "lucide-react";
+import { Clapperboard } from "lucide-react";
+import { BackLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,12 +28,14 @@ export function RunEdit({ id }: { id: string }) {
   if (!run.data || !plans.data) return <PageSkeleton variant="detail" />;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <Link href={`/runs/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Run</Link>
-      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{runTitle(run.data)}: editing</h1>
+    <div className="flex max-w-5xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <BackLink href={`/runs/${id}`}>Run</BackLink>
+        <h1 className="text-title">{runTitle(run.data)}: editing</h1>
+      </header>
 
       {!latest ? (
-        <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
+        <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-center text-muted-foreground">
           <Clapperboard className="size-8" />
           <p>This run has no cut plan yet. One appears here when a run plans a cut from your footage.</p>
           <Button variant="outline" nativeButton={false} render={<Link href={`/runs/${id}`} />}>Back to the run</Button>
@@ -42,7 +45,7 @@ export function RunEdit({ id }: { id: string }) {
           <CardHeader className="flex flex-wrap items-center gap-2">
             <CardTitle>Latest cut plan</CardTitle>
             {latest.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
-            <span className="ml-auto text-sm text-muted-foreground">{new Date(latest.createdAt).toLocaleString()}</span>
+            <span className="ml-auto text-body text-muted-foreground">{new Date(latest.createdAt).toLocaleString()}</span>
           </CardHeader>
           <CardContent>{plan.data ? <ContentView v={plan.data.content} /> : <Loading what="cut plan" />}</CardContent>
         </Card>
@@ -52,7 +55,7 @@ export function RunEdit({ id }: { id: string }) {
         <Card>
           <CardHeader><CardTitle>Earlier versions</CardTitle></CardHeader>
           <CardContent><ul className="flex flex-col gap-2">
-            {older.map((a) => <li key={a.id}><Link href={`/artifacts/${a.id}`} className="font-medium underline-offset-4 hover:underline">{new Date(a.createdAt).toLocaleString()}</Link></li>)}
+            {older.map((a) => <li key={a.id}><Link href={`/artifacts/${a.id}`} className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{new Date(a.createdAt).toLocaleString()}</Link></li>)}
           </ul></CardContent>
         </Card>
       )}

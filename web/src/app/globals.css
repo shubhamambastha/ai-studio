@@ -4,12 +4,51 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Typography: four text styles, one typeface, two weights. Tailwind's own sizes, weights and mono font are
+   removed, so text-sm or font-medium does nothing: use text-title, text-headline, text-body or text-caption,
+   and font-semibold for emphasis. A new style also goes in lib/utils.ts. */
+@theme {
+  --text-*: initial;
+  --font-weight-*: initial;
+  --font-mono: initial;
+  --default-mono-font-family: inherit;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --text-title: 1.5rem; /* the page's h1 */
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 600;
+  --text-headline: 1.125rem; /* sections, cards, key figures */
+  --text-headline--line-height: 1.4;
+  --text-headline--font-weight: 600;
+  --text-body: 1rem; /* 16px on phones: iOS zooms into inputs with smaller text */
+  --text-body--line-height: 1.5;
+  --text-caption: 0.75rem; /* badges, hints, counts */
+  --text-caption--line-height: 1.35;
+}
+@layer theme {
+  @media (width >= 48rem) {
+    :root {
+      --text-title: 1.875rem;
+      --text-body: 0.875rem;
+    }
+  }
+}
+
+/* Spacing: an 8-point grid with five steps. Tailwind already names them, so use only these for gap, padding and margin:
+     2 =  8px  parts of one thing: a label and its field, an icon and its text
+     4 = 16px  things in one group: list items, form fields, a heading and its content
+     6 = 24px  panels side by side
+     8 = 32px  separate sections of a screen
+    12 = 48px  empty states
+   What belongs together sits closer than what does not. app/spacing.test.ts checks the steps. */
+html { --screen-margin: --spacing(4); } /* every screen and the top bar start at this edge */
+@media (width >= 48rem) { html { --screen-margin: --spacing(8); } }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -18,11 +57,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -48,77 +84,100 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Colour roles. Change colours here only; components use the utilities mapped below.
+   60% surface, 30% raised and subtle surfaces with text and borders, 10% accent.
+   The accent marks the primary action, the current item and anything waiting on you. Status red is for failures only. */
 :root {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  /* palette: 03045E navy, 0077B6 blue, 00B4D8 cyan, 90E0EF ice, CAF0F8 mist; page/card tints derived */
-  --background: #F3FAFD;
-  --foreground: #03045E;
-  --card: #FFFFFF;
-  --card-foreground: #03045E;
-  --popover: #FFFFFF;
-  --popover-foreground: #03045E;
-  --primary: #0077B6;
-  --primary-foreground: #FFFFFF;
-  --secondary: #CAF0F8;
-  --secondary-foreground: #03045E;
-  --muted: #CAF0F8;
-  --muted-foreground: #4A5F8A;
-  --accent: #90E0EF;
-  --accent-foreground: #03045E;
+  --surface: #F6F7F8;
+  --surface-raised: #FFFFFF;
+  --surface-subtle: #ECEEF1;
+  --text: #15181C;
+  --text-muted: #565D66;
+  --border: #DCDFE3;
+  --border-strong: #868E98;
+  --accent-solid: #0077B6;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E1F0F8;
+  --accent-soft-foreground: #005A8A;
   --destructive: #A3362B;
-  --border: #C4EAF4;
-  --input: #C4EAF4;
-  --ring: #00B4D8;
-  --chart-1: #90E0EF;
-  --chart-2: #00B4D8;
-  --chart-3: #0077B6;
-  --chart-4: #03045E;
-  --chart-5: #4A5F8A;
-  --radius: 0.75rem;
-  --sidebar: #03045E;
-  --sidebar-foreground: #E6F7FC;
-  --sidebar-primary: #00B4D8;
-  --sidebar-primary-foreground: #03045E;
-  --sidebar-accent: #0077B6;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #1A2A8F;
-  --sidebar-ring: #00B4D8;
 }
 
 .dark {
-  /* dark theme from the same palette: 03045E navy and 0077B6 blue as surfaces, 00B4D8 cyan as the accent colour,
-     CAF0F8 and 90E0EF for text and highlights. Darker tints of the navy are derived for the page and cards. */
-  --background: #060720;
-  --foreground: #E6F7FC;
-  --card: #0C0E3A;
-  --card-foreground: #E6F7FC;
-  --popover: #0C0E3A;
-  --popover-foreground: #E6F7FC;
-  --primary: #00B4D8;
-  --primary-foreground: #03045E;
-  --secondary: #14185A;
-  --secondary-foreground: #CAF0F8;
-  --muted: #14185A;
-  --muted-foreground: #9DB4DA;
-  --accent: #0B4A78;
-  --accent-foreground: #CAF0F8;
+  --surface: #0F1113;
+  --surface-raised: #181B1E;
+  --surface-subtle: #25292D;
+  --text: #E8EAED;
+  --text-muted: #A3AAB2;
+  --border: #2D3236;
+  --border-strong: #6C747D;
+  --accent-solid: #4DB2E6;
+  --on-accent: #0B1014;
+  --accent-soft: #12303F;
+  --accent-soft-foreground: #8FD0F0;
   --destructive: #FF8A8A;
-  --border: #20266F;
-  --input: #20266F;
-  --ring: #00B4D8;
-  --chart-1: #90E0EF;
-  --chart-2: #00B4D8;
-  --chart-3: #0077B6;
-  --chart-4: #CAF0F8;
-  --chart-5: #9DB4DA;
-  --sidebar: #04051A;
-  --sidebar-foreground: #E6F7FC;
-  --sidebar-primary: #00B4D8;
-  --sidebar-primary-foreground: #03045E;
-  --sidebar-accent: #0B4A78;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #14185A;
-  --sidebar-ring: #00B4D8;
+}
+
+/* shadcn names, pointed at the roles. In shadcn, "primary" is the accent colour and "accent" is the hover surface. */
+:root {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.75rem;
+  --background: var(--surface);
+  --foreground: var(--text);
+  --card: var(--surface-raised);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--accent-solid);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-subtle);
+  --accent-foreground: var(--text);
+  --input: var(--border-strong);
+  --ring: var(--accent-solid);
+  --sidebar: var(--surface-raised);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent-solid);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--surface-subtle);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent-solid);
+}
+
+/* Floating layer: only navigation, search bars and sheets use glass, because only they have content behind them.
+   85% is the floor for WCAG AA on body, muted and error text whatever is behind (glass.test.ts). Accent text does not
+   pass, so use it for icons only. Solid where blur is unsupported or the person asks for less transparency. */
+@utility glass {
+  background-color: var(--surface-raised);
+  @media (prefers-reduced-transparency: no-preference) {
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      background-color: color-mix(in srgb, var(--surface-raised) 85%, transparent);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+  }
+}
+/* A list's search and filters. From md up it stays under the top bar while the list scrolls; on phones it would cover too much. */
+@utility search-bar {
+  @apply flex flex-wrap gap-2 md:sticky md:top-16 md:z-10 md:rounded-xl md:border md:p-2 md:glass;
+}
+
+/* Touch targets are at least 44px. Controls are that tall (h-11); a text link, label or summary that stands on its own
+   uses this, which grows the area that takes the tap without moving anything. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
+  }
 }
 
 @layer base {
@@ -128,21 +187,29 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-body text-foreground;
   }
   html {
     @apply font-sans;
+    accent-color: var(--accent-solid); /* native radios and checkboxes */
   }
+  /* Icons: Lucide only, at size-4 (inline), size-5 (navigation, icon buttons) or size-8 (empty states, brand).
+     Lucide scales its stroke with the icon; this keeps every line 1.5px at all three. app/icons.test.ts checks the sizes. */
+  .lucide { stroke-width: 1.5px; }
+  .lucide * { vector-effect: non-scaling-stroke; }
+  b, strong { @apply font-semibold; }
+  /* Code shares the typeface, so a tint marks it instead */
+  code { @apply rounded bg-muted px-1; }
 }
 
 /* Native selects draw their arrow at the border and ignore padding, so draw our own inside it.
-   Unlayered on purpose: it must win over the px-* utilities. The colour reads on light, dark and sidebar surfaces. */
+   Unlayered on purpose: it must win over the px-* utilities. A data URI cannot read a token, so this grey is picked to read on light and dark surfaces. */
 select {
   appearance: none;
-  padding-right: 2.25rem;
+  padding-right: 2rem;
   text-overflow: ellipsis;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237088B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237D858F' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
+  background-position: right 0.5rem center;
   background-size: 1rem;
 }

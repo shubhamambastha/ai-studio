@@ -10,7 +10,7 @@ aside{position:fixed;inset:0 auto 0 0;width:290px;background:var(--side);border-
 aside h1{font-size:17px;margin:4px 8px 12px;display:flex;gap:8px;align-items:center}
 aside input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:8px}
 .grp{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 8px 4px}
-aside a{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px}
+aside a{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px}
 aside a:hover{background:var(--line)}aside a.on{background:var(--accbg);color:var(--acc);font-weight:600}
 .b{font-size:10px;padding:1px 6px;border-radius:9px;border:1px solid var(--line);color:var(--mute);align-self:center}
 .b.Final{color:#12b76a;border-color:#12b76a}.b.Draft{color:#f79009;border-color:#f79009}.b.Proposal{color:#7a5af8;border-color:#7a5af8}
@@ -27,19 +27,26 @@ blockquote{margin:1em 0;padding:2px 16px;border-left:4px solid var(--acc);backgr
 .card small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
 .mermaid{text-align:center}iframe{width:100%;height:760px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .pn{display:flex;justify-content:space-between;margin-top:48px;padding-top:16px;border-top:1px solid var(--line)}
-#th{position:fixed;right:16px;top:12px;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;z-index:5}
+#th{position:fixed;right:16px;top:12px;border:1px solid var(--line);background:var(--side);color:var(--fg);border-radius:8px;padding:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;z-index:5}
 @media(max-width:900px){aside{position:static;width:auto;max-height:40vh}main{margin:0;padding:16px}nav.toc{display:none}}
-.upd{color:var(--mut,#667085);font-size:12px;margin:4px 0 12px}</style></head><body>
-<button id="th">◐</button>
-<aside><h1>◆ AI Studio Docs</h1><input id="q" placeholder="Search docs…"><div id="nav"></div></aside>
+.upd{color:var(--mut,#667085);font-size:12px;margin:4px 0 12px}/* Icons: Lucide outlines on a 24 grid, 1.5px lines at any size. Touch targets are at least 44px. */
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}.i *{vector-effect:non-scaling-stroke}.i.m{width:20px;height:20px}
+aside input,aside a,.grp,nav.toc a,.tap{min-height:44px}.grp,nav.toc a,.tap{display:flex;align-items:center}.tap{gap:6px;width:fit-content}</style></head><body>
+<svg style="display:none"><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="i-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="i-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol></svg>
+<button id="th" type="button" aria-label="Switch between light and dark"><svg class="i m" aria-hidden="true"><use href="#i-sun-moon"/></svg></button>
+<aside><h1><svg class="i m" aria-hidden="true"><use href="#i-layers"/></svg> AI Studio Docs</h1><input id="q" placeholder="Search docs…"><div id="nav"></div></aside>
 <main><article id="doc"></article><nav class="toc" id="toc"></nav></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
 <script src="data.js"></script>
 <script>
-let cur='';const D=window.DOCS,$=s=>document.querySelector(s);
+let cur='';const D=window.DOCS,$=s=>document.querySelector(s),I=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const X=(p,t,l)=>({path:p,group:'Diagrams',title:t,frame:1,local:l});
-const extra=[X('diagrams/ai-studio-architecture.html','Architecture diagram'),X('diagrams/footage-to-edit-package-workflow.html','Footage → edit package workflow'),
+const extra=[X('diagrams/ai-studio-architecture.html','Architecture diagram'),X('diagrams/footage-to-edit-package-workflow.html','Footage to edit package workflow'),
  X('site/diagrams/youtube-pipeline.html','YouTube pipeline',1),X('site/diagrams/product-pipeline.html','Product pipeline',1),X('site/diagrams/footage-pipeline.html','Footage pipeline',1),X('site/diagrams/agent-tools.html','Agent tools and safe writes',1),X('site/diagrams/agents-later.html','Rough-Cut, Next and Later agents',1),X('site/diagrams/agent-catalog.html','MVP agents and outputs',1),X('site/diagrams/integrations-map.html','Integrations map',1),X('site/diagrams/clickup-write.html','ClickUp write after approval',1),X('site/diagrams/roadmap.html','Roadmap and scope',1),X('site/diagrams/ui-navigation.html','UI screens and navigation',1),X('site/diagrams/testing-levels.html','Test levels and triggers',1),X('site/diagrams/media-presets.html','Media presets and QC',1),X('site/diagrams/security-layers.html','Threats and controls',1),X('site/diagrams/skill-engine.html','V2 skill engine',1),X('site/diagrams/adr-stack.html','LangChain and LangGraph decision',1),X('site/diagrams/worker-internals.html','LangGraph worker internals',1),X('site/diagrams/docs-map.html','Documentation map',1),X('site/diagrams/adr-lifecycle.html','ADR lifecycle',1),X('site/diagrams/postgres-setup.html','PostgreSQL setup',1),X('site/diagrams/api-modules.html','API structure',1),X('site/diagrams/ui-structure.html','UI structure',1),X('site/diagrams/n8n-workflows.html','n8n workflows',1),X('site/diagrams/nas-layout.html','NAS layout and access',1),X('site/diagrams/drive-flow.html','Google Drive flow',1),X('site/diagrams/checklists-flow.html','Checklists flow',1),X('site/diagrams/config-map.html','Where settings live',1),X('site/diagrams/artifact-kinds.html','Artifact kinds',1),X('site/diagrams/glossary-map.html','Concept map',1),X('site/diagrams/brand-profile-use.html','Brand profile use',1),X('site/diagrams/run-lifecycle.html','Run lifecycle (states)',1),X('site/diagrams/approval-gate.html','Approval gate (sequence)',1),X('site/diagrams/media-job.html','Media job protocol (sequence)',1),
  X('site/diagrams/deployment.html','Deployment and trust boundaries',1),X('site/diagrams/backup-restore.html','Backup and restore',1),X('site/diagrams/data-model.html','Run data model',1)];
 const src=d=>d.local?d.path.replace(/^site\//,''):'../'+d.path;
@@ -63,7 +70,7 @@ const mark=()=>document.querySelectorAll('aside a').forEach(a=>a.classList.toggl
 async function route(){
  cur=decodeURIComponent(location.hash.slice(1).split('::')[0])||'README.md';
  const d=all.find(x=>x.path===cur)||all[0];cur=d.path;mark();const el=$('#doc');
- if(d.frame){el.innerHTML=`<h1>${d.title}</h1><iframe allow="fullscreen" allowfullscreen src="${src(d)}"></iframe><p><a href="${src(d)}" target="_blank">Open full page ↗</a></p>`;$('#toc').innerHTML='';return}
+ if(d.frame){el.innerHTML=`<h1>${d.title}</h1><iframe allow="fullscreen" allowfullscreen src="${src(d)}"></iframe><p><a href="${src(d)}" target="_blank" class="tap">Open full page ${I('up-right')}</a></p>`;$('#toc').innerHTML='';return}
  const base=d.path.split('/').slice(0,-1);
  const r=new marked.Renderer(),hs=[];
  r.heading=(t,l,raw)=>{const id=slug(raw);if(l>1&&l<4)hs.push([l,id,raw]);return`<h${l} id="${id}">${t}</h${l}>`};
@@ -80,7 +87,7 @@ async function route(){
  const vis=fr+(d.visual&&!/!\[[^\]]*\]\([^)]*images\/|```mermaid/.test(d.md)?`<div class="card"><small>Overview diagram</small><div class="mermaid">${d.visual.replace(/</g,'&lt;')}</div></div>`:'');
  const up=d.updated?`<p class="upd">Last updated: ${new Date(d.updated).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</p>`:'';
  html=html.replace(/(<\/h1>)/,`$1${d.status?`<span class="b ${d.status}">${d.status}</span>`:''}${up}${vis}`);
- const i=D.indexOf(d),pn=`<div class="pn"><span>${D[i-1]?`<a href="#${D[i-1].path}">← ${D[i-1].title}</a>`:''}</span><span>${D[i+1]?`<a href="#${D[i+1].path}">${D[i+1].title} →</a>`:''}</span></div>`;
+ const i=D.indexOf(d),pn=`<div class="pn"><span>${D[i-1]?`<a class="tap" href="#${D[i-1].path}">${I('left')} ${D[i-1].title}</a>`:''}</span><span>${D[i+1]?`<a class="tap" href="#${D[i+1].path}">${D[i+1].title} ${I('right')}</a>`:''}</span></div>`;
  el.innerHTML=html+pn;
  $('#toc').innerHTML=hs.map(([l,id,t])=>`<a class="h${l}" href="#${cur}::${id}" onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView()">${t}</a>`).join('');
  try{await mermaid.run({querySelector:'.mermaid'})}catch(e){console.warn(e)}

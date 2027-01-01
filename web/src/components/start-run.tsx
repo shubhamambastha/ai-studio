@@ -14,9 +14,9 @@ import { BUDGET, fieldsOf, readInput, type Field, type Pipeline } from "@/lib/pi
 // Picks one approved artifact of the kind the pipeline asks for.
 function ArtifactSelect({ kind, initial, ...props }: { kind: string; initial?: string } & React.ComponentProps<"select">) {
   const { data, error } = useArtifacts(`&kind=${encodeURIComponent(kind)}&approved=true`);
-  const cls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm";
+  const cls = "h-11 w-full rounded-lg border border-input bg-card px-2 text-body";
   const what = kindLabel(kind).toLowerCase();
-  if (error) return <p role="alert" className="text-sm text-destructive">Couldn&apos;t load your approved artifacts. {describe(error)}</p>;
+  if (error) return <p role="alert" className="text-body text-destructive">Couldn&apos;t load your approved artifacts. {describe(error)}</p>;
   if (!data) return <select key="loading" {...props} disabled className={cls}><option value="">Loading…</option></select>;
   return (
     <select {...props} defaultValue={initial ?? ""} className={cls}>
@@ -62,29 +62,29 @@ function StartForm({ p, initial = {} }: { p: Pipeline; initial?: Initial }) {
     }
   }
 
-  const field = "flex flex-col gap-1.5";
+  const field = "flex flex-col gap-2";
   const first = (f: Field) => initial[f.name] ?? f.initial;
   const props = (name: string) => ({ id: name, name, "aria-invalid": !!errors[name], "aria-describedby": `${name}-h` });
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
       {fields.map((f) => (
         <div key={f.name} className={field}>
-          <label htmlFor={f.name} className="text-sm font-medium">{f.label}{f.required && " *"}</label>
+          <label htmlFor={f.name} className="text-body font-semibold">{f.label}{f.required && " *"}</label>
           {f.kind === "artifact" ? <ArtifactSelect {...props(f.name)} kind={f.artifactKind!} initial={first(f)} />
             : f.kind === "textarea" || f.kind === "list"
             ? <Textarea {...props(f.name)} defaultValue={first(f)} />
             : <Input {...props(f.name)} type={f.kind === "number" ? "number" : "text"} defaultValue={first(f)} />}
-          {f.help && <p id={`${f.name}-h`} className="text-xs text-muted-foreground">{f.help}</p>}
-          {errors[f.name] && <p role="alert" className="text-sm text-destructive">{errors[f.name]}</p>}
+          {f.help && <p id={`${f.name}-h`} className="text-caption text-muted-foreground">{f.help}</p>}
+          {errors[f.name] && <p role="alert" className="text-body text-destructive">{errors[f.name]}</p>}
         </div>
       ))}
       <div className={field}>
-        <label htmlFor="budget" className="text-sm font-medium">Budget (USD)</label>
+        <label htmlFor="budget" className="text-body font-semibold">Budget (USD)</label>
         <Input {...props("budget")} type="number" step="0.01" min="0" placeholder="Default" />
-        <p id="budget-h" className="text-xs text-muted-foreground">Leave empty for the default set on the server. The run stops at this amount.</p>
-        {errors.budget && <p role="alert" className="text-sm text-destructive">{errors.budget}</p>}
+        <p id="budget-h" className="text-caption text-muted-foreground">Leave empty for the default set on the server. The run stops at this amount.</p>
+        {errors.budget && <p role="alert" className="text-body text-destructive">{errors.budget}</p>}
       </div>
-      {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+      {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
       <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Play />} Start run</Button>
     </form>
   );

@@ -13,7 +13,7 @@ import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
 const STEPS = ["Providers", "Brand", "Rules", "Ready"] as const;
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
@@ -51,18 +51,18 @@ export function Onboarding() {
   }
   const go = (s: number) => { setFailure(""); setStep(s); };
 
-  const row = "flex flex-col gap-1.5";
-  const h1 = (title: string) => <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">{title}</h1>;
+  const row = "flex flex-col gap-2";
+  const h1 = (title: string) => <h1 ref={heading} tabIndex={-1} className="text-title outline-none">{title}</h1>;
   const done = (children: React.ReactNode) => <li className="flex items-center gap-2"><Check className="size-4 text-primary" /> {children}</li>;
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-4 py-8">
-      <div className="flex items-center gap-3">
-        <Layers className="size-6 text-primary" />
-        <div className="leading-tight"><div className="text-sm font-medium">Set up AI Studio</div><div className="text-sm text-muted-foreground">A few minutes, and you can come back to any of it later.</div></div>
+    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-8 p-(--screen-margin)">
+      <div className="flex items-center gap-2">
+        <Layers className="size-8 shrink-0 text-primary" />
+        <div><div className="text-body font-semibold">Set up AI Studio</div><div className="text-body text-muted-foreground">A few minutes, and you can come back to any of it later.</div></div>
       </div>
 
       <div>
-        <div className="mb-2 flex justify-between text-sm"><span>Step {step + 1} of {STEPS.length}: {STEPS[step]}</span></div>
+        <div className="mb-2 flex justify-between text-body"><span>Step {step + 1} of {STEPS.length}: {STEPS[step]}</span></div>
         <div role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="Setup progress" className="h-1.5 rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
@@ -74,10 +74,10 @@ export function Onboarding() {
             {h1("Connect a model provider")}
             <p className="text-muted-foreground">Agents need at least one provider key. After adding one to <code>.env</code>, restart the server and reload this page.</p>
             <div><ProviderKeys /></div>
-            <label className="flex items-start gap-3">
+            <label className="tap flex items-start gap-2">
               <input type="checkbox" className="mt-1 size-4 accent-primary" checked={capSet} onChange={(e) => setCapSet(e.target.checked)} />
-              <span><span className="font-medium">I&apos;ve set a monthly spend cap in each provider&apos;s console</span>
-                <span className="block text-sm text-muted-foreground">The per-run budget is a second line of defence, not the first.</span></span>
+              <span><span className="font-semibold">I&apos;ve set a monthly spend cap in each provider&apos;s console</span>
+                <span className="block text-body text-muted-foreground">The per-run budget is a second line of defence, not the first.</span></span>
             </label>
           </>
         )}
@@ -86,24 +86,24 @@ export function Onboarding() {
           <>
             {h1("Tell it about your brand")}
             <p className="text-muted-foreground">One or two lines on voice and tone, saved as a brand memory for the workspace you pick. You can skip this and add more in Memory.</p>
-            {savedFor.length > 0 && <p role="status" className="text-sm">Saved for {savedFor.join(" and ")}. Anything you type now is added as another note.</p>}
-            <div className={row}><label htmlFor="ob-ws" className="text-sm font-medium">Workspace</label>
+            {savedFor.length > 0 && <p role="status" className="text-body">Saved for {savedFor.join(" and ")}. Anything you type now is added as another note.</p>}
+            <div className={row}><label htmlFor="ob-ws" className="text-body font-semibold">Workspace</label>
               <select id="ob-ws" className={selectCls} value={ws?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
                 {workspaces.data?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
               </select>
-              {workspaces.error && <p role="alert" className="text-sm text-destructive">Couldn&apos;t load the workspaces. {describe(workspaces.error)}</p>}</div>
-            <div className={row}><label htmlFor="ob-brand" className="text-sm font-medium">Voice and tone</label>
+              {workspaces.error && <p role="alert" className="text-body text-destructive">Couldn&apos;t load the workspaces. {describe(workspaces.error)}</p>}</div>
+            <div className={row}><label htmlFor="ob-brand" className="text-body font-semibold">Voice and tone</label>
               <Textarea id="ob-brand" rows={3} maxLength={5000} placeholder="For example: calm and practical, short sentences, no hype words." value={text} onChange={(e) => setText(e.target.value)} /></div>
-            {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+            {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
           </>
         )}
 
         {step === 2 && (
           <>
             {h1("Know the rules it runs by")}
-            <h2 className="font-medium">What waits for your approval</h2>
+            <h2 className="font-semibold">What waits for your approval</h2>
             <div><ApprovalPolicies /></div>
-            <h2 className="font-medium">What a run may spend</h2>
+            <h2 className="font-semibold">What a run may spend</h2>
             <div><Budgets /></div>
           </>
         )}
@@ -111,14 +111,14 @@ export function Onboarding() {
         {step === 3 && (
           <>
             {h1("You're ready")}
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="flex flex-col gap-2 text-body">
               {done("Provider spend caps confirmed")}
               {done(savedFor.length ? `Brand voice saved for ${savedFor.join(" and ")}` : "Brand voice skipped. Add it later in Memory.")}
               {done("Approval and budget rules reviewed")}
             </ul>
             {later.length > 0 && (
-              <div className="rounded-lg bg-muted p-3 text-sm">
-                <div className="font-medium">Check in <Link href="/settings" className="underline">Settings</Link></div>
+              <div className="rounded-lg bg-muted p-4 text-body">
+                <div className="font-semibold">Check in <Link href="/settings" className="underline">Settings</Link></div>
                 <ul className="text-muted-foreground">{later.map((i) => <li key={i.id}>{i.name}: {healthLabel[i.health]}</li>)}</ul>
               </div>
             )}
@@ -137,7 +137,7 @@ export function Onboarding() {
           <Button className="ml-auto" onClick={() => void next()} disabled={busy || (step === 0 && !capSet)}>{busy && <Loader2 className="animate-spin" />}Continue</Button>
         </div>
       )}
-      {step === 0 && !capSet && <p className="-mt-3 text-sm text-muted-foreground">To continue, confirm the spend cap.</p>}
+      {step === 0 && !capSet && <p className="-mt-4 text-body text-muted-foreground">To continue, confirm the spend cap.</p>}
     </main>
   );
 }

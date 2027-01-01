@@ -15,7 +15,7 @@ import { api, describe } from "@/lib/api";
 import { kindHelp, kindName, memoryKinds, useMemories, type Memory, type MemoryKind } from "@/lib/memories";
 import { useWorkspaces } from "@/lib/workspaces";
 
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 const MAX = 5000; // api/src/memories/memories.schema.ts
 
 // One workspace's memories: GET /memories?workspaceId=, with add (POST), edit (PATCH) and delete (DELETE). Every request
@@ -50,20 +50,20 @@ export function MemoryView() {
     if (!add.content.trim()) return;
     if (await send("add", () => api("/memories", { method: "POST", body: { workspaceId: ws!.id, kind: add.kind, content: add.content.trim() } }))) setAdd({ ...add, content: "" });
   }
-  const failure = (where: string) => error?.where === where && <p role="alert" className="text-sm text-destructive">{error.text}</p>;
+  const failure = (where: string) => error?.where === where && <p role="alert" className="text-body text-destructive">{error.text}</p>;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center gap-4">
         <select aria-label="Workspace" className={selectCls} value={ws.id} onChange={(e) => { setPicked(e.target.value); setEditing(null); setError(null); }}>
           {workspaces.data?.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
         </select>
-        <p className="text-sm text-muted-foreground">Memories from other workspaces are never used in {ws.title}.</p>
+        <p className="text-body text-muted-foreground">Memories from other workspaces are never used in {ws.title}.</p>
       </div>
 
       <form onSubmit={addNote} className="flex flex-wrap items-end gap-2">
-        <div className="flex min-w-60 flex-1 flex-col gap-1.5">
-          <label htmlFor="new-note" className="text-sm font-medium">Add a note</label>
+        <div className="flex min-w-60 flex-1 flex-col gap-2">
+          <label htmlFor="new-note" className="text-body font-semibold">Add a note</label>
           <Textarea id="new-note" rows={2} maxLength={MAX} value={add.content} onChange={(e) => setAdd({ ...add, content: e.target.value })} placeholder="Something the agents should remember" />
         </div>
         <select aria-label="Kind of new note" className={selectCls} value={add.kind} onChange={(e) => setAdd({ ...add, kind: e.target.value as MemoryKind })}>
@@ -81,11 +81,11 @@ export function MemoryView() {
               <CardHeader><CardTitle id={`k-${kind}`}>{kindName[kind]}</CardTitle></CardHeader>
               <CardContent>
                 {!group.length ? (
-                  <p className="text-sm text-muted-foreground">Nothing here yet. {kindHelp[kind]}</p>
+                  <p className="text-body text-muted-foreground">Nothing here yet. {kindHelp[kind]}</p>
                 ) : (
                   <ul>
                     {group.map((m) => (
-                      <li key={m.id} className="flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0">
+                      <li key={m.id} className="flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
                         {editing === m.id ? (
                           <>
                             <Textarea aria-label="Memory text" maxLength={MAX} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} aria-invalid={error?.where === "edit"} />
@@ -101,10 +101,10 @@ export function MemoryView() {
                         ) : (
                           <>
                             <p className="whitespace-pre-wrap">{m.content}</p>
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                              <span>{m.sourceArtifactId ? <Link href={`/artifacts/${m.sourceArtifactId}`} className="underline">From an artifact</Link> : "You wrote this"}</span>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body text-muted-foreground">
+                              <span>{m.sourceArtifactId ? <Link href={`/artifacts/${m.sourceArtifactId}`} className="tap inline-block underline">From an artifact</Link> : "You wrote this"}</span>
                               <span>{new Date(m.updatedAt ?? m.createdAt).toLocaleDateString()}</span>
-                              <span className="ml-auto flex gap-1">
+                              <span className="ml-auto flex gap-2">
                                 <Button variant="ghost" size="sm" onClick={() => { setEditing(m.id); setDraft({ content: m.content, kind: m.kind }); setError(null); }}><Pencil /> Edit</Button>
                                 <Button variant="ghost" size="sm" onClick={() => setDeleting(m)}><Trash2 /> Delete</Button>
                               </span>

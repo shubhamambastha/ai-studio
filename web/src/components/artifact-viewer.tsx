@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, Check, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { BackLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,12 +32,12 @@ export function ContentView({ v }: { v: unknown }) {
   if (Array.isArray(v)) {
     if (!v.length) return <span className="text-muted-foreground">None</span>;
     if (v.every(scalar)) return <ul className="list-disc pl-6">{v.map((x, i) => <li key={i}><Text v={x} /></li>)}</ul>;
-    return <ol className="flex flex-col gap-3">{v.map((x, i) => <li key={i} className="rounded-lg border p-3"><ContentView v={x} /></li>)}</ol>;
+    return <ol className="flex flex-col gap-4">{v.map((x, i) => <li key={i} className="rounded-lg border p-4"><ContentView v={x} /></li>)}</ol>;
   }
   return (
     <dl className="flex flex-col gap-2">
       {entries(v).map(([k, x]) => (
-        <div key={k}><dt className="text-sm font-medium text-muted-foreground">{label(k)}</dt><dd><ContentView v={x} /></dd></div>
+        <div key={k}><dt className="text-body font-semibold text-muted-foreground">{label(k)}</dt><dd><ContentView v={x} /></dd></div>
       ))}
     </dl>
   );
@@ -72,15 +73,17 @@ export function ArtifactViewer({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <Link href="/artifacts" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Artifacts</Link>
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{a.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-          {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
-          <span>{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
-          {a.runId && <Link href={`/runs/${a.runId}`} className="underline underline-offset-4">Open run</Link>}
+    <div className="flex max-w-5xl flex-col gap-8">
+      <header className="flex flex-col gap-4">
+        <BackLink href="/artifacts">Artifacts</BackLink>
+        <div className="flex flex-col gap-2">
+          <h1 className="text-title">{a.title}</h1>
+          <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground">
+            <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
+            {a.approved && <Badge className="bg-secondary text-secondary-foreground">Approved</Badge>}
+            <span>{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
+            {a.runId && <Link href={`/runs/${a.runId}`} className="tap underline underline-offset-4">Open run</Link>}
+          </div>
         </div>
         {/* One filled button: the next pipeline if there is one, else Copy */}
         <div className="flex flex-wrap gap-2">
@@ -92,17 +95,17 @@ export function ArtifactViewer({ id }: { id: string }) {
       <Card><CardContent>
         <ContentView v={body} />
         <section className="mt-8 border-t pt-4">
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Sources</h2>
+          <h2 className="mb-2 text-body font-semibold text-muted-foreground">Sources</h2>
           {a.sources.length ? (
-            <ul className="list-disc pl-6 text-sm">
+            <ul className="list-disc pl-6 text-body">
               {a.sources.map((s, i) => (
-                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
+                <li key={s.url ?? i}>{isLink(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">{s.title ?? s.url}</a> : s.title ?? JSON.stringify(s)}</li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted-foreground">No sources for this artifact.</p>}
+          ) : <p className="text-body text-muted-foreground">No sources for this artifact.</p>}
         </section>
       </CardContent></Card>
-      {a.uri && <Card><CardHeader><CardTitle className="text-base">File</CardTitle></CardHeader><CardContent className="text-sm break-all">{a.uri}</CardContent></Card>}
+      {a.uri && <Card><CardHeader><CardTitle>File</CardTitle></CardHeader><CardContent className="text-body break-all">{a.uri}</CardContent></Card>}
     </div>
   );
 }

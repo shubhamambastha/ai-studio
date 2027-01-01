@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { WorkspaceHome } from "@/components/workspace-home";
 
@@ -18,8 +19,8 @@ export default function ContentStudioPage() {
           {channels.map((c) => (
             <Link key={c.href} href={c.href} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
               <Card className="transition-colors hover:bg-muted/50"><CardContent>
-                <div className="text-lg font-semibold">{c.title} →</div>
-                <div className="text-sm text-muted-foreground">{c.sub}</div>
+                <div className="flex items-center gap-2 text-headline">{c.title} <ArrowRight className="size-5" /></div>
+                <div className="text-body text-muted-foreground">{c.sub}</div>
               </CardContent></Card>
             </Link>
           ))}

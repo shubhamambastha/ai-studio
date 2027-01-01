@@ -12,7 +12,7 @@ type Settings = {
   approvalPolicies: { id: string; actionType: string; requiresApproval: boolean; workspaceTitle: string | null }[];
   budgets: { defaultRunUsd: string; maxRunUsd: string };
 };
-const row = "flex flex-wrap items-center gap-3 border-t py-3 first:border-t-0 first:pt-0";
+const row = "flex flex-wrap items-center gap-4 border-t py-4 first:border-t-0 first:pt-0 last:pb-0";
 const good = "bg-secondary text-secondary-foreground";
 
 /** GET /settings, with the loading and error states the three sections share. */
@@ -32,15 +32,15 @@ export function ProviderKeys() {
         {/* Every seeded agent uses OpenRouter, so it comes first */}
         {[...data.providers].sort((a, b) => Number(b.id === "openrouter") - Number(a.id === "openrouter")).map((p) => (
           <li key={p.id} className={row}>
-            <span className="flex-1"><span className="font-medium">{providerName[p.id]}</span>
+            <span className="flex-1"><span className="font-semibold">{providerName[p.id]}</span>
               {p.id === "openrouter" && models && (
-                <span className="block text-sm text-muted-foreground">{models.active ? `Every agent uses ${models.active}` : "Each agent uses its own model"}{models.last ? `. Last used: ${models.last.model}` : ""}</span>
+                <span className="block text-body text-muted-foreground">{models.active ? `Every agent uses ${models.active}` : "Each agent uses its own model"}{models.last ? `. Last used: ${models.last.model}` : ""}</span>
               )}</span>
             <Badge className={p.configured ? good : "bg-muted text-muted-foreground"}>{p.configured ? "Key is set" : "No key set"}</Badge>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-muted-foreground">Keys live in the server&apos;s <code>.env</code> file and are never shown here.</p>
+      <p className="mt-4 text-body text-muted-foreground">Keys live in the server&apos;s <code>.env</code> file and are never shown here.</p>
     </>
   );
 }
@@ -64,15 +64,15 @@ export function ApprovalPolicies() {
           {data.approvalPolicies.map((p) => (
             <li key={p.id} className={row}>
               <div className="flex-1">
-                <div className="font-medium">{actions[p.actionType]?.label ?? p.actionType}{p.workspaceTitle && ` (${p.workspaceTitle} only)`}</div>
-                <div className="text-sm text-muted-foreground">{actions[p.actionType]?.reason}</div>
+                <div className="font-semibold">{actions[p.actionType]?.label ?? p.actionType}{p.workspaceTitle && ` (${p.workspaceTitle} only)`}</div>
+                <div className="text-body text-muted-foreground">{actions[p.actionType]?.reason}</div>
               </div>
               <Badge className={p.requiresApproval ? good : "bg-muted text-muted-foreground"}>{p.requiresApproval ? "Asks you" : "Automatic"}</Badge>
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-muted-foreground">No policies are set, so every external action asks you first.</p>}
-      <p className="mt-3 text-sm text-muted-foreground">These can&apos;t be changed from the app yet. Picks and reviews inside a pipeline always wait for you.</p>
+      ) : <p className="text-body text-muted-foreground">No policies are set, so every external action asks you first.</p>}
+      <p className="mt-4 text-body text-muted-foreground">These can&apos;t be changed from the app yet. Picks and reviews inside a pipeline always wait for you.</p>
     </>
   );
 }
@@ -82,11 +82,11 @@ export function Budgets() {
   if (!data) return fallback;
   return (
     <>
-      <dl className="flex flex-wrap gap-x-10 gap-y-3">
-        <div><dt className="text-sm text-muted-foreground">Default per run</dt><dd className="text-2xl font-semibold">{usd(Number(data.budgets.defaultRunUsd))}</dd></div>
-        <div><dt className="text-sm text-muted-foreground">Maximum per run</dt><dd className="text-2xl font-semibold">{usd(Number(data.budgets.maxRunUsd))}</dd></div>
+      <dl className="flex flex-wrap gap-x-8 gap-y-4">
+        <div><dt className="text-body text-muted-foreground">Default per run</dt><dd className="text-headline">{usd(Number(data.budgets.defaultRunUsd))}</dd></div>
+        <div><dt className="text-body text-muted-foreground">Maximum per run</dt><dd className="text-headline">{usd(Number(data.budgets.maxRunUsd))}</dd></div>
       </dl>
-      <p className="mt-3 text-sm text-muted-foreground">Set on the server with <code>DEFAULT_RUN_BUDGET_USD</code> and <code>MAX_RUN_BUDGET_USD</code>. You can also give each run its own budget when you start it.</p>
+      <p className="mt-4 text-body text-muted-foreground">Set on the server with <code>DEFAULT_RUN_BUDGET_USD</code> and <code>MAX_RUN_BUDGET_USD</code>. You can also give each run its own budget when you start it.</p>
     </>
   );
 }

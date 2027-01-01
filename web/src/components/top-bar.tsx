@@ -16,17 +16,17 @@ export function TopBar() {
   const count = notices.length;
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-8">
-      <SidebarTrigger className="md:hidden" />
-      <span className="mr-auto font-medium">{workspaceFor(pathname)}</span>
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-4 glass border-b px-(--screen-margin)">
+      <SidebarTrigger className="-ml-2 md:hidden" />
+      <span className="mr-auto font-semibold">{workspaceFor(pathname)}</span>
       <ThemeToggle />
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={count ? `Notifications, ${count} new` : "Notifications"}
-          className="relative grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="relative -mr-2 grid size-11 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Bell className="size-5" />
-          {count > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground">{count}</span>}
+          {count > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-caption font-semibold text-primary-foreground">{count}</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80">
           {notices.length ? notices.map((n) => (

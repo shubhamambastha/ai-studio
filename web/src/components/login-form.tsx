@@ -34,25 +34,25 @@ export function LoginForm() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center p-4">
+    <main className="grid min-h-svh place-items-center p-(--screen-margin)">
       <Card className="w-full max-w-sm">
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex items-center gap-3">
+        <CardContent className="flex flex-col gap-6">
+          <div className="flex items-center gap-2">
             <Layers className="size-8 text-primary" />
-            <div className="leading-tight">
-              <h1 className="text-xl font-semibold">AI Studio</h1>
-              <p className="text-sm text-muted-foreground">Sign in to continue</p>
+            <div>
+              <h1 className="text-title">AI Studio</h1>
+              <p className="text-body text-muted-foreground">Sign in to continue</p>
             </div>
           </div>
 
-          {expired && <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm">Your session expired. Sign in to pick up where you left off.</p>}
+          {expired && <p role="status" className="rounded-lg bg-accent-soft px-4 py-2 text-body">Your session expired. Sign in to pick up where you left off.</p>}
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-sm font-medium">Password</label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password" className="text-body font-semibold">Password</label>
               <Input id="password" type="password" autoComplete="current-password" autoFocus value={password}
                 onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "pw-error" : undefined} />
-              {error && <p id="pw-error" role="alert" className="text-sm text-destructive">{error}</p>}
+              {error && <p id="pw-error" role="alert" className="text-body text-destructive">{error}</p>}
             </div>
             <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Sign in</Button>
           </form>

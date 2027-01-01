@@ -24,7 +24,7 @@ type Form = {
 };
 type Errors = Partial<Record<keyof Form | "form", string>>;
 const MAX_PROMPT = 20_000; // api/src/agents/catalog.ts
-const selectCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm";
+const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
 export const blankForm: Form = {
   workspaceId: "", name: "", purpose: "", provider: "openrouter", model: "", temperature: "0.2", maxOutputTokens: "2048",
@@ -90,10 +90,10 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
   }, [dirty, busy]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
-  const err = (k: keyof Errors) => errors[k] && <p id={`${k}-e`} role="alert" className="text-sm text-destructive">{errors[k]}</p>;
+  const err = (k: keyof Errors) => errors[k] && <p id={`${k}-e`} role="alert" className="text-body text-destructive">{errors[k]}</p>;
   const aria = (k: keyof Form) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-e` : undefined });
-  const row = "flex flex-col gap-1.5";
-  const label = "text-sm font-medium";
+  const row = "flex flex-col gap-2";
+  const label = "text-body font-semibold";
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -126,8 +126,8 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
   }
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <p className="rounded-lg bg-muted px-3 py-2 text-sm">Changes apply to new runs only. Past runs keep the settings they used.</p>
+    <form onSubmit={save} noValidate className="flex flex-col gap-8">
+      <p className="rounded-lg bg-muted px-4 py-2 text-body">Changes apply to new runs only. Past runs keep the settings they used.</p>
 
       <Section title="Identity">
         <div className={row}><label htmlFor="name" className={label}>Name</label>
@@ -139,7 +139,7 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
             <option value="">Pick a workspace</option>
             {workspaces.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
           </select>
-          {agentId && <p className="text-xs text-muted-foreground">An agent stays in the workspace it was created in.</p>}{err("workspaceId")}</div>
+          {agentId && <p className="text-caption text-muted-foreground">An agent stays in the workspace it was created in.</p>}{err("workspaceId")}</div>
       </Section>
 
       <Section title="Model">
@@ -151,11 +151,11 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
           <div className={row}><label htmlFor="model" className={label}>Model</label>
             <Input id="model" list="model-options" value={f.model} onChange={(e) => set("model", e.target.value)} {...aria("model")} />
             <datalist id="model-options">{f.provider === "openrouter" && openrouter.map((m) => <option key={m.model} value={m.model} />)}</datalist>
-            <p className="text-xs text-muted-foreground">{f.provider === "openrouter" ? "Pick one of the models in the sidebar's list, or type its ID." : "The model ID as the provider names it. The server checks it against its model list."}</p>
+            <p className="text-caption text-muted-foreground">{f.provider === "openrouter" ? "Pick one of the models in the sidebar's list, or type its ID." : "The model ID as the provider names it. The server checks it against its model list."}</p>
             {err("model")}</div>
           <div className={row}><label htmlFor="temperature" className={label}>Temperature</label>
             <Input id="temperature" inputMode="decimal" value={f.temperature} onChange={(e) => set("temperature", e.target.value)} {...aria("temperature")} />
-            <p className="text-xs text-muted-foreground">From 0 to 1. Lower is steadier, higher is more varied.</p>{err("temperature")}</div>
+            <p className="text-caption text-muted-foreground">From 0 to 1. Lower is steadier, higher is more varied.</p>{err("temperature")}</div>
           <div className={row}><label htmlFor="maxOutputTokens" className={label}>Output limit (tokens)</label>
             <Input id="maxOutputTokens" inputMode="numeric" value={f.maxOutputTokens} onChange={(e) => set("maxOutputTokens", e.target.value)} {...aria("maxOutputTokens")} />{err("maxOutputTokens")}</div>
         </div>
@@ -164,18 +164,18 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
       <Section title="Instructions">
         <div className={row}><label htmlFor="systemPrompt" className={label}>What the agent should do</label>
           <Textarea id="systemPrompt" rows={8} value={f.systemPrompt} onChange={(e) => set("systemPrompt", e.target.value)} {...aria("systemPrompt")} />
-          <div className="flex justify-between text-xs text-muted-foreground"><span>{err("systemPrompt")}</span><span>{f.systemPrompt.length} / {MAX_PROMPT}</span></div></div>
+          <div className="flex justify-between text-caption text-muted-foreground"><span>{err("systemPrompt")}</span><span>{f.systemPrompt.length} / {MAX_PROMPT}</span></div></div>
       </Section>
 
       <Section title="Tools">
-        <fieldset className="flex flex-col gap-3" aria-describedby={errors.allowedTools ? "allowedTools-e" : undefined}>
+        <fieldset className="flex flex-col gap-4" aria-describedby={errors.allowedTools ? "allowedTools-e" : undefined}>
           <legend className="sr-only">Tools this agent may use</legend>
           {tools.map((t) => (
-            <label key={t.id} className="flex items-start gap-3">
+            <label key={t.id} className="tap flex items-start gap-2">
               <input type="checkbox" className="mt-1 size-4 accent-primary" checked={f.allowedTools.includes(t.id)}
                 onChange={(e) => set("allowedTools", e.target.checked ? [...f.allowedTools, t.id] : f.allowedTools.filter((x) => x !== t.id))} />
-              <span><span className="font-medium">{t.label}</span>{t.external && <Badge className="ml-2 bg-accent text-accent-foreground">Writes outside the app, after you approve</Badge>}
-                <span className="block text-sm text-muted-foreground">{t.effect}</span></span>
+              <span><span className="font-semibold">{t.label}</span>{t.external && <Badge className="ml-2 bg-accent-soft text-accent-soft-foreground">Writes outside the app, after you approve</Badge>}
+                <span className="block text-body text-muted-foreground">{t.effect}</span></span>
             </label>
           ))}
           {err("allowedTools")}
@@ -183,11 +183,11 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
       </Section>
 
       <Section title="Memory and permissions">
-        <p className="text-sm">Memory: this workspace only. Memories from other workspaces are never used.</p>
+        <p className="text-body">Memory: this workspace only. Memories from other workspaces are never used.</p>
         {([["externalWrites", "Allow external writes", "Lets this agent create or change things outside the app, always after your approval."], ["network", "Allow network access", "Lets this agent reach the internet."]] as const).map(([k, t, d]) => (
-          <label key={k} className="flex items-start gap-3">
+          <label key={k} className="tap flex items-start gap-2">
             <input type="checkbox" className="mt-1 size-4 accent-primary" checked={f[k]} onChange={(e) => set(k, e.target.checked)} />
-            <span><span className="font-medium">{t}</span><span className="block text-sm text-muted-foreground">{d}</span></span>
+            <span><span className="font-semibold">{t}</span><span className="block text-body text-muted-foreground">{d}</span></span>
           </label>
         ))}
       </Section>
@@ -198,12 +198,12 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
             <option value="">Plain text</option>
             {outputSchemas.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
           </select>
-          <p className="text-xs text-muted-foreground">A named shape the run checks the answer against.</p>{err("outputSchema")}</div>
+          <p className="text-caption text-muted-foreground">A named shape the run checks the answer against.</p>{err("outputSchema")}</div>
       </Section>
 
       <Section title="Advanced">
         <div className={row}><label htmlFor="providerOptions" className={label}>Provider options (JSON)</label>
-          <Textarea id="providerOptions" rows={3} className="font-mono text-xs" value={f.providerOptions} onChange={(e) => set("providerOptions", e.target.value)} {...aria("providerOptions")} />{err("providerOptions")}</div>
+          <Textarea id="providerOptions" rows={3} className="text-caption" value={f.providerOptions} onChange={(e) => set("providerOptions", e.target.value)} {...aria("providerOptions")} />{err("providerOptions")}</div>
       </Section>
 
       {err("form")}
@@ -215,7 +215,7 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
             {enabled ? "Disable agent" : "Enable agent"}
           </Button>
         )}
-        {dirty && <span role="status" className="text-sm text-muted-foreground">Unsaved changes</span>}
+        {dirty && <span role="status" className="text-body text-muted-foreground">Unsaved changes</span>}
       </div>
 
       <AlertDialog open={leave} onOpenChange={setLeave}>

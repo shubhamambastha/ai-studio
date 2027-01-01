@@ -3,9 +3,9 @@ import type { StepStatus } from "@/lib/runs";
 // Status label colours. The label text always shows too, so colour is never the only signal.
 export const runTone: Record<StepStatus, string> = {
   queued: "bg-muted text-muted-foreground",
-  running: "bg-primary/15 text-[#005A8A] dark:text-primary",
-  waiting_approval: "bg-accent text-accent-foreground",
-  done: "bg-secondary text-secondary-foreground",
+  running: "bg-secondary text-secondary-foreground",
+  waiting_approval: "bg-accent-soft text-accent-soft-foreground",
+  done: "bg-secondary text-muted-foreground",
   failed: "bg-destructive/15 text-destructive",
   cancelled: "bg-muted text-muted-foreground",
   skipped: "bg-muted text-muted-foreground",

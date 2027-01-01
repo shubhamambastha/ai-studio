@@ -25,24 +25,24 @@ const more = [
 export function BottomBar() {
   const pathname = usePathname();
   const pending = usePendingApprovals();
-  const item = "relative flex flex-col items-center gap-0.5 py-2 text-xs focus-visible:outline-2 focus-visible:outline-ring";
+  const item = "relative flex flex-col items-center gap-0 py-2 text-caption focus-visible:outline-2 focus-visible:outline-ring";
   const moreActive = more.some((m) => isActive(pathname, m.href));
 
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 glass border-t md:hidden">
       {tabs.map(({ title, href, icon: Icon }) => {
         const badge = href === "/approvals" ? pending : undefined;
         const active = isActive(pathname, href);
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "font-semibold text-primary" : "text-muted-foreground")}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "font-semibold text-foreground [&_svg]:text-primary" : "text-muted-foreground")}>
             <Icon className="size-5" />
             {title}
-            {badge ? <span aria-label={`${badge} waiting`} className="absolute right-[28%] top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground">{badge}</span> : null}
+            {badge ? <span aria-label={`${badge} waiting`} className="absolute right-[28%] top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-caption font-semibold text-primary-foreground">{badge}</span> : null}
           </Link>
         );
       })}
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn(item, moreActive ? "font-semibold text-primary" : "text-muted-foreground")}>
+        <DropdownMenuTrigger className={cn(item, moreActive ? "font-semibold text-foreground [&_svg]:text-primary" : "text-muted-foreground")}>
           <Ellipsis className="size-5" />More
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="end">
