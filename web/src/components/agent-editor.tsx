@@ -63,7 +63,7 @@ const bodyOf = (f: Form) => ({
 });
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <Card><CardHeader><CardTitle className="text-xl">{title}</CardTitle></CardHeader><CardContent className="flex flex-col gap-4">{children}</CardContent></Card>;
+  return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent className="flex flex-col gap-4">{children}</CardContent></Card>;
 }
 
 // Create (POST /agents) or edit (PATCH /agents/:id). An edit sends only the fields that changed, because the API checks

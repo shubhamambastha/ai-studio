@@ -68,6 +68,17 @@ it("explains a failed run and retries the step it stopped at", async () => {
   expect(posts).toEqual([{ path: "/runs/r2/steps/s1/retry", body: undefined }]);
 });
 
+it("leads a finished run with its newest output, and links the earlier ones", async () => {
+  answers["/runs/r3"] = run({ id: "r3", status: "done", approvals: [] });
+  answers["/artifacts?limit=200&runId=r3"] = { items: [
+    { id: "a2", kind: "script", title: "The 3-2-1 rule", approved: true }, { id: "a1", kind: "idea_list", title: "Home server backups", approved: true },
+  ], nextCursor: null };
+  render(<LiveRun id="r3" />);
+  expect(await screen.findByRole("heading", { name: "The 3-2-1 rule" })).toBeTruthy();
+  expect(screen.getByText("Open output").closest("a")?.getAttribute("href")).toBe("/artifacts/a2");
+  expect(screen.getByRole("link", { name: "Idea list" }).getAttribute("href")).toBe("/artifacts/a1");
+});
+
 it("says so when the run doesn't exist", async () => {
   answers["/runs/nope"] = new ApiError(404, { message: "Run not found" });
   render(<LiveRun id="nope" />);

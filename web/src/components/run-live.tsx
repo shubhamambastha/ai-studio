@@ -9,18 +9,45 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { LoadError, Loading } from "@/components/load-state";
 import { ApprovalCard } from "@/components/approvals-list";
-import { modelCalls, tokens, usd } from "@/components/model-status";
+import { usd } from "@/components/model-status";
 import { StatusBadge } from "@/components/runs-list";
 import { NotFoundCard } from "@/components/not-found-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { api, describe } from "@/lib/api";
+import { kindLabel, useArtifacts } from "@/lib/artifacts";
 import type { Run, RunStatus } from "@/lib/runs";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
 const human = (name: string) => { const s = name.replaceAll("_", " "); return s[0].toUpperCase() + s.slice(1); };
 const active = (s: RunStatus) => s === "queued" || s === "running" || s === "waiting_approval";
+
+// What a finished run made, newest first: the last artifact is the result, the earlier ones led to it.
+function Output({ runId }: { runId: string }) {
+  const { data, error, reload } = useArtifacts(`&runId=${runId}`);
+  if (error) return <LoadError what="output" error={error} reload={reload} />;
+  if (!data) return <Loading what="output" />;
+  const [result, ...earlier] = data.items;
+  if (!result) return <p className="text-sm text-muted-foreground">This run finished without an output.</p>;
+  return (
+    <section aria-label="Output" className="flex flex-col gap-2">
+      <Card className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
+        <div className="flex min-w-60 flex-1 flex-col gap-1">
+          <h2 className="text-xl font-semibold">{result.title}</h2>
+          <p className="text-sm text-muted-foreground">{kindLabel(result.kind)}{result.approved && " · Approved"}</p>
+        </div>
+        <Button size="lg" className="px-6" nativeButton={false} render={<Link href={`/artifacts/${result.id}`} />}>Open output</Button>
+      </CardContent></Card>
+      {earlier.length > 0 && (
+        <p className="px-2 text-sm text-muted-foreground">Made along the way: {earlier.map((a, i) => (
+          <span key={a.id}>{i > 0 && ", "}<Link href={`/artifacts/${a.id}`} className="underline underline-offset-4">{kindLabel(a.kind)}</Link></span>
+        ))}</p>
+      )}
+    </section>
+  );
+}
 
 // A real run, from GET /runs/:id. A waiting gate is decided here with the same card as the Approvals screen.
 export function LiveRun({ id }: { id: string }) {
@@ -58,21 +85,19 @@ export function LiveRun({ id }: { id: string }) {
   const pipeline = run.pipelineTitle ?? run.pipelineName;
   const failed = run.status === "failed" ? run.steps.find((s) => s.status === "failed") : undefined;
   const pending = run.status === "waiting_approval" ? run.approvals.find((a) => a.decision === "pending") : undefined;
-  const used = run.totals.inputTokens + run.totals.outputTokens;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{typeof about === "string" ? about : pipeline}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{typeof about === "string" ? about : pipeline}</h1>
         <StatusBadge s={run.status} />
         {run.cancelRequested && active(run.status) && <span className="text-sm text-muted-foreground">Cancelling…</span>}
         {active(run.status) && !run.cancelRequested && (
-          <Button variant="outline" className="ml-auto border-destructive text-destructive" onClick={() => setCancelAsk(true)}>Cancel run</Button>
+          <Button variant="ghost" className="ml-auto text-muted-foreground" onClick={() => setCancelAsk(true)}>Cancel run</Button>
         )}
       </header>
       <p className="text-sm text-muted-foreground">
-        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, modelCalls(run.totals.modelCalls),
-          used ? `${tokens(used)} tokens` : null, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
+        {[ws?.title, pipeline, `${usd(Number(run.spentUsd))} of ${usd(Number(run.budgetUsd))}`, `started ${new Date(run.createdAt).toLocaleString()}`].filter(Boolean).join(" · ")}
       </p>
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
       {error && <p role="alert" className="text-sm text-destructive">Couldn&apos;t refresh the run. {describe(error)}</p>}
@@ -95,6 +120,8 @@ export function LiveRun({ id }: { id: string }) {
         </Card>
       )}
 
+      {run.status === "done" && <Output runId={id} />}
+
       {pending && (
         <ApprovalCard key={pending.id} onDone={reload} a={{
           id: pending.id, runId: run.id, workspaceTitle: ws?.title ?? "", pipelineName: pipeline, runInput: run.input,
@@ -104,7 +131,7 @@ export function LiveRun({ id }: { id: string }) {
 
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <CardTitle className="text-xl">Steps</CardTitle>
+          <CardTitle>Steps</CardTitle>
           <Link href={`/runs/${id}/history`} className="text-sm font-medium underline-offset-4 hover:underline">Execution history →</Link>
         </CardHeader>
         <CardContent>

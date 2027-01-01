@@ -20,7 +20,7 @@ import { usePipelines } from "@/lib/pipelines";
 import { useWorkspaces } from "@/lib/workspaces";
 
 // One box for a name, an @handle or a link. A name shows the channels that match, to pick from.
-function AddChannel({ workspaceId, onAdded }: { workspaceId: string; onAdded: (c: Competitor) => void }) {
+function AddChannel({ workspaceId, quiet, onAdded }: { workspaceId: string; quiet: boolean; onAdded: (c: Competitor) => void }) {
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<ChannelMatch[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ function AddChannel({ workspaceId, onAdded }: { workspaceId: string; onAdded: (c
         <div className="flex gap-2">
           <Input id="channel" value={text} placeholder="Name, @handle or link" aria-invalid={!!failure} aria-describedby={failure ? "channel-e" : undefined}
             onChange={(e) => { setText(e.target.value); setMatches(null); setFailure(""); }} />
-          <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : isReference(text) ? <Plus /> : <Search />}{isReference(text) ? "Add" : "Search"}</Button>
+          <Button type="submit" variant={quiet ? "outline" : "default"} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : isReference(text) ? <Plus /> : <Search />}{isReference(text) ? "Add" : "Search"}</Button>
         </div>
         {failure && <p id="channel-e" role="alert" className="text-sm text-destructive">{failure}</p>}
       </form>
@@ -79,7 +79,7 @@ function Videos({ c, workspaceId, picks, toggle }: { c: Competitor; workspaceId:
   return (
     <section aria-labelledby="videos-h" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="videos-h" className="text-xl font-semibold"><a href={data.channel.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{data.channel.title}</a></h2>
+        <h2 id="videos-h" className="text-lg font-semibold"><a href={data.channel.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{data.channel.title}</a></h2>
         <span className="text-sm text-muted-foreground">{count(data.channel.subscriberCount)} subscribers</span>
         <select aria-label="Show" className="ml-auto h-9 rounded-lg border border-input bg-card px-3 text-sm" value={show} onChange={(e) => setShow(e.target.value as Show)}>
           <option value="videos">Over 3 minutes</option><option value="shorts">3 minutes or less</option><option value="all">Every length</option>
@@ -136,9 +136,9 @@ export function Competitors() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <Card>
-        <CardHeader><CardTitle className="text-xl">Channels</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Channels</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <AddChannel workspaceId={workspaceId} onAdded={(c) => { setOpenId(c.id); list.reload(); }} />
+          <AddChannel workspaceId={workspaceId} quiet={channels.length > 0} onAdded={(c) => { setOpenId(c.id); list.reload(); }} />
           {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
           {channels.length > 0 && (
             <ul aria-label="Saved channels" className="flex flex-col gap-1">

@@ -37,10 +37,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// The buttons drawn as the primary action. There should be one on a screen.
+const filled = () => [...document.querySelectorAll(".bg-primary[data-slot=button]")].map((b) => b.textContent!.trim());
+
 it("dashboard: empty states when nothing has run yet", async () => {
   render(<Dashboard />);
-  expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
-  expect(await screen.findByText("No runs yet. Start your first one from a pipeline.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Nothing needs you right now" })).toBeTruthy();
+  expect(await screen.findByText(/No runs yet. Start your first one from a pipeline/)).toBeTruthy();
+  expect(filled()).toEqual(["New run"]);
   expect(await screen.findByText("$0.43")).toBeTruthy(); // spend this month, from GET /models
 });
 
@@ -48,7 +52,9 @@ it("dashboard: decisions, problems and runs from the API, each linking to its re
   answers["/approvals?status=pending"] = [{ id: "ap1", runId: "r1", workspaceTitle: "YouTube", pipelineName: "youtube.ideas_to_script", runInput: { topic: "Backups" }, requestedAction: "gate_pick_idea", createdAt: new Date().toISOString() }];
   answers["/runs*"] = { items: [run({}), run({ id: "r2", status: "failed", input: { topic: "NAS" } })], nextCursor: null };
   render(<Dashboard />);
-  expect(await screen.findByText("Pick idea")).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "1 decision is waiting for you" })).toBeTruthy();
+  expect(screen.getByText("Pick idea")).toBeTruthy();
+  expect(filled()).toEqual(["Review"]);
   expect(screen.getByText("Review").closest("a")?.getAttribute("href")).toBe("/runs/r1");
   expect(await screen.findByText("Google Drive: Needs reauthorization")).toBeTruthy();
   expect((await screen.findAllByRole("link", { name: "NAS" }))[0].getAttribute("href")).toBe("/runs/r2");

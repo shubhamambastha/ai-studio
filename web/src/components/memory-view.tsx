@@ -78,7 +78,7 @@ export function MemoryView() {
         return (
           <section key={kind} aria-labelledby={`k-${kind}`}>
             <Card>
-              <CardHeader><CardTitle id={`k-${kind}`} className="text-xl">{kindName[kind]}</CardTitle></CardHeader>
+              <CardHeader><CardTitle id={`k-${kind}`}>{kindName[kind]}</CardTitle></CardHeader>
               <CardContent>
                 {!group.length ? (
                   <p className="text-sm text-muted-foreground">Nothing here yet. {kindHelp[kind]}</p>
@@ -106,7 +106,7 @@ export function MemoryView() {
                               <span>{new Date(m.updatedAt ?? m.createdAt).toLocaleDateString()}</span>
                               <span className="ml-auto flex gap-1">
                                 <Button variant="ghost" size="sm" onClick={() => { setEditing(m.id); setDraft({ content: m.content, kind: m.kind }); setError(null); }}><Pencil /> Edit</Button>
-                                <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(m)}><Trash2 /> Delete</Button>
+                                <Button variant="ghost" size="sm" onClick={() => setDeleting(m)}><Trash2 /> Delete</Button>
                               </span>
                             </div>
                           </>

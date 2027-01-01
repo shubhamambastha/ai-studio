@@ -74,15 +74,20 @@ export function ArtifactViewer({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <Link href="/artifacts" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Artifacts</Link>
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{a.title}</h1>
-        <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-        {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
-        <span className="flex-1 text-sm text-muted-foreground">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
-        <Button variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
-        {next.map(({ p, initial }) => <StartRunButton key={p.id} p={p} label={p.title ?? p.name} initial={initial} />)}
+      <header className="flex flex-col gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{a.title}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
+          {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
+          <span>{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
+          {a.runId && <Link href={`/runs/${a.runId}`} className="underline underline-offset-4">Open run</Link>}
+        </div>
+        {/* One filled button: the next pipeline if there is one, else Copy */}
+        <div className="flex flex-wrap gap-2">
+          {next.map(({ p, initial }, i) => <StartRunButton key={p.id} p={p} label={p.title ?? p.name} initial={initial} variant={i ? "outline" : undefined} />)}
+          <Button variant={next.length ? "outline" : "default"} onClick={copy}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
+        </div>
       </header>
-      {a.runId && <Link href={`/runs/${a.runId}`} className="self-start text-sm font-medium underline-offset-4 hover:underline">Open the run that made this →</Link>}
 
       <Card><CardContent>
         <ContentView v={body} />

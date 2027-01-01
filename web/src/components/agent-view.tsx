@@ -14,7 +14,7 @@ import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Card><CardHeader><CardTitle className="text-xl">{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>
+  <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>
 );
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="flex gap-3 border-t py-2 text-sm first:border-t-0 first:pt-0"><dt className="w-40 shrink-0 text-muted-foreground">{k}</dt><dd>{v}</dd></div>
@@ -37,7 +37,7 @@ export function AgentDetail({ id }: { id: string }) {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <Link href="/agents" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Agents</Link>
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{agent.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{agent.name}</h1>
         <EnabledBadge on={agent.enabled} />
         <span className="flex-1 text-sm text-muted-foreground">{[ws?.title, providers[agent.provider], agent.model].filter(Boolean).join(" · ")}</span>
         <Button nativeButton={false} render={<Link href={`/agents/${agent.id}/edit`} />}><Pencil /> Edit</Button>
@@ -76,7 +76,7 @@ export function AgentEdit({ id }: { id: string }) {
   if (!agent) return fallback;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header><h1 className="text-2xl font-semibold">Edit {agent.name}</h1></header>
+      <header><h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Edit {agent.name}</h1></header>
       <AgentEditor agentId={agent.id} initial={formOf(agent)} enabled={agent.enabled} />
     </div>
   );

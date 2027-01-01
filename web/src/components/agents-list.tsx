@@ -60,7 +60,7 @@ export function AgentsList() {
       setFailure(`${a.name}: ${describe(e)}`);
     }
   }
-  const toggleBtn = (a: AgentSummary) => <Button variant="outline" size="sm" onClick={() => void toggle(a)}>{a.enabled ? "Disable" : "Enable"}</Button>;
+  const toggleBtn = (a: AgentSummary) => <Button variant="ghost" size="sm" onClick={() => void toggle(a)}>{a.enabled ? "Disable" : "Enable"}</Button>;
 
   return (
     <div className="flex flex-col gap-4">

@@ -29,7 +29,7 @@ export function RunEdit({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <Link href={`/runs/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Run</Link>
-      <h1 className="text-2xl font-semibold">{runTitle(run.data)}: editing</h1>
+      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{runTitle(run.data)}: editing</h1>
 
       {!latest ? (
         <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
@@ -40,7 +40,7 @@ export function RunEdit({ id }: { id: string }) {
       ) : (
         <Card>
           <CardHeader className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-xl">Latest cut plan</CardTitle>
+            <CardTitle>Latest cut plan</CardTitle>
             {latest.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
             <span className="ml-auto text-sm text-muted-foreground">{new Date(latest.createdAt).toLocaleString()}</span>
           </CardHeader>
@@ -50,7 +50,7 @@ export function RunEdit({ id }: { id: string }) {
 
       {older.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-xl">Earlier versions</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Earlier versions</CardTitle></CardHeader>
           <CardContent><ul className="flex flex-col gap-2">
             {older.map((a) => <li key={a.id}><Link href={`/artifacts/${a.id}`} className="font-medium underline-offset-4 hover:underline">{new Date(a.createdAt).toLocaleString()}</Link></li>)}
           </ul></CardContent>

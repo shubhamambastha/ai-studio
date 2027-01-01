@@ -8,10 +8,10 @@ export default function PipelinesPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex-1">
-          <h1 className="text-2xl font-semibold">Pipelines</h1>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Pipelines</h1>
           <p className="text-muted-foreground">Pick a pipeline and give it input. Nothing leaves the app without your approval.</p>
         </div>
-        <Button nativeButton={false} render={<Link href="/pipelines/new" />}><Plus /> Create pipeline</Button>
+        <Button variant="outline" nativeButton={false} render={<Link href="/pipelines/new" />}><Plus /> Create pipeline</Button>
       </header>
       <PipelinesList filterable />
     </div>

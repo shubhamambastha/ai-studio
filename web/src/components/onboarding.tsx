@@ -57,8 +57,8 @@ export function Onboarding() {
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-4 py-8">
       <div className="flex items-center gap-3">
-        <Layers className="size-8 text-primary" />
-        <div className="leading-tight"><div className="text-xl font-semibold">Set up AI Studio</div><div className="text-sm text-muted-foreground">A few minutes, and you can come back to any of it later.</div></div>
+        <Layers className="size-6 text-primary" />
+        <div className="leading-tight"><div className="text-sm font-medium">Set up AI Studio</div><div className="text-sm text-muted-foreground">A few minutes, and you can come back to any of it later.</div></div>
       </div>
 
       <div>

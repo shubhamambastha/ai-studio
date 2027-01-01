@@ -81,7 +81,7 @@ export function GatePanel({
         <Button disabled={busy} onClick={() => void send(onApprove, false)}>
           {busy ? <Loader2 className="animate-spin" /> : <Check />}{approveLabel}
         </Button>
-        {!forced && <Button variant="outline" className="border-destructive text-destructive" disabled={busy} onClick={reject}>{rejectLabel}</Button>}
+        {!forced && <Button variant="outline" disabled={busy} onClick={reject}>{rejectLabel}</Button>}
         {forced && onCancel && <Button variant="outline" className="border-destructive text-destructive" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancel run</Button>}
       </div>
 
@@ -104,7 +104,7 @@ export function GatePanel({
   return (
     <Card className="border-accent bg-accent/40">
       <CardHeader className="flex items-center justify-between">
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         {rework !== undefined && <span className="text-sm text-muted-foreground">Rework {rework} of {maxReworks}</span>}
       </CardHeader>
       <CardContent>{body}</CardContent>

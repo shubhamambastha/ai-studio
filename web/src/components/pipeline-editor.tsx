@@ -111,7 +111,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
       {pipeline && <p className="rounded-lg bg-muted px-3 py-2 text-sm">Saving makes version {pipeline.version + 1}. Runs already started keep the version they started with.</p>}
 
       <Card>
-        <CardHeader><CardTitle className="text-xl">About</CardTitle></CardHeader>
+        <CardHeader><CardTitle>About</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5"><label htmlFor="title" className="text-sm font-medium">Name</label>
             <Input id="title" maxLength={80} value={f.title} onChange={(e) => set({ title: e.target.value })} {...aria("title")} />{err("title")}</div>
@@ -127,7 +127,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-xl">Start form</CardTitle><CardDescription>What you fill in to start a run. Every step can read it.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Start form</CardTitle><CardDescription>What you fill in to start a run. Every step can read it.</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ul className="flex flex-col gap-3">
             {f.inputs.map((x, i) => (
@@ -157,7 +157,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-xl">Steps</CardTitle><CardDescription>Drag agents in, or use Add. They run top to bottom, and each one reads the output of every step above it.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Steps</CardTitle><CardDescription>Drag agents in, or use Add. They run top to bottom, and each one reads the output of every step above it.</CardDescription></CardHeader>
         <CardContent className="grid items-start gap-6 md:grid-cols-[16rem_1fr]">
           <section aria-label="Agents" className="flex flex-col gap-2">
             {!f.workspaceId ? <p className="text-sm text-muted-foreground">Pick a workspace to see its agents.</p>
@@ -236,7 +236,7 @@ export function PipelineEdit({ id }: { id: string }) {
   if (!p) return <PageSkeleton variant="detail" />;
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <header><h1 className="text-2xl font-semibold">Edit {p.title ?? p.name}</h1></header>
+      <header><h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Edit {p.title ?? p.name}</h1></header>
       {p.steps ? <PipelineEditor pipeline={p} /> : <p>This pipeline is built in, so it can&apos;t be edited here. <Link href="/pipelines/new" className="underline">Create your own</Link></p>}
     </div>
   );

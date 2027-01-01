@@ -46,7 +46,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 2. Dashboard
 
 - **Purpose:** what needs attention now.
-- **Shows:** "Needs your decision" cards for each waiting approval, with the workspace and the step name. Running runs with progress. Recent runs. Spend this month against the budget. Integration warnings.
+- **Shows:** a headline with how many decisions wait. The oldest one large, with the screen's one filled button (Review), and the others as rows. Then integration warnings, runs (running first), workspaces, and spend this month as one line. With nothing waiting, New run is the filled button.
 - **Actions:** open an approval, open a run, start a new run from a pipeline.
 - **States:** empty (a short message and a button to start a first run); loading (skeleton cards); error (the cause and a retry button).
 - **Phone:** approvals first, then running runs.
@@ -100,6 +100,7 @@ This is the main screen for a run.
   - A header with the run's name, status, spend against budget, and start time.
   - A timeline of steps, each with its status, duration, and cost.
   - A gate panel, when the run is waiting: the preview, the decision buttons, and a note field. Rejection requires a note.
+  - The output, when the run is done: the newest artifact with the main button (Open output), and links to the earlier ones.
   - A detail drawer for the selected step: its output, its tool calls, its model calls, its errors, and its retry count.
 - **Actions:** approve, reject with a note, retry a failed step, cancel the run, open the execution history.
 - **Live updates:** the timeline updates as events arrive. If the connection drops, a small notice says so and the page keeps polling.

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
 import { PipelinesList } from "@/components/pipelines-list";
@@ -46,21 +45,21 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
         <p className="text-muted-foreground">{blurb}</p>
       </header>
 
       {intro}
 
       <section aria-labelledby="ws-pipelines" className="flex flex-col gap-3">
-        <h2 id="ws-pipelines" className="text-xl font-semibold">Pipelines</h2>
+        <h2 id="ws-pipelines" className="text-lg font-semibold">Pipelines</h2>
         <PipelinesList kinds={kinds} />
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <CardTitle className="text-xl">Recent runs</CardTitle>
+            <CardTitle>Recent runs</CardTitle>
             <Link href="/runs" className={more}>View all →</Link>
           </CardHeader>
           <CardContent>
@@ -80,7 +79,7 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
 
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <CardTitle className="text-xl">Artifacts</CardTitle>
+            <CardTitle>Artifacts</CardTitle>
             <Link href="/artifacts" className={more}>Open artifacts →</Link>
           </CardHeader>
           <CardContent>
@@ -101,8 +100,8 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
 
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <CardTitle className="text-xl">Brand</CardTitle>
-          <Button variant="outline" nativeButton={false} render={<Link href="/memory" />}>Open brand memory</Button>
+          <CardTitle>Brand</CardTitle>
+          <Link href="/memory" className={more}>Open brand memory →</Link>
         </CardHeader>
         <CardContent>
           {waitFor("brand memory", workspaces) ?? (mine.length

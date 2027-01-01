@@ -61,12 +61,12 @@ export function DraftsLibrary() {
           {shown.map((d) => (
             <li key={d.id}>
               <Card><CardContent className="flex flex-col gap-3">
+                <p className="whitespace-pre-wrap text-base">{d.text}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="bg-secondary text-secondary-foreground">{draftKindName[d.kind]}</Badge>
                   <Badge className={tone[draftStatus(d)]}>{draftStatus(d)}</Badge>
                   <span className="ml-auto text-sm text-muted-foreground">{new Date(d.createdAt).toLocaleDateString()}</span>
                 </div>
-                <p className="whitespace-pre-wrap">{d.text}</p>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <Link href={`/artifacts/${d.artifactId}`} className="underline">From {d.title}</Link>
                   <span className="ml-auto flex gap-2">

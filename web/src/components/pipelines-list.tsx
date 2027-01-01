@@ -68,7 +68,7 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold"><Link href={`/pipelines/${p.id}`} className="underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
+                  <h2 className="text-base font-semibold"><Link href={`/pipelines/${p.id}`} className="underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h2>
                   {workspace(p.workspaceId) && <Badge className="ml-auto bg-secondary text-secondary-foreground">{workspace(p.workspaceId)!.title}</Badge>}
                 </div>
                 {p.description && <p className="text-sm">{p.description}</p>}
@@ -95,7 +95,7 @@ export function PipelineDetail({ id }: { id: string }) {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <Link href="/pipelines" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Pipelines</Link>
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{p.title ?? p.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{p.title ?? p.name}</h1>
         {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
         <span className="ml-auto flex gap-2">
           {p.steps && <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} />}>Edit</Button>}
@@ -104,7 +104,7 @@ export function PipelineDetail({ id }: { id: string }) {
       </header>
       {p.description && <p>{p.description}</p>}
       <Card>
-        <CardHeader><CardTitle className="text-xl">Input</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Input</CardTitle></CardHeader>
         <CardContent>
           {!fields.length && <p className="text-sm text-muted-foreground">This pipeline asks for no input.</p>}
           <ul>
@@ -119,7 +119,7 @@ export function PipelineDetail({ id }: { id: string }) {
       </Card>
       {p.steps && (
         <Card>
-          <CardHeader><CardTitle className="text-xl">Steps</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Steps</CardTitle></CardHeader>
           <CardContent>
             <ol>
               {p.steps.map((s, i) => (

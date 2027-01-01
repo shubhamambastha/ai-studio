@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronsUpDown, Layers, LogOut } from "lucide-react";
+import { Layers, LogOut } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuBadge,
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ModelStatus } from "@/components/model-status";
 import { logout } from "@/lib/auth";
 import { isActive, nav } from "@/lib/nav";
@@ -31,17 +30,15 @@ export function AppSidebar() {
     <Sidebar>
       <SidebarHeader className="flex-row items-center gap-3 p-4">
         <Layers className="size-8 text-sidebar-primary" />
-        <div className="leading-tight">
-          <div className="text-lg font-semibold">AI Studio</div>
-          <div className="text-xs text-sidebar-foreground/70">Self-Hosted</div>
-        </div>
+        <div className="text-lg font-semibold">AI Studio</div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu className="p-2">
-          {nav.map(({ title, href, icon: Icon, children }) => (
-            <SidebarMenuItem key={href}>
+          {nav.map(({ title, href, icon: Icon, daily, children }, i) => (
+            <SidebarMenuItem key={href} className={!daily && nav[i - 1]?.daily ? "mt-4" : undefined}>
               <SidebarMenuButton
-                size="lg"
+                size={daily ? "lg" : "default"}
+                className={daily ? undefined : "text-sidebar-foreground/70 max-md:h-11"}
                 isActive={isActive(pathname, href)}
                 render={<Link href={href} onClick={close} />}
               >
@@ -65,19 +62,11 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-2">
         <ModelStatus />
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring">
-            <span className="grid size-9 place-items-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">AS</span>
-            <span className="flex-1 text-sm leading-tight">
-              <span className="block font-medium">AI Studio</span>
-              <span className="block text-xs text-sidebar-foreground/70">Self-Hosted Workspace</span>
-            </span>
-            <ChevronsUpDown className="size-4 text-sidebar-foreground/70" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-56">
-            <DropdownMenuItem onClick={() => void signOut()}><LogOut /> Sign out</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton className="text-sidebar-foreground/70 max-md:h-11" onClick={() => void signOut()}><LogOut /> Sign out</SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );

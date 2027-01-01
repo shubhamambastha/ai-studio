@@ -51,9 +51,9 @@ export function ArtifactsList() {
             <li key={a.id}>
               <Link href={`/artifacts/${a.id}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
                 <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-base font-medium">{a.title}</span>
                   <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
                   {a.approved && <Badge className="bg-accent text-accent-foreground">Approved</Badge>}
-                  <span className="font-medium">{a.title}</span>
                   <span className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
                 </CardContent></Card>
               </Link>

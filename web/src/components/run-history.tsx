@@ -39,7 +39,7 @@ export function RunHistory({ id }: { id: string }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <Link href={`/runs/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"><ArrowLeft className="size-4" /> Run</Link>
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">Execution history</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Execution history</h1>
         <span className="font-medium">{runTitle(r)}</span>
         <StatusBadge s={r.status} />
         <span className="ml-auto"><CopyButton text={r.id} label="Copy run ID" /></span>
@@ -50,7 +50,7 @@ export function RunHistory({ id }: { id: string }) {
       ) : (
         <>
           <Card>
-            <CardHeader><CardTitle className="text-xl">Totals</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Totals</CardTitle></CardHeader>
             <CardContent className="grid gap-6 sm:grid-cols-3">
               <div><div className="text-sm text-muted-foreground">Tokens</div><div className="text-2xl font-semibold">{n(totals.inputTokens + totals.outputTokens)}</div><div className="text-sm text-muted-foreground">{n(totals.inputTokens)} in · {n(totals.outputTokens)} out</div></div>
               <div><div className="text-sm text-muted-foreground">Cost</div><div className="text-2xl font-semibold">{usd(Number(totals.costUsd))}</div><div className="text-sm text-muted-foreground">of {usd(Number(r.budgetUsd))} budget · {modelCalls(totals.calls)}</div></div>

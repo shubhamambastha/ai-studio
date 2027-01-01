@@ -26,7 +26,7 @@ const From = ({ sources }: { sources?: Source[] }) => sources?.length ? (
   ))}</span>
 ) : null;
 
-export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () => void; openRun?: boolean }) {
+export function ApprovalCard({ a, onDone, openRun, expanded = true }: { a: Approval; onDone: () => void; openRun?: boolean; expanded?: boolean }) {
   const detail = useApi<{ preview: Preview }>(`/approvals/${a.id}`);
   const preview = detail.data?.preview;
   const artifact = useApi<{ content: { ideas?: Idea[]; sources?: Source[] } }>(preview?.artifactId ? `/artifacts/${preview.artifactId}` : null);
@@ -47,11 +47,11 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{approvalTitle(a)}</h2>
-          <Badge className={isExternal(a) ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}>{isExternal(a) ? "External action" : "Gate"}</Badge>
+          {isExternal(a) && <Badge className="bg-accent text-accent-foreground">External action</Badge>}
           <span className="ml-auto text-sm text-muted-foreground">Waiting {age(hours)}</span>
         </div>
-        <div className="text-sm text-muted-foreground">{[a.workspaceTitle, typeof about === "string" ? about : null, a.pipelineName].filter(Boolean).join(" · ")}</div>
-        {openRun && <div><Button variant="outline" nativeButton={false} render={<Link href={`/runs/${a.runId}`} />}>Open run</Button></div>}
+        <div className="text-sm text-muted-foreground">{[a.workspaceTitle, typeof about === "string" ? about : null, a.pipelineName].filter(Boolean).join(" · ")}
+          {openRun && <> · <Link href={`/runs/${a.runId}`} className="underline underline-offset-4">Open run</Link></>}</div>
 
         {detail.loading || artifact.loading ? (
           <div role="status" aria-busy="true"><span className="sr-only">Loading the preview…</span><Skeleton className="h-16 rounded-lg" /></div>
@@ -77,8 +77,8 @@ export function ApprovalCard({ a, onDone, openRun }: { a: Approval; onDone: () =
                 <p className="text-sm text-muted-foreground">Approving creates these in ClickUp. This is the exact list.</p>
               </>
             ) : content ? (
-              <details className="rounded-lg bg-muted/60 p-3 text-sm">
-                <summary className="cursor-pointer">Show the output to review</summary>
+              <details open={expanded} className="rounded-lg bg-muted/60 p-3 text-sm">
+                <summary className="cursor-pointer font-medium">Output to review</summary>
                 <div className="mt-2 max-h-[32rem] overflow-auto"><ContentView v={content} /></div>
               </details>
             ) : null}
@@ -113,7 +113,7 @@ export function ApprovalsList() {
 
   return (
     <ul className="flex flex-col gap-3">
-      {items.map((a) => <li key={a.id}><ApprovalCard a={a} openRun onDone={() => setDone((d) => [...d, a.id])} /></li>)}
+      {items.map((a, i) => <li key={a.id}><ApprovalCard a={a} openRun expanded={i === 0} onDone={() => setDone((d) => [...d, a.id])} /></li>)}
     </ul>
   );
 }

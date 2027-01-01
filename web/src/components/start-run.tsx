@@ -92,11 +92,11 @@ function StartForm({ p, initial = {} }: { p: Pipeline; initial?: Initial }) {
 
 // The "Start run" button and its side panel with the input form. Used on the list, on each pipeline's page, and on an approved
 // artifact a pipeline can start from, which is then filled in.
-export function StartRunButton({ p, label = "Start run", initial }: { p: Pipeline; label?: string; initial?: Initial }) {
+export function StartRunButton({ p, label = "Start run", initial, variant }: { p: Pipeline; label?: string; initial?: Initial; variant?: "outline" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{label}</Button>
+      <Button variant={variant} onClick={() => setOpen(true)}>{label}</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent>
           <SheetHeader>

@@ -13,7 +13,7 @@ export function WorkspacesPanel() {
 
   return (
     <section aria-labelledby="d-workspaces" className="flex flex-col gap-3">
-      <h2 id="d-workspaces" className="text-xl font-semibold">Workspaces</h2>
+      <h2 id="d-workspaces" className="text-lg font-semibold">Workspaces</h2>
       {loading ? (
         <div role="status" aria-busy="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <span className="sr-only">Loading workspaces…</span>
@@ -32,7 +32,7 @@ export function WorkspacesPanel() {
             <li key={w.id}>
               <Link href={workspaceHref[w.kind]} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
                 <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-col gap-1">
-                  <span className="text-lg font-semibold">{w.title}</span>
+                  <span className="text-base font-medium">{w.title}</span>
                   <span className="text-sm text-muted-foreground">{w.runningRuns} running · {w.pendingApprovals} waiting for you</span>
                 </CardContent></Card>
               </Link>
