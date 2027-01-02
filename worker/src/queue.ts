@@ -1,4 +1,6 @@
 import { Worker } from 'bullmq';
+import type { InternalApi } from './api.js';
+import { draftAgent, type DraftJob } from './draft.js';
 import type { Runner } from './runner.js';
 import type { Decision } from './types.js';
 
@@ -30,4 +32,9 @@ export function startConsumer(redisUrl: string, runner: Runner, concurrency = 2)
     },
     { connection: redisConnection(redisUrl), concurrency },
   );
+}
+
+/** Agent drafts have their own queue: the owner is waiting on the page, so a draft must not wait behind long runs. */
+export function startDraftConsumer(redisUrl: string, api: InternalApi) {
+  return new Worker<DraftJob>('agent-drafts', (job) => draftAgent(job.data, api), { connection: redisConnection(redisUrl), concurrency: 2 });
 }

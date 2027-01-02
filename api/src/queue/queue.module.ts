@@ -2,16 +2,18 @@ import { Global, Injectable, Logger, Module, OnApplicationShutdown } from '@nest
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Idempotency } from './idempotency.js';
-import { InjectRedis, InjectRunsQueue, REDIS, RUNS_QUEUE } from './tokens.js';
+import { AGENT_DRAFTS_QUEUE, InjectAgentDraftsQueue, InjectRedis, InjectRunsQueue, REDIS, RUNS_QUEUE } from './tokens.js';
 
 @Injectable()
 class QueueCloser implements OnApplicationShutdown {
   constructor(
     @InjectRunsQueue() private readonly queue: Queue,
+    @InjectAgentDraftsQueue() private readonly drafts: Queue,
     @InjectRedis() private readonly redis: Redis,
   ) {}
   async onApplicationShutdown() {
     await this.queue.close();
+    await this.drafts.close();
     this.redis.disconnect();
   }
 }
@@ -42,9 +44,16 @@ class QueueCloser implements OnApplicationShutdown {
           defaultJobOptions: { attempts: 1, removeOnComplete: { age: 86_400, count: 1000 }, removeOnFail: { age: 7 * 86_400 } },
         }),
     },
+    {
+      // Drafting an agent with AI. Kept for an hour, long enough for the page to read the answer.
+      provide: AGENT_DRAFTS_QUEUE,
+      inject: [REDIS],
+      useFactory: (redis: Redis) =>
+        new Queue('agent-drafts', { connection: redis, defaultJobOptions: { attempts: 1, removeOnComplete: { age: 3600 }, removeOnFail: { age: 3600 } } }),
+    },
     QueueCloser,
     Idempotency,
   ],
-  exports: [REDIS, RUNS_QUEUE, Idempotency],
+  exports: [REDIS, RUNS_QUEUE, AGENT_DRAFTS_QUEUE, Idempotency],
 })
 export class QueueModule {}

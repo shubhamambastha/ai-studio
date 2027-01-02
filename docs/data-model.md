@@ -88,7 +88,7 @@ erDiagram
 
 **`app_settings`:** one row. `model` is the OpenRouter model every agent uses, picked in the sidebar, or null for each agent's own; `updated_at`. Applied when a run snapshots its agents (migration 012).
 
-**`model_calls`:** one row per model attempt, append-only. Columns: `id`, `run_id`, `step_id`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `latency_ms`, `status` (`ok`, `error`), `error_class`, `attempt`, `prompt_hash`, `prompt_chars`, `created_at`. Prompts are not stored.
+**`model_calls`:** one row per model attempt, append-only. Columns: `id`, `run_id`, `step_id`, `provider`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `latency_ms`, `status` (`ok`, `error`), `error_class`, `attempt`, `prompt_hash`, `prompt_chars`, `created_at`. Prompts are not stored. `run_id` is null for a call outside a run, such as drafting an agent (migration 021).
 
 **`tool_calls`:** one row per tool use, append-only. Columns: `id`, `run_id`, `step_id`, `tool_name`, `input_redacted` (jsonb), `output_summary`, `status` (`ok`, `error`), `error`, `duration_ms`, `created_at`.
 

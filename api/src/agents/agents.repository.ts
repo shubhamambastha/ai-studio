@@ -55,6 +55,17 @@ export class AgentsRepository {
     return rows[0] ?? null;
   }
 
+  /** What the drafting model needs to know. `model` is the one picked in the sidebar, if any. Null when there is no such workspace. */
+  async draftContext(workspaceId: string): Promise<{ workspace: string; model: string | null; takenNames: string[] } | null> {
+    const { rows } = await this.pool.query(
+      `select w.title as workspace, (select model from app_settings) as model,
+              array(select name from agents where workspace_id = w.id order by name) as "takenNames"
+       from workspaces w where w.id = $1`,
+      [workspaceId],
+    );
+    return rows[0] ?? null;
+  }
+
   async workspaceExists(id: string) {
     return ((await this.pool.query('select 1 from workspaces where id = $1', [id])).rowCount ?? 0) > 0;
   }

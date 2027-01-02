@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { AgentDraft } from "@/components/agent-draft";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,6 +79,8 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
   const [enabled, setEnabled] = useState(enabled0);
   const [leave, setLeave] = useState(false);
   const [disableAsk, setDisableAsk] = useState(false);
+  const [filled, setFilled] = useState(initial); // the form as AI last filled it in
+  const [drafting, setDrafting] = useState(false);
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
   const done = agentId ? `/agents/${agentId}` : "/agents";
 
@@ -126,7 +129,17 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
   }
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
+    {!agentId && (
+      <AgentDraft workspaces={workspaces} workspaceId={f.workspaceId} onWorkspace={(id) => set("workspaceId", id)} busy={drafting} onBusy={setDrafting}
+        hasWork={JSON.stringify({ ...f, workspaceId: "" }) !== JSON.stringify({ ...filled, workspaceId: "" })}
+        onDraft={(d) => {
+          // Permissions stay off: only the owner turns them on.
+          const next = formOf({ ...d, id: "", workspaceId: f.workspaceId, enabled: true, memoryScope: "workspace", providerOptions: {}, executionPermissions: { externalWrites: false, network: false } });
+          setF(next); setFilled(next); setErrors({});
+        }} />
+    )}
+    <form onSubmit={save} noValidate inert={drafting} className={`flex flex-col gap-8 ${drafting ? "opacity-50" : ""}`}>
       <p className="rounded-lg bg-muted px-4 py-2 text-body">Changes apply to new runs only. Past runs keep the settings they used.</p>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:*:last:col-span-2">
@@ -234,5 +247,6 @@ export function AgentEditor({ agentId, initial, enabled: enabled0 = true }: { ag
         </AlertDialogContent>
       </AlertDialog>
     </form>
+    </div>
   );
 }

@@ -68,6 +68,8 @@ Login is rate-limited. Repeated failures lock the login for a short period and w
 | `POST` | `/agents` | Create. Validated as described below |
 | `GET` | `/agents/:id` | Full configuration. Never includes secrets |
 | `PATCH` | `/agents/:id` | Partial update. Set `enabled: false` to disable. Changes apply to new runs only |
+| `POST` | `/agents/drafts` | Create with AI. Body `{ workspaceId, description }`. Queues a draft for the worker and returns `202` with `{ id }`. Uses the model picked in the sidebar, or the first `openrouter` model in `models.json` |
+| `GET` | `/agents/drafts/:id` | `{ status }`: `pending`, `done` with `draft` (the create body without the workspace, permissions and provider options), or `failed` with `error`. Kept for an hour. Nothing is saved until `POST /agents` |
 | `POST` | `/agents/:id/test` | Runs the agent on sample input without saving. Planned for Next |
 
 **Create body.** Values are examples. Model IDs come from the registry in `worker/config/models.json`, and the output schema names come from [output-schemas.md](output-schemas.md).

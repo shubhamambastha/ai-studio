@@ -87,6 +87,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 5. Agent editor
 
 - **Purpose:** create or change one agent.
+- **Create with AI** (new agents only): describe the agent, and AI fills in the form to review. It asks before replacing anything you typed. Nothing is saved until you press Create agent, and permissions stay off.
 - **Shows:** sections in this order: Identity (name, purpose, workspace), Model (provider, model, temperature, output limit), Instructions (a text area with a character count), Tools (checkboxes, with the side effect of each shown), Memory (scope), Permissions (external writes, network), Output (the schema, shown as a plain description), and Advanced (provider options).
 - **Actions:** save, cancel, disable. Saving shows the field errors from the API next to each field.
 - **Rules shown to the owner:** changes apply to new runs only. Past runs keep the settings they used.

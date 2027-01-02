@@ -30,7 +30,8 @@ export interface InternalApi {
   youtubeRead(a: { runId: string; input: { channel?: string; videos?: string[]; maxVideos?: number } }): Promise<{ videos?: { id: string; durationSeconds?: number }[] }>;
   /** Reads vidIQ through the API, which holds the key, the cache and the run's credit budget. */
   vidiqRead(a: { runId: string; input: { tool: 'keywords'; keyword: string; mode?: string } | { tool: 'outliers'; keyword: string; contentType?: string } | { tool: 'title_score'; title: string; contentType?: string } }): Promise<unknown>;
-  recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }): Promise<void>;
+  /** Without a run for a call outside one, such as drafting an agent. */
+  recordModelCall(r: ModelCallRecord & { runId?: string; stepId?: string }): Promise<void>;
   recordToolCall(r: ToolCallRecord & { runId: string; stepId?: string }): Promise<void>;
   postEvent(e: { runId: string; type: EventType; stepId?: string; data?: unknown }): Promise<void>;
 }

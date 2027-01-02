@@ -132,6 +132,9 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
     ),
 };
 
+/** The tools that exist. The API's allowlist also has names that are planned but not built. */
+export const TOOL_NAMES = Object.keys(FACTORIES);
+
 export function makeTools(allowed: string[], env: ToolEnv): { tools: StructuredToolInterface[]; unavailable: string[] } {
   const tools: StructuredToolInterface[] = [];
   const unavailable: string[] = [];

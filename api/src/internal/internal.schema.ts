@@ -34,7 +34,8 @@ export const approveArtifact = z.object({ approved: z.literal(true) });
 export const openApproval = z.object({ runId: id, stepId: id.optional(), key: z.string().min(1).max(200), action: z.string().min(1).max(200), preview: json.optional() });
 
 export const modelCall = z.object({
-  runId: id, stepId: id.optional(), provider: z.enum(PROVIDERS), model: z.string().min(1).max(100),
+  runId: id.optional(), // none for a call outside a run, such as drafting an agent
+  stepId: id.optional(), provider: z.enum(PROVIDERS), model: z.string().min(1).max(100),
   inputTokens: int, outputTokens: int, costUsd: nonNeg, latencyMs: int.optional(), status: z.enum(['ok', 'error']),
   errorClass: z.string().max(40).optional(), attempt: z.number().int().min(1).default(1),
   promptHash: z.string().max(100).optional(), promptChars: int.optional(),

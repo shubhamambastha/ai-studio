@@ -28,6 +28,7 @@ The MVP scope is proposed, not yet confirmed. See the open decisions in the [REA
 |---|---|---|---|
 | AG-01 | Predefined agents, seeded into each workspace | MVP | List below |
 | AG-02 | Create a custom agent: name, purpose, prompt, provider, model, tools, memory scope | MVP | |
+| AG-08 | Create with AI: describe an agent and review the settings AI fills in | Next | Built. Picks only tools and output types the worker has; its cost counts in the sidebar's spend |
 | AG-03 | Edit or disable an agent | MVP | Changes apply to new runs only; past runs keep their snapshot |
 | AG-04 | Test an agent on sample input before using it in a pipeline | Next | |
 | AG-05 | Tool access is a server-side allowlist, never set by prompt text | MVP | Security rule |

@@ -146,7 +146,7 @@ export class InternalRepository {
     return { id: existing.rows[0].id as string, created: false };
   }
 
-  /** Records the call and adds its cost to the run's spend in one statement. */
+  /** Records the call and adds its cost to the run's spend, if it has a run, in one statement. */
   async recordModelCall(c: ModelCall) {
     await this.pool.query(
       `with ins as (
@@ -155,7 +155,7 @@ export class InternalRepository {
          values ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          returning cost_usd)
        update runs set spent_usd = spent_usd + (select cost_usd from ins), updated_at = now() where id = $1`,
-      [c.runId, c.stepId ?? null, c.provider, c.model, c.inputTokens, c.outputTokens, c.costUsd, c.latencyMs ?? null,
+      [c.runId ?? null, c.stepId ?? null, c.provider, c.model, c.inputTokens, c.outputTokens, c.costUsd, c.latencyMs ?? null,
        c.status, c.errorClass ?? null, c.attempt, c.promptHash ?? null, c.promptChars ?? null],
     );
   }

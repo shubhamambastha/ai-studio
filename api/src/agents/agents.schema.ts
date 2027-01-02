@@ -38,7 +38,13 @@ export const createAgentSchema = z.strictObject({
 // A patch can change any field except the workspace.
 export const updateAgentSchema = z.strictObject(base).partial();
 
+export const draftAgentSchema = z.strictObject({
+  workspaceId: z.uuid(),
+  description: z.string().trim().min(10, 'Describe the agent in a sentence or two').max(4000),
+});
+
 export const listAgentsQuery = z.object({ workspaceId: z.uuid().optional() });
 
 export type CreateAgent = z.infer<typeof createAgentSchema>;
+export type DraftAgent = z.infer<typeof draftAgentSchema>;
 export type UpdateAgent = z.infer<typeof updateAgentSchema>;
