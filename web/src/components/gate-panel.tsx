@@ -102,7 +102,7 @@ export function GatePanel({
 
   if (bare) return body;
   return (
-    <Card className="border-primary bg-accent-soft">
+    <Card glow="yellow" className="ring-2 ring-primary">
       <CardHeader className="flex items-center justify-between">
         <CardTitle>{title}</CardTitle>
         {rework !== undefined && <span className="text-body text-muted-foreground">Rework {rework} of {maxReworks}</span>}

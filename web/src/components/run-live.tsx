@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Circle, Loader2, XCircle } from "lucide-react";
+import { WorkspaceTile } from "@/components/accents";
 import { MoreLink } from "@/components/nav-links";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +36,7 @@ function Output({ runId }: { runId: string }) {
   if (!result) return <p className="text-body text-muted-foreground">This run finished without an output.</p>;
   return (
     <section aria-label="Output" className="flex flex-col gap-2">
-      <Card className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
+      <Card glow="aqua" className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
         <div className="flex min-w-60 flex-1 flex-col gap-2">
           <h2 className="text-headline">{result.title}</h2>
           <p className="text-body text-muted-foreground">{kindLabel(result.kind)}{result.approved && " · Approved"}</p>
@@ -92,6 +93,7 @@ export function LiveRun({ id }: { id: string }) {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-4">
+          {ws && <WorkspaceTile kind={ws.kind} />}
           <h1 className="text-title">{typeof about === "string" ? about : pipeline}</h1>
           <StatusBadge s={run.status} />
           {run.cancelRequested && active(run.status) && <span className="text-body text-muted-foreground">Cancelling…</span>}
@@ -108,7 +110,7 @@ export function LiveRun({ id }: { id: string }) {
 
       <div className={cn("grid grid-cols-1 items-start gap-6", (pending || run.status === "failed" || run.status === "done") && "xl:grid-cols-[minmax(0,1fr)_24rem]")}>
       {run.status === "failed" && (
-        <Card className="border-destructive/40">
+        <Card glow="red" className="border-destructive/40">
           <CardHeader className="flex items-center gap-2">
             <XCircle className="size-5 text-destructive" aria-hidden />
             <CardTitle>{failed ? `${human(failed.name)} failed` : "The run failed"}</CardTitle>
@@ -134,7 +136,7 @@ export function LiveRun({ id }: { id: string }) {
         }} />
       )}
 
-      <Card>
+      <Card glow="blue">
         <CardHeader className="flex items-center justify-between">
           <CardTitle>Steps</CardTitle>
           <MoreLink href={`/runs/${id}/history`}>Execution history</MoreLink>

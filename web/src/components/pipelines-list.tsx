@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ListTree, Plus } from "lucide-react";
-import { BrandIcon } from "@/components/brand-icon";
+import { Empty, Tile, WorkspaceTile } from "@/components/accents";
 import { BackLink, MoreLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { StartRunButton } from "@/components/start-run";
 import { ApiError, describe } from "@/lib/api";
 import { fieldKindLabel, fieldsOf, usePipelines, type Pipeline } from "@/lib/pipelines";
+import { workspaceHue } from "@/lib/hues";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import { useWorkspaces, workspaceHref, type WorkspaceSummary } from "@/lib/workspaces";
@@ -28,15 +29,15 @@ function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
   );
 }
 
-function Cards({ items }: { items: Pipeline[] }) {
+function Cards({ items, kind }: { items: Pipeline[]; kind?: WorkspaceSummary["kind"] }) {
   return (
-    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       {items.map((p) => (
         <li key={p.id}>
-          <Card className="h-full">
+          <Card glow={kind && workspaceHue[kind]} className="h-full">
             <CardContent className="flex h-full flex-col gap-4">
-              <h3 className="text-body font-semibold"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h3>
-              {p.description && <p className="text-body">{p.description}</p>}
+              <h3 className="text-headline"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h3>
+              {p.description && <p className="text-body text-muted-foreground">{p.description}</p>}
               <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
             </CardContent>
           </Card>
@@ -69,10 +70,9 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
 
   if (!mine.length)
     return (
-      <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-muted-foreground">
-        <ListTree className="size-8" /><p>No pipelines here yet.</p>
+      <Empty icon={ListTree} hue="aqua"><p>No pipelines here yet.</p>
         <Button nativeButton={false} render={<Link href="/pipelines/new" />}><Plus /> Create pipeline</Button>
-      </CardContent></Card>
+      </Empty>
     );
   return (
     <div className="flex flex-col gap-8">
@@ -86,18 +86,18 @@ export function PipelinesList({ kinds, filterable = false }: { kinds?: Workspace
         </div>
       )}
       {!shown.length && <p className="text-muted-foreground">No pipelines match.</p>}
-      {kinds?.length === 1 ? <Cards items={shown} /> : (
+      {kinds?.length === 1 ? <Cards items={shown} kind={kinds[0]} /> : (
         <div className="flex flex-col gap-8">
           {workspaces?.map((w) => {
             const items = shown.filter((p) => p.workspaceId === w.id);
             return items.length > 0 && (
               <section key={w.id} aria-labelledby={`pipelines-${w.id}`} className="flex flex-col gap-4">
-                <div className="flex items-center gap-2">
-                  <BrandIcon id={w.kind} />
+                <div className="flex items-center gap-4">
+                  <WorkspaceTile kind={w.kind} />
                   <h2 id={`pipelines-${w.id}`} className="flex-1 text-headline">{w.title}</h2>
                   {kinds && <MoreLink href={workspaceHref[w.kind]}>Open {w.title}</MoreLink>}
                 </div>
-                <Cards items={items} />
+                <Cards items={items} kind={w.kind} />
               </section>
             );
           })}
@@ -122,6 +122,7 @@ export function PipelineDetail({ id }: { id: string }) {
       <header className="flex flex-col gap-2">
         <BackLink href="/pipelines">Pipelines</BackLink>
         <div className="flex flex-wrap items-center gap-4">
+          {ws && <WorkspaceTile kind={ws.kind} />}
           <h1 className="text-title">{p.title ?? p.name}</h1>
           {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
           <span className="ml-auto flex gap-2">
@@ -132,7 +133,7 @@ export function PipelineDetail({ id }: { id: string }) {
         {p.description && <p>{p.description}</p>}
       </header>
       <div className={cn("grid grid-cols-1 items-start gap-6", p.steps && "xl:grid-cols-2")}>
-      <Card>
+      <Card glow={ws && workspaceHue[ws.kind]}>
         <CardHeader><CardTitle>Input</CardTitle></CardHeader>
         <CardContent>
           {!fields.length && <p className="text-body text-muted-foreground">This pipeline asks for no input.</p>}
@@ -147,13 +148,14 @@ export function PipelineDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
       {p.steps && (
-        <Card>
+        <Card glow="blue">
           <CardHeader><CardTitle>Steps</CardTitle></CardHeader>
           <CardContent>
             <ol>
               {p.steps.map((s, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
-                  <span className="flex-1 font-semibold">{i + 1}. {s.agent}</span>
+                <li key={i} className="flex flex-wrap items-center gap-4 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                  <Tile hue="blue" className="font-semibold tabular-nums">{i + 1}</Tile>
+                  <span className="flex-1 font-semibold">{s.agent}</span>
                   {(s.approve || i === p.steps!.length - 1) && <span className="text-body text-muted-foreground">Then waits for your approval</span>}
                 </li>
               ))}

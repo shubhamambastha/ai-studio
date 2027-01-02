@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IntegrationsSection } from "@/components/integrations-section";
 import { LoadError, Loading } from "@/components/load-state";
 import { ApprovalPolicies, Budgets, ProviderKeys } from "@/components/server-rules";
+import type { Hue } from "@/lib/hues";
 import { useApi } from "@/lib/use-api";
 
-const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
+const Section = ({ id, title, hue, children }: { id: string; title: string; hue: Hue; children: React.ReactNode }) => (
   <section aria-labelledby={id}>
-    <Card><CardHeader><CardTitle id={id}>{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>
+    <Card glow={hue}><CardHeader><CardTitle id={id}>{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>
   </section>
 );
 
@@ -23,11 +24,11 @@ function Account() {
 export function SettingsView() {
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2 xl:*:last:col-span-2">
-      <Section id="integrations" title="Integrations"><IntegrationsSection /></Section>
-      <Section id="providers" title="Providers"><ProviderKeys /></Section>
-      <Section id="approval-policy" title="Approval policy"><ApprovalPolicies /></Section>
-      <Section id="budgets" title="Budgets"><Budgets /></Section>
-      <Section id="account" title="Account"><Account /></Section>
+      <Section id="integrations" title="Integrations" hue="aqua"><IntegrationsSection /></Section>
+      <Section id="providers" title="Providers" hue="blue"><ProviderKeys /></Section>
+      <Section id="approval-policy" title="Approval policy" hue="yellow"><ApprovalPolicies /></Section>
+      <Section id="budgets" title="Budgets" hue="red"><Budgets /></Section>
+      <Section id="account" title="Account" hue="blue"><Account /></Section>
     </div>
   );
 }

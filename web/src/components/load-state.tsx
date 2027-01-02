@@ -1,5 +1,7 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
+import { Tile } from "@/components/accents";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describe, type ApiError } from "@/lib/api";
@@ -11,6 +13,7 @@ export const Loading = ({ what, className = "h-32" }: { what: string; className?
 
 export const LoadError = ({ what, error, reload }: { what: string; error: ApiError; reload: () => void }) => (
   <div className="flex flex-wrap items-center gap-4">
+    <Tile hue="red" className="size-7"><TriangleAlert aria-hidden className="size-4" /></Tile>
     <p role="alert" className="flex-1 text-body">Couldn&apos;t load the {what}. {describe(error)}</p>
     <Button variant="outline" onClick={reload}>Try again</Button>
   </div>

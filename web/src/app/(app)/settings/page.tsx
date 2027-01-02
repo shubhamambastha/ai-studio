@@ -1,12 +1,10 @@
+import { PageHeader } from "@/components/page-header";
 import { SettingsView } from "@/components/settings-view";
 
 export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-title">Settings</h1>
-        <p className="text-muted-foreground">Your connections, and the rules the server runs by.</p>
-      </header>
+      <PageHeader at="/settings" title="Settings" hint="Your connections, and the rules the server runs by." />
       <SettingsView />
     </div>
   );

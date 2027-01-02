@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { FileText } from "lucide-react";
+import { IconTile, StatCard } from "@/components/accents";
 import { MoreLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
+import { PageHeader } from "@/components/page-header";
 import { PipelinesList } from "@/components/pipelines-list";
-import { StatusBadge } from "@/components/runs-list";
+import { RunStats } from "@/components/run-stats";
+import { RunLine } from "@/components/runs-list";
 import type { ApiError } from "@/lib/api";
 import { kindLabel, useArtifacts } from "@/lib/artifacts";
 import { useMemories } from "@/lib/memories";
 import { runTitle, useRuns } from "@/lib/runs";
-import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
+import { useWorkspaces, workspaceHref, type WorkspaceSummary } from "@/lib/workspaces";
 
 const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-body text-muted-foreground">{children}</p>;
 
@@ -32,7 +36,9 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
   const allArtifacts = useArtifacts();
   const mine = (workspaces.data ?? []).filter((w) => kinds.includes(w.kind));
   const ids = mine.map((w) => w.id);
-  const runs = (allRuns.data?.items ?? []).filter((r) => ids.includes(r.workspaceId)).slice(0, 3);
+  const mineRuns = workspaces.data && allRuns.data?.items.filter((r) => ids.includes(r.workspaceId));
+  const runs = (mineRuns ?? []).slice(0, 3);
+  const waiting = mine.reduce((n, w) => n + w.pendingApprovals, 0);
   const artifacts = (allArtifacts.data?.items ?? []).filter((a) => a.workspaceId && ids.includes(a.workspaceId)).slice(0, 3);
 
   // Loading and failure come before "nothing yet": an empty list is only said once the API has answered.
@@ -44,12 +50,13 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-title">{title}</h1>
-        <p className="text-muted-foreground">{blurb}</p>
-      </header>
+      <PageHeader at={kinds.length === 1 ? workspaceHref[kinds[0]] : "/content-studio"} title={title} hint={blurb} />
 
       {intro}
+
+      <RunStats runs={mineRuns}>
+        <StatCard label="Waiting for you" hue="yellow" hint={<Link href="/approvals" className="tap underline underline-offset-4">Open approvals</Link>}>{workspaces.data ? waiting : "–"}</StatCard>
+      </RunStats>
 
       <section aria-label="Pipelines" className="flex flex-col gap-4">
         {/* Several workspaces: the list has a heading for each */}
@@ -67,10 +74,9 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
             {waitFor("runs", workspaces, allRuns) ?? (runs.length ? (
               <ul>
                 {runs.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
-                    <Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>
-                    <StatusBadge s={r.status} />
-                    <span className="w-full text-body text-muted-foreground">{r.pipelineTitle ?? r.pipelineName} · {new Date(r.createdAt).toLocaleString()}</span>
+                  <li key={r.id} className="border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                    <RunLine r={r} workspace={mine.find((w) => w.id === r.workspaceId)} named={mine.length > 1}
+                      title={<Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>} />
                   </li>
                 ))}
               </ul>
@@ -87,7 +93,8 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
             {waitFor("artifacts", workspaces, allArtifacts) ?? (artifacts.length ? (
               <ul>
                 {artifacts.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                  <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                    <IconTile icon={FileText} kind={mine.find((w) => w.id === a.workspaceId)?.kind} />
                     <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
                     <Link href={`/artifacts/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.title}</Link>
                     <span className="ml-auto text-body text-muted-foreground">{new Date(a.createdAt).toLocaleDateString()}</span>
@@ -99,7 +106,7 @@ export function WorkspaceHome({ title, kinds, blurb, intro }: { title: string; k
         </Card>
       </div>
 
-      <Card>
+      <Card glow="yellow">
         <CardHeader className="flex items-center justify-between">
           <CardTitle>Brand</CardTitle>
           <MoreLink href="/memory">Open brand memory</MoreLink>

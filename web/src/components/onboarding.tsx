@@ -68,7 +68,7 @@ export function Onboarding() {
         </div>
       </div>
 
-      <Card><CardContent className="flex flex-col gap-4">
+      <Card glow="blue"><CardContent className="flex flex-col gap-4">
         {step === 0 && (
           <>
             {h1("Connect a model provider")}

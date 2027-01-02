@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FileText } from "lucide-react";
+import { Empty, IconTile } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
@@ -41,20 +42,22 @@ export function ArtifactsList() {
 
       {loading ? <Loading what="artifacts" /> : error ? <LoadError what="artifacts" error={error} reload={reload} /> : !data?.items.length ? (
         query ? <p className="text-muted-foreground">No artifacts match these filters.</p> : (
-          <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-            <FileText className="size-8" /><p>Artifacts appear here after a run.</p>
-          </CardContent></Card>
+          <Empty icon={FileText} hue="red"><p>Artifacts appear here after a run.</p>
+          </Empty>
         )
       ) : (
         <ul className="flex flex-col gap-4">
           {data.items.map((a) => (
             <li key={a.id}>
               <Link href={`/artifacts/${a.id}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
-                <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Card className="transition-colors hover:bg-muted/50"><CardContent className="flex items-center gap-4">
+                  <IconTile icon={FileText} kind={workspaces.find((w) => w.id === a.workspaceId)?.kind} />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
                   <span className="text-body font-semibold">{a.title}</span>
                   <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-                  {a.approved && <Badge className="bg-secondary text-secondary-foreground">Approved</Badge>}
+                  {a.approved && <Badge className="bg-success-soft text-success">Approved</Badge>}
                   <span className="w-full text-body text-muted-foreground sm:ml-auto sm:w-auto">{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleDateString()].filter(Boolean).join(" · ")}</span>
+                  </div>
                 </CardContent></Card>
               </Link>
             </li>

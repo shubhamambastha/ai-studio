@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, FileText } from "lucide-react";
+import { IconTile } from "@/components/accents";
 import { BackLink } from "@/components/nav-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { StartRunButton } from "@/components/start-run";
 import { kindLabel, type Artifact } from "@/lib/artifacts";
 import { fieldsOf, usePipelines } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
+import { useWorkspaces } from "@/lib/workspaces";
 
 const label = (k: string) => { const s = k.replace(/([A-Z])/g, " $1").replaceAll("_", " ").toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 const scalar = (v: unknown) => v === null || typeof v !== "object";
@@ -54,6 +56,7 @@ export function contentText(v: unknown, depth = 0): string {
 export function ArtifactViewer({ id }: { id: string }) {
   const { data: a, error, reload } = useApi<Artifact>(`/artifacts/${id}`);
   const pipelines = usePipelines().data;
+  const workspaces = useWorkspaces().data;
   const [copied, setCopied] = useState(false);
   if (error?.status === 404) return <NotFoundCard />;
   if (error) return <LoadError what="artifact" error={error} reload={reload} />;
@@ -76,13 +79,16 @@ export function ArtifactViewer({ id }: { id: string }) {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4">
         <BackLink href="/artifacts">Artifacts</BackLink>
-        <div className="flex flex-col gap-2">
+        <div className="flex items-start gap-4">
+          <IconTile icon={FileText} kind={workspaces?.find((w) => w.id === a.workspaceId)?.kind} />
+          <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-title">{a.title}</h1>
           <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground">
             <Badge className="bg-secondary text-secondary-foreground">{kindLabel(a.kind)}</Badge>
-            {a.approved && <Badge className="bg-secondary text-secondary-foreground">Approved</Badge>}
+            {a.approved && <Badge className="bg-success-soft text-success">Approved</Badge>}
             <span>{[a.workspaceTitle, a.pipelineName, new Date(a.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
             {a.runId && <Link href={`/runs/${a.runId}`} className="tap underline underline-offset-4">Open run</Link>}
+          </div>
           </div>
         </div>
         {/* One filled button: the next pipeline if there is one, else Copy */}
@@ -93,8 +99,8 @@ export function ArtifactViewer({ id }: { id: string }) {
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <Card><CardContent><ContentView v={body} /></CardContent></Card>
-      <Card>
+      <Card glow="blue"><CardContent><ContentView v={body} /></CardContent></Card>
+      <Card glow="aqua">
         <CardHeader><CardTitle>Sources</CardTitle></CardHeader>
         <CardContent>
           {a.sources.length ? (
@@ -107,7 +113,7 @@ export function ArtifactViewer({ id }: { id: string }) {
         </CardContent>
       </Card>
       </div>
-      {a.uri && <Card><CardHeader><CardTitle>File</CardTitle></CardHeader><CardContent className="text-body break-all">{a.uri}</CardContent></Card>}
+      {a.uri && <Card glow="yellow"><CardHeader><CardTitle>File</CardTitle></CardHeader><CardContent className="text-body break-all">{a.uri}</CardContent></Card>}
     </div>
   );
 }

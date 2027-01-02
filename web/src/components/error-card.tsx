@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
+import { Tile } from "@/components/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -9,9 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 // The digest is a short reference for the server logs, so it is safe to show behind "Show details".
 export function ErrorCard({ reset, digest }: { reset: () => void; digest?: string }) {
   return (
-    <Card className="w-full max-w-md border-destructive/40">
+    <Card glow="red" className="w-full max-w-md border-destructive/40">
       <CardContent className="flex flex-col items-start gap-4">
-        <TriangleAlert className="size-8 text-destructive" aria-hidden />
+        <Tile hue="red"><TriangleAlert className="size-5" aria-hidden /></Tile>
         <div className="flex flex-col gap-2">
           <h1 role="alert" className="text-title">This screen couldn&apos;t load</h1>
           <p className="text-muted-foreground">Something went wrong on our side while loading it. Your work and your runs are safe. Try again, and if it keeps happening, check that the server is running.</p>

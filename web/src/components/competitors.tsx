@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Plus, Search, Trash2, Users } from "lucide-react";
+import { Empty, Meter } from "@/components/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ function Videos({ c, workspaceId, picks, toggle }: { c: Competitor; workspaceId:
   if (error) return <LoadError what="videos" error={error} reload={reload} />;
   if (!data) return <Loading what="videos" className="h-96" />;
   const shown = data.videos.filter((v) => show === "all" || isShort(v) === (show === "shorts"));
+  const most = Math.max(1, ...shown.map((v) => v.viewCount ?? 0));
   return (
     <section aria-labelledby="videos-h" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +101,8 @@ function Videos({ c, workspaceId, picks, toggle }: { c: Competitor; workspaceId:
                     <input type="checkbox" checked={picked} disabled={!picked && picks.length >= MAX_PICKS} onChange={() => toggle(v)} className="mt-1 size-4 shrink-0" />
                     <span className="line-clamp-2 font-semibold">{v.title}</span>
                   </span>
-                  <span className="mt-auto text-body text-muted-foreground">{count(v.viewCount)} views · {length(v.durationSeconds)} · {new Date(v.publishedAt).toLocaleDateString()}</span>
+                  <div className="mt-auto"><Meter share={(v.viewCount ?? 0) / most} /></div>
+                  <span className="text-body text-muted-foreground">{count(v.viewCount)} views · {length(v.durationSeconds)} · {new Date(v.publishedAt).toLocaleDateString()}</span>
                 </label>
               </li>
             );
@@ -135,7 +138,7 @@ export function Competitors() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <Card>
+      <Card glow="red">
         <CardHeader><CardTitle>Channels</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-4">
           <AddChannel workspaceId={workspaceId} quiet={channels.length > 0} onAdded={(c) => { setOpenId(c.id); list.reload(); }} />
@@ -159,9 +162,8 @@ export function Competitors() {
 
       <div className="flex min-w-0 flex-col gap-4">
         {open ? <Videos key={open.id} c={open} workspaceId={workspaceId} picks={picks} toggle={toggle} /> : (
-          <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-            <Users className="size-8" /><p>Add a channel to see its top videos here.</p>
-          </CardContent></Card>
+          <Empty icon={Users} hue="red"><p>Add a channel to see its top videos here.</p>
+          </Empty>
         )}
         {picks.length > 0 && (
           <div role="region" aria-label="Picked videos" className="sticky bottom-20 flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 shadow-lg lg:bottom-4">

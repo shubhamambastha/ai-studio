@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Bot, Plus } from "lucide-react";
+import { Empty, IconTile } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,7 +25,7 @@ function Filter({ label, value, onChange, options }: { label: string; value: str
 }
 
 export const EnabledBadge = ({ on }: { on: boolean }) => (
-  <Badge className={on ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}>{on ? "Enabled" : "Disabled"}</Badge>
+  <Badge className={on ? "bg-success-soft text-success" : "bg-muted text-muted-foreground"}>{on ? "Enabled" : "Disabled"}</Badge>
 );
 
 /** Shown wherever an agent's own model is, while the sidebar's pick replaces it. */
@@ -48,6 +49,7 @@ export function AgentsList() {
 
   const agents = (data ?? []).map((a) => ({ ...a, enabled: changed[a.id] ?? a.enabled }));
   const wsTitle = (id: string) => workspaces.find((w) => w.id === id)?.title ?? "";
+  const tile = (a: AgentSummary) => <IconTile icon={Bot} kind={workspaces.find((w) => w.id === a.workspaceId)?.kind} />;
   const shown = agents.filter((a) =>
     (!ws || a.workspaceId === ws) && (!provider || a.provider === provider) && (!status || (status === "enabled") === a.enabled));
 
@@ -73,11 +75,10 @@ export function AgentsList() {
       {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
 
       {!shown.length ? (
-        <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-muted-foreground">
-          <Bot className="size-8" />
+        <Empty icon={Bot} hue="blue">
           <p>{agents.length ? "No agents match these filters." : "No agents yet."}</p>
           {!agents.length && <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>}
-        </CardContent></Card>
+        </Empty>
       ) : (
         <>
           <Card className="hidden md:block"><CardContent className="overflow-x-auto">
@@ -88,7 +89,7 @@ export function AgentsList() {
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-t">
-                    <td className="py-4 pr-4"><Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></td>
+                    <td className="py-4 pr-4"><div className="flex items-center gap-4">{tile(a)}<div><Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><div className="text-muted-foreground">{a.purpose}</div></div></div></td>
                     <td className="whitespace-nowrap pr-4">{wsTitle(a.workspaceId)}</td>
                     <td className="pr-4">{providers[a.provider]} · {a.model}</td>
                     <td className="pr-4"><EnabledBadge on={a.enabled} /></td>
@@ -102,7 +103,7 @@ export function AgentsList() {
           <ul className="flex flex-col gap-4 md:hidden">
             {shown.map((a) => (
               <li key={a.id}><Card><CardContent className="flex flex-col gap-2">
-                <div className="flex items-center gap-2"><Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto"><EnabledBadge on={a.enabled} /></span></div>
+                <div className="flex items-center gap-4">{tile(a)}<Link href={`/agents/${a.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{a.name}</Link><span className="ml-auto"><EnabledBadge on={a.enabled} /></span></div>
                 <div className="text-body text-muted-foreground">{a.purpose}</div>
                 <div className="flex items-center justify-between gap-2 text-body">{wsTitle(a.workspaceId)} · {providers[a.provider]} · {a.model}{toggleBtn(a)}</div>
               </CardContent></Card></li>

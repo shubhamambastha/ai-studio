@@ -1,12 +1,10 @@
+import { PageHeader } from "@/components/page-header";
 import { MemoryView } from "@/components/memory-view";
 
 export default function MemoryPage() {
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-title">Memory</h1>
-        <p className="text-muted-foreground">What each workspace remembers. Edit or delete anything that is wrong.</p>
-      </header>
+      <PageHeader at="/memory" title="Memory" hint="What each workspace remembers. Edit or delete anything that is wrong." />
       <MemoryView />
     </div>
   );

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AlertTriangle, Plus } from "lucide-react";
+import { StatCard } from "@/components/accents";
 import { MoreLink } from "@/components/nav-links";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
 import { modelCalls, usd, type ModelStatusData } from "@/components/model-status";
-import { Cost, StatusBadge } from "@/components/runs-list";
+import { RunStats } from "@/components/run-stats";
+import { RunLine } from "@/components/runs-list";
 import { WorkspacesPanel } from "@/components/workspaces-panel";
 import { approvalAbout, approvalTitle, hoursSince, usePendingApprovalList } from "@/lib/approvals";
 import { age } from "@/lib/format";
@@ -36,7 +38,6 @@ export function Dashboard() {
   // Running first, then the newest finished ones. Runs waiting for a decision are already above.
   const listed = [...running, ...all.filter((r) => !running.includes(r) && r.status !== "waiting_approval").slice(0, Math.max(0, 5 - running.length))];
   const warnings = integrations.filter((i) => isProblem(i.health));
-  const wsTitle = (id: string) => workspaces.find((w) => w.id === id)?.title;
   const headline = !approvals.data ? "Home" : !lead ? "Nothing needs you right now" : waiting.length === 1 ? "1 decision is waiting for you" : `${waiting.length} decisions are waiting for you`;
 
   return (
@@ -48,7 +49,7 @@ export function Dashboard() {
 
       {approvals.loading ? <Loading what="approvals" className="h-36" /> : approvals.error ? <LoadError what="approvals" error={approvals.error} reload={approvals.reload} /> : lead && (
         <section aria-label="Decisions" className="flex flex-col gap-4">
-          <Card className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
+          <Card glow="blue" className="ring-2 ring-primary"><CardContent className="flex flex-wrap items-end gap-4 px-6 py-2">
             <div className="flex min-w-60 flex-1 flex-col gap-2">
               <h2 className="text-headline">{approvalTitle(lead)}</h2>
               <p className="text-body">{approvalAbout(lead)}</p>
@@ -73,6 +74,10 @@ export function Dashboard() {
         </section>
       )}
 
+      <RunStats runs={runs.data?.items}>
+        <StatCard label="Spend" hue="yellow" hint={month ? `${modelCalls(month.calls)} this month` : "this month"}>{month ? usd(month.costUsd) : "–"}</StatCard>
+      </RunStats>
+
       {warnings.length > 0 && (
         <section aria-labelledby="d-warn" className="flex flex-wrap items-start gap-4 rounded-lg bg-destructive/10 px-4 py-4">
           <AlertTriangle className="mt-0.5 size-4 text-destructive" aria-hidden />
@@ -96,11 +101,9 @@ export function Dashboard() {
           <Card><CardContent>
             <ul>
               {listed.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
-                  <Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>
-                  <StatusBadge s={r.status} />
-                  <span className="ml-auto"><Cost spent={Number(r.spentUsd)} budget={Number(r.budgetUsd)} /></span>
-                  <span className="w-full text-body text-muted-foreground">{[wsTitle(r.workspaceId), r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</span>
+                <li key={r.id} className="border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+                  <RunLine r={r} workspace={workspaces.find((w) => w.id === r.workspaceId)}
+                    title={<Link href={`/runs/${r.id}`} className="tap inline-block font-semibold underline-offset-4 hover:underline">{runTitle(r)}</Link>} />
                 </li>
               ))}
             </ul>
@@ -110,9 +113,6 @@ export function Dashboard() {
 
       <WorkspacesPanel />
       </div>
-
-      {/* The sidebar shows this from md up */}
-      {month && <p className="text-body md:hidden text-muted-foreground">Spend this month: <span className="font-semibold text-foreground">{usd(month.costUsd)}</span> · {modelCalls(month.calls)}</p>}
     </div>
   );
 }

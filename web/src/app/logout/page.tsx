@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export default function LogoutPage() {
   return (
     <main className="grid min-h-svh place-items-center p-(--screen-margin)">
-      <Card className="w-full max-w-sm">
+      <Card glow="blue" className="w-full max-w-sm">
         <CardContent className="flex flex-col gap-6">
           <div className="flex items-center gap-2">
             <Layers className="size-8 text-primary" />

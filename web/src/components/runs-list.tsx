@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Workflow } from "lucide-react";
+import { Empty, Meter, Pulse, WorkspaceTile } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadError, Loading } from "@/components/load-state";
@@ -10,11 +11,11 @@ import { usd } from "@/components/model-status";
 import { cn } from "@/lib/utils";
 import { runTone } from "@/lib/format";
 import { runStatuses, runTitle, statusLabel, useRuns, type RunSummary, type StepStatus } from "@/lib/runs";
-import { useWorkspaces } from "@/lib/workspaces";
+import { useWorkspaces, type WorkspaceSummary } from "@/lib/workspaces";
 
 const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
-export const StatusBadge = ({ s }: { s: StepStatus }) => <Badge className={runTone[s]}>{statusLabel[s]}</Badge>;
+export const StatusBadge = ({ s }: { s: StepStatus }) => <Badge className={runTone[s]}>{s === "running" && <Pulse hue="blue" />}{statusLabel[s]}</Badge>;
 
 // Cost chip: takes the accent at 80 percent of the budget
 export function Cost({ spent, budget }: { spent: number; budget: number }) {
@@ -26,19 +27,28 @@ export function Cost({ spent, budget }: { spent: number; budget: number }) {
   );
 }
 
-/** One run as a link to its page: what it is about, its status and spend, and where it came from. */
-export function RunCard({ r, workspace }: { r: RunSummary; workspace?: string }) {
+/** What a run is about, its status and spend, and where it came from. `named` adds the workspace's name. */
+export function RunLine({ r, workspace, named = true, title }: { r: RunSummary; workspace?: WorkspaceSummary; named?: boolean; title: React.ReactNode }) {
+  const [spent, budget] = [Number(r.spentUsd), Number(r.budgetUsd)];
+  const share = budget > 0 ? spent / budget : 0;
+  return (
+    <div className="flex items-start gap-4">
+      <WorkspaceTile kind={workspace?.kind} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">{title}<StatusBadge s={r.status} /><span className="ml-auto"><Cost spent={spent} budget={budget} /></span></div>
+        <Meter share={share} hue={share >= 0.8 ? "yellow" : "blue"} />
+        <div className="text-body text-muted-foreground">{[named && workspace?.title, r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</div>
+      </div>
+    </div>
+  );
+}
+
+/** One run as a link to its page. */
+export function RunCard({ r, workspace }: { r: RunSummary; workspace?: WorkspaceSummary }) {
   return (
     <Link href={`/runs/${r.id}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
       <Card className="transition-colors hover:bg-muted/50">
-        <CardContent className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{runTitle(r)}</span>
-            <StatusBadge s={r.status} />
-            <span className="ml-auto"><Cost spent={Number(r.spentUsd)} budget={Number(r.budgetUsd)} /></span>
-          </div>
-          <div className="text-body text-muted-foreground">{[workspace, r.pipelineTitle ?? r.pipelineName, new Date(r.createdAt).toLocaleString()].filter(Boolean).join(" · ")}</div>
-        </CardContent>
+        <CardContent><RunLine r={r} workspace={workspace} title={<span className="font-semibold">{runTitle(r)}</span>} /></CardContent>
       </Card>
     </Link>
   );
@@ -67,13 +77,12 @@ export function RunsList() {
 
       {loading ? <Loading what="runs" /> : error ? <LoadError what="runs" error={error} reload={reload} /> : !data?.items.length ? (
         filtered ? <p className="text-muted-foreground">No runs match these filters.</p> : (
-          <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-            <Workflow className="size-8" /><p>No runs yet. Start one from <Link href="/pipelines" className="underline">Pipelines</Link>.</p>
-          </CardContent></Card>
+          <Empty icon={Workflow} hue="yellow"><p>No runs yet. Start one from <Link href="/pipelines" className="underline">Pipelines</Link>.</p>
+          </Empty>
         )
       ) : (
         <ul className="flex flex-col gap-4">
-          {data.items.map((r) => <li key={r.id}><RunCard r={r} workspace={workspaces.find((w) => w.id === r.workspaceId)?.title} /></li>)}
+          {data.items.map((r) => <li key={r.id}><RunCard r={r} workspace={workspaces.find((w) => w.id === r.workspaceId)} /></li>)}
           {data.nextCursor && <li className="text-body text-muted-foreground">Showing the newest {data.items.length} runs.</li>}
         </ul>
       )}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Inbox } from "lucide-react";
+import { Empty } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,7 +44,7 @@ export function ApprovalCard({ a, onDone, openRun, expanded = true }: { a: Appro
   const about = a.runInput.topic ?? a.runInput.idea;
   const hours = hoursSince(a.createdAt, now);
   return (
-    <Card>
+    <Card glow="yellow">
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -108,9 +109,8 @@ export function ApprovalsList() {
   const items = (data ?? []).filter((a) => !done.includes(a.id));
   if (!items.length)
     return (
-      <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-        <Inbox className="size-8" /><p>Nothing needs you right now.</p>
-      </CardContent></Card>
+      <Empty icon={Inbox} hue="aqua"><p>Nothing needs you right now.</p>
+      </Empty>
     );
 
   return (

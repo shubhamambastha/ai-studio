@@ -13,9 +13,11 @@ import {
 import { LoadError, Loading } from "@/components/load-state";
 import { api, describe } from "@/lib/api";
 import { kindHelp, kindName, memoryKinds, useMemories, type Memory, type MemoryKind } from "@/lib/memories";
+import type { Hue } from "@/lib/hues";
 import { useWorkspaces } from "@/lib/workspaces";
 
 const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
+const hue: Record<MemoryKind, Hue> = { brand: "yellow", fact: "blue", feedback: "red", decision: "aqua" };
 const MAX = 5000; // api/src/memories/memories.schema.ts
 
 // One workspace's memories: GET /memories?workspaceId=, with add (POST), edit (PATCH) and delete (DELETE). Every request
@@ -77,7 +79,7 @@ export function MemoryView() {
         const group = (memories.data ?? []).filter((m) => m.kind === kind);
         return (
           <section key={kind} aria-labelledby={`k-${kind}`}>
-            <Card>
+            <Card glow={hue[kind]}>
               <CardHeader><CardTitle id={`k-${kind}`}>{kindName[kind]}</CardTitle></CardHeader>
               <CardContent>
                 {!group.length ? (

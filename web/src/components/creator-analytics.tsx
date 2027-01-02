@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Play, Triangle } from "lucide-react";
+import { Meter, Pulse, Tile, WorkspaceTile } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dailyViews, firstHours, indian, indianFull, kpis, tick, ticks, topVideos } from "@/lib/analytics";
@@ -24,19 +25,11 @@ function useProgress(ms: number) {
   return progress;
 }
 
-const Pulse = ({ className }: { className?: string }) => (
-  <span aria-hidden className={cn("relative flex size-2", className)}>
-    <span className="absolute inset-0 rounded-full bg-chart-red motion-safe:animate-ping" />
-    <span className="relative size-2 rounded-full bg-chart-red" />
-  </span>
-);
-
 function Kpi({ label, value, prefix, unit, change, glow }: (typeof kpis)[number]) {
   const progress = useProgress(1600);
   return (
-    <Card className="relative">
-      <span aria-hidden className={cn("absolute -right-8 -top-8 size-32 rounded-full opacity-30 blur-3xl", glow)} />
-      <CardContent className="relative flex flex-col gap-2">
+    <Card glow={glow}>
+      <CardContent className="flex flex-col gap-2">
         <h2 className="text-body text-muted-foreground">{label}</h2>
         {/* Screen readers get the final figure, not every step of the count */}
         <p className="text-title tabular-nums" aria-hidden>
@@ -174,14 +167,13 @@ function TopVideos() {
         <ol className="flex flex-col gap-4">
           {topVideos.map((v) => (
             <li key={v.title} className="flex items-center gap-4">
-              <span className="relative grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
-                <span aria-hidden className={cn("absolute inset-0 opacity-30", v.tile)} />
-                <Play aria-hidden className="relative size-5 fill-current" />
+              <span className="relative shrink-0">
+                <Tile hue={v.tile} className="w-20"><Play aria-hidden className="size-5 fill-current" /></Tile>
                 <span className="absolute bottom-0 right-0 rounded-tl-sm bg-card px-1 min-w-4 text-caption tabular-nums">{v.length}</span>
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex gap-2"><span className="min-w-0 flex-1 truncate" title={v.title}>{v.title}</span><span className="shrink-0 tabular-nums text-muted-foreground">{indian(v.views)}</span></div>
-                <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-chart-red" style={{ width: `${(v.views / topVideos[0].views) * 100 * progress}%` }} /></div>
+                <Meter share={(v.views / topVideos[0].views) * progress} />
               </div>
             </li>
           ))}
@@ -195,13 +187,16 @@ function TopVideos() {
 export function CreatorAnalytics({ tabs }: { tabs: ReactNode }) {
   return (
     <>
-      <header>
+      <header className="flex items-start gap-4">
+        <WorkspaceTile kind="youtube" />
+        <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-title">Creator Studio · Last 28 days</h1>
           <Badge variant="outline"><Pulse /> LIVE</Badge>
           <Badge variant="secondary">Sample data</Badge>
         </div>
         <p className="text-muted-foreground">These numbers are made up to show the layout. Your channel isn&apos;t connected yet.</p>
+        </div>
       </header>
       {tabs}
       <div className="flex flex-col gap-6">

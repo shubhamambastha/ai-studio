@@ -1,12 +1,10 @@
+import { PageHeader } from "@/components/page-header";
 import { AuditTable } from "@/components/audit-table";
 
 export default function AuditLogPage() {
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-title">Audit log</h1>
-        <p className="text-muted-foreground">A record of every significant action, newest first.</p>
-      </header>
+      <PageHeader at="/audit-log" title="Audit log" hint="A record of every significant action, newest first." />
       <AuditTable />
     </div>
   );

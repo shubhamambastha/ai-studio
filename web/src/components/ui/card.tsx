@@ -1,21 +1,28 @@
 import * as React from "react"
+import { hueBg, type Hue } from "@/lib/hues"
 import { cn } from "@/lib/utils"
 
 function Card({
   className,
   size = "default",
+  glow,
+  children,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm"; /** A soft light in the top right corner */ glow?: Hue }) {
   return (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-body text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        glow && "relative isolate",
         className
       )}
       {...props}
-    />
+    >
+      {glow && <span aria-hidden className={cn("absolute -top-8 -right-8 -z-10 size-32 rounded-full opacity-30 blur-3xl", hueBg[glow])} />}
+      {children}
+    </div>
   )
 }
 

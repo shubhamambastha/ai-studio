@@ -99,7 +99,7 @@ html { --screen-margin: --spacing(4); } /* every screen and the top bar start at
 /* Colour roles. Change colours here only; components use the utilities mapped below.
    60% surface, 30% raised and subtle surfaces with text and borders, 10% accent.
    The accent marks the primary action, the current item and anything waiting on you. Status red is for failures only and
-   green for what finished well or went up. The chart colours are for the analytics screen only: its marks, glows and live dot, never text. The brand colours (in the theme block above) are for logos only, in components/brand-icon.tsx. */
+   green for what finished well or went up. The chart colours are for charts, glows, tiles, meters and live dots (lib/hues.ts), never text. The brand colours (in the theme block above) are for logos only, in components/brand-icon.tsx. */
 :root {
   --surface: #F6F7F8;
   --surface-raised: #FFFFFF;

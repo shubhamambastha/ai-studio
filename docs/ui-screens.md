@@ -17,7 +17,7 @@
 
 ## Navigation
 
-**Desktop:** a left sidebar with Dashboard, the three workspaces (YouTube, Instagram, Products), Approvals with a count badge, Artifacts, Memory, Audit log, and Settings. The button at the left of the top bar (or Cmd/Ctrl+B) slides the sidebar down to icons and back; the choice is remembered on the device. A top bar shows the current workspace and a bell for new approvals and failures.
+**Desktop:** a left sidebar with Dashboard, the three workspaces (YouTube, Instagram, Products), Approvals with a count badge, Artifacts, Memory, Audit log, and Settings. Every place has an icon on a coloured tile, and its screen starts with the same tile. The button at the left of the top bar (or Cmd/Ctrl+B) slides the sidebar down to icons and back; the choice is remembered on the device. A top bar shows the current workspace and a bell for new approvals and failures.
 
 **Phone:** a bottom bar with Home, Approvals (with a badge), Runs, and More. More holds Artifacts, Memory, Audit log, and Settings.
 
@@ -47,7 +47,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 2. Dashboard
 
 - **Purpose:** what needs attention now.
-- **Shows:** a headline with how many decisions wait. The oldest one large, with the screen's one filled button (Review), and the others as rows. Then integration warnings, runs (running first), and workspaces. On phones, spend this month as one line; from tablets up the sidebar shows it. With nothing waiting, New run is the filled button.
+- **Shows:** a headline with how many decisions wait. The oldest one large, with the screen's one filled button (Review), and the others as rows. Then key figures (running, finished and failed runs, and spend this month), integration warnings, runs (running first), and workspaces. With nothing waiting, New run is the filled button.
 - **Actions:** open an approval, open a run, start a new run from a pipeline.
 - **States:** empty (a short message and a button to start a first run); loading (skeleton cards); error (the cause and a retry button).
 - **Phone:** approvals first, then running runs.
@@ -55,7 +55,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 3. Workspace home (YouTube, Instagram, Products)
 
 - **Purpose:** everything for one workspace.
-- **Shows:** the pipelines it can run (Content Studio has a group for YouTube and one for Instagram, each with a link to that workspace), recent runs, its artifacts, and its brand summary (name and first lines of the brand memory).
+- **Shows:** key figures (running, finished and failed runs, and decisions waiting), the pipelines it can run (Content Studio has a group for YouTube and one for Instagram, each with a link to that workspace), recent runs, its artifacts, and its brand summary (name and first lines of the brand memory).
 - **Actions:** start a pipeline, open the brand memory, open the artifacts.
 - **States:** a workspace with no runs shows the pipelines and a hint about the first step.
 

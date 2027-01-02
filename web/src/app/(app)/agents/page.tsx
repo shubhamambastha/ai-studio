@@ -1,18 +1,15 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AgentsList } from "@/components/agents-list";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 
 export default function AgentsPage() {
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-center gap-4">
-        <div className="flex-1">
-          <h1 className="text-title">Agents</h1>
-          <p className="text-muted-foreground">Who does the work in each pipeline.</p>
-        </div>
+      <PageHeader at="/agents" title="Agents" hint="Who does the work in each pipeline.">
         <Button nativeButton={false} render={<Link href="/agents/new" />}><Plus /> Create agent</Button>
-      </header>
+      </PageHeader>
       <AgentsList />
     </div>
   );

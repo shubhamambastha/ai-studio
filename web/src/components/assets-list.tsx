@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileAudio, FileImage, FileVideo, FolderOpen, type LucideIcon } from "lucide-react";
+import { Empty, Tile } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/copy-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,10 +10,12 @@ import { Input } from "@/components/ui/input";
 import { LoadError, Loading } from "@/components/load-state";
 import { fileName, sourceName, useAssets } from "@/lib/assets";
 import { bytes } from "@/lib/format";
+import type { Hue } from "@/lib/hues";
 
 const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 const kindOf = (mime: string | null) => (mime?.startsWith("video") ? "Video" : mime?.startsWith("audio") ? "Audio" : mime?.startsWith("image") ? "Image" : "Other");
 const icon: Record<string, LucideIcon> = { Video: FileVideo, Audio: FileAudio, Image: FileImage, Other: FolderOpen };
+const hue: Record<string, Hue> = { Video: "red", Audio: "yellow", Image: "blue", Other: "aqua" };
 
 // GET /assets, newest first. The source filter goes to the API; name and kind narrow what has loaded.
 export function AssetsList() {
@@ -42,9 +45,8 @@ export function AssetsList() {
       </div>
 
       {loading ? <Loading what="assets" /> : error ? <LoadError what="assets" error={error} reload={reload} /> : !items.length && !source ? (
-        <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-          <FolderOpen className="size-8" /><p>Footage and renders appear here once a pipeline has used them.</p>
-        </CardContent></Card>
+        <Empty icon={FolderOpen} hue="blue"><p>Footage and renders appear here once a pipeline has used them.</p>
+        </Empty>
       ) : !shown.length ? (
         <p className="text-muted-foreground">No assets match these filters.</p>
       ) : (
@@ -53,9 +55,10 @@ export function AssetsList() {
             const k = kindOf(a.mimeType); const Icon = icon[k];
             return (
               <li key={a.id}>
-                <Card><CardContent className="flex flex-col gap-2">
+                <Card><CardContent className="flex items-start gap-4">
+                  <Tile hue={hue[k]}><Icon className="size-5" aria-hidden /></Tile>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Icon className="size-5 text-muted-foreground" aria-hidden />
                     <span className="min-w-0 break-all font-semibold">{fileName(a.storageUri)}</span>
                     <Badge className="bg-secondary text-secondary-foreground">{sourceName[a.source]}</Badge>
                     {a.retentionState !== "active" && <Badge className="bg-muted text-muted-foreground capitalize">{a.retentionState}</Badge>}
@@ -66,6 +69,7 @@ export function AssetsList() {
                     <span>{k} · {new Date(a.createdAt).toLocaleDateString()}</span>
                     <span>{a.rightsNote ? `Rights: ${a.rightsNote}` : "No rights note"}</span>
                     <span className="ml-auto"><CopyButton text={a.storageUri} label="Copy path" /></span>
+                  </div>
                   </div>
                 </CardContent></Card>
               </li>

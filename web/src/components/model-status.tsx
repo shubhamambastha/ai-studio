@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
 import { api, describe } from "@/lib/api";
 
 type Sums = { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
@@ -51,7 +52,7 @@ export function ModelStatus() {
   const picked = data.models.find((m) => m.model === data.active);
   const sums = (s: Sums) => `${usd(s.costUsd)} · ${tokens(s.inputTokens + s.outputTokens)} tokens`;
   return (
-    <div className="mb-2 flex flex-col gap-2 rounded-lg border border-sidebar-border p-4 text-caption">
+    <Card glow="blue" className="mb-2 gap-2 p-4 text-caption">
       <label htmlFor="active-model" className="text-body font-semibold">Model</label>
       <select id="active-model" value={data.active ?? ""} disabled={state.busy} onChange={(e) => void choose(e.target.value)}
         className="h-11 w-full rounded-md border border-sidebar-border bg-sidebar px-2 text-caption focus-visible:outline-2 focus-visible:outline-sidebar-ring">
@@ -68,6 +69,6 @@ export function ModelStatus() {
       </dl>
       {!data.configured && <p className="text-destructive">OPENROUTER_API_KEY is not set.</p>}
       {state.error && <p role="alert" className="text-destructive">{state.error}</p>}
-    </div>
+    </Card>
   );
 }

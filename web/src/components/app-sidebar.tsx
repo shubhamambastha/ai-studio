@@ -8,9 +8,11 @@ import {
   SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Tile } from "@/components/accents";
 import { BrandIcon } from "@/components/brand-icon";
 import { ModelStatus } from "@/components/model-status";
 import { logout } from "@/lib/auth";
+import { workspaceHue } from "@/lib/hues";
 import { isActive, nav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { usePendingApprovals } from "@/lib/workspaces";
@@ -40,7 +42,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         <SidebarMenu className="p-2">
-          {nav.map(({ title, href, icon: Icon, daily, children }, i) => (
+          {nav.map(({ title, href, icon: Icon, daily, hue, children }, i) => (
             <SidebarMenuItem key={href} className={!daily && nav[i - 1]?.daily ? "mt-4" : undefined}>
               <SidebarMenuButton
                 size={daily ? "lg" : "default"}
@@ -49,20 +51,20 @@ export function AppSidebar() {
                 isActive={isActive(pathname, href)}
                 render={<Link href={href} onClick={close} />}
               >
-                <Icon /> <span className={slim ? "sr-only" : undefined}>{title}</span>
+                <Tile hue={hue} className="size-7"><Icon className={daily ? "size-5" : "size-4"} /></Tile> <span className={slim ? "sr-only" : undefined}>{title}</span>
               </SidebarMenuButton>
               {href === "/approvals" && pending ? <SidebarMenuBadge className="bg-primary text-primary-foreground group-data-[collapsible=icon]:top-0! group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground">{pending}</SidebarMenuBadge> : null}
               {/* No room for a sub-list in the slim bar, so its places become icons of their own */}
               {slim ? children?.map((c) => (
                 <SidebarMenuButton key={c.href} tooltip={c.title} className={iconOnly} isActive={isActive(pathname, c.href)} render={<Link href={c.href} />}>
-                  <BrandIcon id={c.brand} /> <span className="sr-only">{c.title}</span>
+                  <Tile hue={workspaceHue[c.brand]} className="size-7"><BrandIcon id={c.brand} /></Tile> <span className="sr-only">{c.title}</span>
                 </SidebarMenuButton>
               )) : children && (
                 <SidebarMenuSub>
                   {children.map((c) => (
                     <SidebarMenuSubItem key={c.href}>
                       <SidebarMenuSubButton isActive={isActive(pathname, c.href)} render={<Link href={c.href} onClick={close} />}>
-                        <BrandIcon id={c.brand} className="size-4" /> {c.title}
+                        <Tile hue={workspaceHue[c.brand]} className="size-7"><BrandIcon id={c.brand} className="size-4" /></Tile> {c.title}
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}
@@ -76,7 +78,7 @@ export function AppSidebar() {
         {!slim && <ModelStatus />}
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Sign out" className={cn("text-sidebar-foreground/70", slim && iconOnly)} onClick={() => void signOut()}><LogOut /> <span className={slim ? "sr-only" : undefined}>Sign out</span></SidebarMenuButton>
+            <SidebarMenuButton tooltip="Sign out" className={cn("text-sidebar-foreground/70", slim && iconOnly)} onClick={() => void signOut()}><Tile hue="red" className="size-7"><LogOut className="size-4" /></Tile> <span className={slim ? "sr-only" : undefined}>Sign out</span></SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { LoadError, Loading } from "@/components/load-state";
 import { NotFoundCard } from "@/components/not-found-card";
+import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { outputSchemas, type AgentSummary } from "@/lib/agents";
 import { api, ApiError, describe } from "@/lib/api";
@@ -110,7 +111,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
     <form onSubmit={save} noValidate className="flex flex-col gap-8">
       {pipeline && <p className="rounded-lg bg-muted px-4 py-2 text-body">Saving makes version {pipeline.version + 1}. Runs already started keep the version they started with.</p>}
 
-      <Card>
+      <Card glow="blue">
         <CardHeader><CardTitle>About</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2"><label htmlFor="title" className="text-body font-semibold">Name</label>
@@ -126,7 +127,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card glow="yellow">
         <CardHeader><CardTitle>Start form</CardTitle><CardDescription>What you fill in to start a run. Every step can read it.</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ul className="flex flex-col gap-4">
@@ -156,7 +157,7 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card glow="aqua">
         <CardHeader><CardTitle>Steps</CardTitle><CardDescription>Drag agents in, or use Add. They run top to bottom, and each one reads the output of every step above it.</CardDescription></CardHeader>
         <CardContent className="grid items-start gap-6 md:grid-cols-[16rem_1fr]">
           <section aria-label="Agents" className="flex flex-col gap-2">
@@ -236,7 +237,7 @@ export function PipelineEdit({ id }: { id: string }) {
   if (!p) return <PageSkeleton variant="detail" />;
   return (
     <div className="flex flex-col gap-8">
-      <header><h1 className="text-title">Edit {p.title ?? p.name}</h1></header>
+      <PageHeader at="/pipelines" title={<>Edit {p.title ?? p.name}</>} />
       {p.steps ? <PipelineEditor pipeline={p} /> : <p>This pipeline is built in, so it can&apos;t be edited here. <Link href="/pipelines/new" className="underline">Create your own</Link></p>}
     </div>
   );

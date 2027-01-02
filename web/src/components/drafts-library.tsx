@@ -3,20 +3,24 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, FileText } from "lucide-react";
+import { Empty } from "@/components/accents";
+import type { Hue } from "@/lib/hues";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
 import { LoadError, Loading } from "@/components/load-state";
 import { api, describe } from "@/lib/api";
-import { draftKindName, draftStatus, draftStatuses, useDrafts, type Draft, type DraftStatus } from "@/lib/drafts";
+import { draftKindName, draftStatus, draftStatuses, useDrafts, type Draft, type DraftKind, type DraftStatus } from "@/lib/drafts";
 
 const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 const tone: Record<DraftStatus, string> = {
   "Not approved": "bg-accent-soft text-accent-soft-foreground",
-  Approved: "bg-secondary text-secondary-foreground",
+  Approved: "bg-success-soft text-success",
   Published: "bg-muted text-muted-foreground",
 };
+
+const hue: Record<DraftKind, Hue> = { hook: "red", caption: "blue", cta: "aqua" };
 
 // GET /drafts, and PATCH /drafts/:artifactId to record that you posted one.
 export function DraftsLibrary() {
@@ -51,16 +55,15 @@ export function DraftsLibrary() {
       </div>
 
       {loading && !data ? <Loading what="drafts" /> : error ? <LoadError what="drafts" error={error} reload={reload} /> : !items.length ? (
-        <Card><CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-          <FileText className="size-8" /><p>Drafts appear here once a run turns an approved script into Instagram posts.</p>
-        </CardContent></Card>
+        <Empty icon={FileText} hue="yellow"><p>Drafts appear here once a run turns an approved script into Instagram posts.</p>
+        </Empty>
       ) : !shown.length ? (
         <p className="text-muted-foreground">No drafts match these filters.</p>
       ) : (
         <ul className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
           {shown.map((d) => (
             <li key={d.id}>
-              <Card><CardContent className="flex flex-col gap-4">
+              <Card glow={hue[d.kind]}><CardContent className="flex flex-col gap-4">
                 <p className="whitespace-pre-wrap text-body">{d.text}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="bg-secondary text-secondary-foreground">{draftKindName[d.kind]}</Badge>

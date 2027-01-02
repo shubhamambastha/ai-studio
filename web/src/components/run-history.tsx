@@ -1,12 +1,15 @@
 "use client";
 
+import { ListTree } from "lucide-react";
 import { BackLink } from "@/components/nav-links";
+import { Empty, StatCard } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
 import { LoadError } from "@/components/load-state";
 import { modelCalls, usd } from "@/components/model-status";
 import { NotFoundCard } from "@/components/not-found-card";
+import { NavTile } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StatusBadge } from "@/components/runs-list";
 import { runTitle, type Run, type StepStatus } from "@/lib/runs";
@@ -39,6 +42,7 @@ export function RunHistory({ id }: { id: string }) {
       <header className="flex flex-col gap-2">
         <BackLink href={`/runs/${id}`}>Run</BackLink>
         <div className="flex flex-wrap items-center gap-4">
+          <NavTile at="/runs" />
           <h1 className="text-title">Execution history</h1>
           <span className="font-semibold">{runTitle(r)}</span>
           <StatusBadge s={r.status} />
@@ -47,18 +51,17 @@ export function RunHistory({ id }: { id: string }) {
       </header>
 
       {!executions.length ? (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">No executions yet. Steps show here once the run starts them.</CardContent></Card>
+        <Empty icon={ListTree} hue="yellow"><p>No executions yet. Steps show here once the run starts them.</p></Empty>
       ) : (
         <>
-          <Card>
-            <CardHeader><CardTitle>Totals</CardTitle></CardHeader>
-            <CardContent className="grid gap-6 sm:grid-cols-3">
-              <div><div className="text-body text-muted-foreground">Tokens</div><div className="text-headline">{n(totals.inputTokens + totals.outputTokens)}</div><div className="text-body text-muted-foreground">{n(totals.inputTokens)} in · {n(totals.outputTokens)} out</div></div>
-              <div><div className="text-body text-muted-foreground">Cost</div><div className="text-headline">{usd(Number(totals.costUsd))}</div><div className="text-body text-muted-foreground">of {usd(Number(r.budgetUsd))} budget · {modelCalls(totals.calls)}</div></div>
-              <div><div className="text-body text-muted-foreground">By provider</div>
-                <ul className="text-body">{totals.byProvider.map((p) => <li key={p.provider}>{p.provider}: {usd(Number(p.costUsd))}</li>)}</ul></div>
-            </CardContent>
-          </Card>
+          <section aria-label="Totals" className="grid gap-6 sm:grid-cols-3">
+            <StatCard label="Tokens" hue="blue" hint={`${n(totals.inputTokens)} in · ${n(totals.outputTokens)} out`}>{n(totals.inputTokens + totals.outputTokens)}</StatCard>
+            <StatCard label="Cost" hue="yellow" hint={`of ${usd(Number(r.budgetUsd))} budget · ${modelCalls(totals.calls)}`}>{usd(Number(totals.costUsd))}</StatCard>
+            <Card glow="aqua"><CardContent className="flex flex-col gap-2">
+              <h2 className="text-body text-muted-foreground">By provider</h2>
+              <ul className="text-body">{totals.byProvider.map((p) => <li key={p.provider}>{p.provider}: {usd(Number(p.costUsd))}</li>)}</ul>
+            </CardContent></Card>
+          </section>
 
           <ol className="flex flex-col gap-4">
             {executions.map((x) => (

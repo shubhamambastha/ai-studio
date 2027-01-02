@@ -74,7 +74,7 @@ export function AuditTable() {
       </div>
 
       {first.loading ? <Loading what="audit log" /> : first.error ? <LoadError what="audit log" error={first.error} reload={first.reload} /> : (
-      <Card><CardContent className="overflow-x-auto">
+      <Card glow="blue"><CardContent className="overflow-x-auto">
         {!shown.length ? (
           <p className="py-8 text-center text-muted-foreground">{filtered ? "No events match these filters." : "No events yet."}</p>
         ) : (
