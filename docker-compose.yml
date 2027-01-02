@@ -68,6 +68,8 @@ services:
       CLICKUP_LIST_ID: ${CLICKUP_LIST_ID:-}
       # Read-only key for public YouTube data: the Inspiration page, and youtube_read for the agents.
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
       YOUTUBE_RUN_UNITS: ${YOUTUBE_RUN_UNITS:-100}
       YOUTUBE_SCORES: ${YOUTUBE_SCORES:-off}
       # vidIQ keyword, outlier and title data, for the agents' vidiq_ tools.

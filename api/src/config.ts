@@ -35,4 +35,9 @@ export const config = {
     footageFolderId: process.env.GOOGLE_DRIVE_FOLDER_ID ?? '',
     deliveryFolderId: process.env.GOOGLE_DRIVE_DELIVERY_FOLDER_ID ?? '',
   },
+  // The OAuth client for the YouTube channel sign-in. Unset: Settings asks for it.
+  youtubeClient: {
+    id: process.env.YOUTUBE_CLIENT_ID?.trim() ?? '',
+    secret: process.env.YOUTUBE_CLIENT_SECRET?.trim() ?? '',
+  },
 };

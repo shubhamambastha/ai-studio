@@ -72,9 +72,10 @@ Required means the service won't start without it.
 | `GOOGLE_DRIVE_FOLDER_ID` | `media-worker` | No | Footage folder |
 | `GOOGLE_DRIVE_DELIVERY_FOLDER_ID` | `media-worker` | No | Folder for finished files |
 | `DRIVE_CREDENTIALS_FILE` | `media-worker`, `api` | No | Path to the encrypted file that holds the OAuth client ID, client secret and refresh token. Written by `npm run drive-auth`. Unset: Drive jobs fail with a clear message |
-| `DRIVE_CREDENTIAL_KEY` | `media-worker`, `api` | Yes | 64 hex characters (`openssl rand -hex 32`). Decrypts that file. Keep it in `.env`, not next to the file |
+| `DRIVE_CREDENTIAL_KEY` | `media-worker`, `api` | Yes | 64 hex characters (`openssl rand -hex 32`). Encrypts that file and the YouTube sign-in beside it. Keep it in `.env`, not next to the file |
 | `CLICKUP_LIST_ID` | `api` | No | List that receives product tickets |
 | `YOUTUBE_API_KEY` | `api` | Yes | YouTube Data API key, for the Inspiration page and `youtube_read`. Docker Compose tells the worker only that it is set (`YOUTUBE_ENABLED`) |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | `api` | Secret: yes | The Google OAuth client for the YouTube channel sign-in. Unset, or only one set: Settings asks for both |
 | `YOUTUBE_SCORES` | `api` | No | `on` shows the studio's own boom scores. Default `off`. YouTube has to approve it first: [integrations.md](integrations.md#youtube-data-api) |
 | `VIDIQ_API_KEY` | `api` | Yes | vidIQ key for the agents' `vidiq_` tools. Empty switches them off. Docker Compose tells the worker only that it is set (`VIDIQ_ENABLED`) |
 | `VIDIQ_RUN_CREDITS` | `api` | No | vidIQ credits one run may spend. Default 15, and a lookup costs 5 |

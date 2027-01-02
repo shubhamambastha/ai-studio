@@ -18,7 +18,7 @@ export function BrandIcon({ id, className }: { id: WorkspaceSummary["kind"] | In
   if (id === "vidiq") return <ChartNoAxesCombined aria-hidden className={cn("size-5 shrink-0", className)} />;
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("size-5 shrink-0", className)}>
-      {logos[id].map(([fill, d]) => <path key={fill} className={fill} fillRule="evenodd" d={d} />)}
+      {logos[id === "youtube_analytics" ? "youtube" : id].map(([fill, d]) => <path key={fill} className={fill} fillRule="evenodd" d={d} />)}
     </svg>
   );
 }

@@ -13,6 +13,12 @@ export function signSession(secret: string, now = Date.now()) {
   return `${body}.${mac(body, secret)}`;
 }
 
+/** Whether a request's Cookie header carries a valid owner session. */
+export function hasSession(header: string | undefined, secret: string) {
+  const cookie = header?.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
+  return !!cookie && verifySession(cookie.slice(COOKIE.length + 1), secret);
+}
+
 export function verifySession(token: string, secret: string, now = Date.now()) {
   const parts = token.split('.');
   if (parts.length !== 2) return false;

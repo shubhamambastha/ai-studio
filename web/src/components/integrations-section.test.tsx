@@ -60,6 +60,30 @@ describe("IntegrationsSection", () => {
     vi.unstubAllGlobals();
   });
 
+  it("gives each Google sign-in its own redirect address", async () => {
+    answers["GET /integrations"] = [{ id: "youtube_analytics", name: "YouTube channel", health: "not_set_up", authorize: "app", canTest: true, hint: "Fills the Analytics tab." }];
+    const user = userEvent.setup();
+    render(<IntegrationsSection />);
+    await user.click(await screen.findByRole("button", { name: /^authorize$/i }));
+    expect(screen.getByText(/\/api\/v1\/integrations\/youtube_analytics\/callback$/)).toBeTruthy();
+  });
+
+  it("goes straight to Google when the client is in .env, and shows why if that fails", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign, search: "", pathname: "/settings" });
+    answers["GET /integrations"] = [{ id: "youtube_analytics", name: "YouTube channel", health: "not_set_up", authorize: "app", canTest: true, hasClient: true, hint: "Fills the Analytics tab." }];
+    answers["POST /integrations/youtube_analytics/authorize"] = new ApiError(422, { message: "Set DRIVE_CREDENTIAL_KEY first" });
+    const user = userEvent.setup();
+    render(<IntegrationsSection />);
+    await user.click(await screen.findByRole("button", { name: /^authorize$/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/DRIVE_CREDENTIAL_KEY/);
+    answers["POST /integrations/youtube_analytics/authorize"] = { url: "https://accounts.google.com/x", redirectUri: "r" };
+    await user.click(screen.getByRole("button", { name: /^authorize$/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.com/x"));
+    expect(screen.queryByLabelText("Client ID")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("shows the API's message for a field it refused, next to that field", async () => {
     answers["POST /integrations/google_drive/authorize"] = new ApiError(400, { message: "The request is not valid.", fields: { clientSecret: "A Google client secret has letters, digits, dashes and underscores only" } });
     const user = userEvent.setup();
@@ -116,9 +140,11 @@ describe("integration words", () => {
     expect(authorizeLabel("needs_reauth")).toBe("Reauthorize");
   });
   it("turns every status the API can send into a sentence, and never echoes an unknown one", () => {
-    expect(callbackMessage(null)).toBeNull();
-    expect(callbackMessage("ok")).toEqual({ ok: true, text: "Google Drive is authorized." });
-    for (const s of ["denied", "state", "exchange", "no_refresh_token", "config"]) expect(callbackMessage(s)).toMatchObject({ ok: false, text: expect.stringMatching(/\w+ \w+/) });
-    expect(callbackMessage("<script>alert(1)</script>")).toEqual({ ok: false, text: "Authorizing didn't finish. Try again." });
+    expect(callbackMessage("google_drive", null)).toBeNull();
+    expect(callbackMessage("youtube_analytics", "ok")).toMatchObject({ ok: true, text: expect.stringMatching(/YouTube/) });
+    expect(callbackMessage("constructor", "ok")).toBeNull();
+    expect(callbackMessage("google_drive", "ok")).toEqual({ ok: true, text: "Google Drive is authorized." });
+    for (const s of ["denied", "state", "exchange", "no_refresh_token", "config"]) expect(callbackMessage("youtube_analytics", s)).toMatchObject({ ok: false, text: expect.stringMatching(/\w+ \w+/) });
+    expect(callbackMessage("google_drive", "<script>alert(1)</script>")).toEqual({ ok: false, text: "Authorizing didn't finish. Try again." });
   });
 });

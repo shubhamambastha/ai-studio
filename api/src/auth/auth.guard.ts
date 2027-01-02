@@ -5,7 +5,7 @@ import { config } from '../config.js';
 import { INTERNAL } from '../internal/internal.decorator.js';
 import { tokenMatches } from '../internal/token.js';
 import { PUBLIC } from './public.decorator.js';
-import { COOKIE, verifySession } from './session.js';
+import { hasSession } from './session.js';
 
 // Applied to every route. Internal routes need the service token. Writes must come from the configured origin (CSRF), and everything
 // except @Public() routes needs a valid session cookie.
@@ -24,8 +24,7 @@ export class AuthGuard implements CanActivate {
       throw new ForbiddenException('Origin not allowed');
     }
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [context.getHandler(), context.getClass()])) return true;
-    const cookie = req.headers.cookie?.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
-    if (cookie && verifySession(cookie.slice(COOKIE.length + 1), config.sessionSecret)) return true;
+    if (hasSession(req.headers.cookie, config.sessionSecret)) return true;
     throw new UnauthorizedException();
   }
 }

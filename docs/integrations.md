@@ -57,7 +57,14 @@ How each figure is calculated is in `api/src/youtube/boom.ts`.
 
 **Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29, moved into the API 2026-12-25. Not yet checked with a real key.
 
-**Your own channel's analytics (not connected):** the Analytics tab shows sample data. Views by day, watch time and revenue come from the YouTube Analytics API, which needs Google sign-in (OAuth) instead of the API key, and revenue needs a monetised channel. No YouTube API gives the 48-hour realtime chart. Decided 2027-01-01: once connected, estimate it by reading the channel's public view count regularly, and label it an estimate. Check the terms on derived metrics and the 30-day limit first.
+**Your own channel's analytics:** the Analytics tab shows sample data until you connect the channel, then views by day, watch time, subscribers, revenue and top videos from the YouTube Analytics API. Built 2027-01-02 and connected to the real channel the same day. **Latest uploads** uses the Data API's live view counts, so a new video shows before the reports reach its day.
+- **Why a sign-in:** an API key only reads what is public. Watch time, revenue and past daily views need Google sign-in (OAuth).
+- **Access:** read-only: `youtube.readonly`, `yt-analytics.readonly` and `yt-analytics-monetary.readonly`. The last one is optional, and revenue also needs a monetised channel.
+- **Setup:** in Google Cloud, enable the YouTube Analytics API and the YouTube Data API v3. Create an OAuth client of type **Web application** with the redirect address `PUBLIC_ORIGIN` + `/api/v1/integrations/youtube_analytics/callback`. Set `DRIVE_CREDENTIAL_KEY`, `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` in `.env` and recreate the API (`docker compose up -d api`). Without the client in `.env`, Settings asks for it. Then Settings, Integrations, YouTube channel, **Authorize**. Pick the account or brand channel that owns the channel.
+- **Storage:** the sign-in is encrypted in `youtube.enc`, next to the Drive file and with the same key. The figures are read on every visit and never saved.
+- **Testing status:** a sign-in expires after seven days while the Google app is in Testing. See [Google Drive](#google-drive).
+- **Freshness:** YouTube runs a few days behind, so the 28 days end on the last day it has figures for. It rounds the subscriber count to three figures, for the owner too.
+- **48-hour realtime chart:** no YouTube API gives it, so a connected channel doesn't show it. Decided 2027-01-01: estimate it by reading the channel's public view count regularly, and label it an estimate. Not built. Check the terms on derived metrics and the 30-day limit first.
 
 **What competitors say in a video:** YouTube gives captions only to people who can edit the video. Agents use `video_watch` instead, where Gemini watches the public video ([openrouter.md](openrouter.md#watching-youtube-videos)).
 

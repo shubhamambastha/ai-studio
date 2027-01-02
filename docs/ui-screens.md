@@ -69,7 +69,8 @@ The label is always shown with the colour, so the status doesn't depend on colou
 ### 3b. Analytics (a tab of the YouTube workspace)
 
 - **Purpose:** how the channel did in the last 28 days.
-- **Shows:** sample data only, labelled on the screen, until the channel is connected. Subscribers, views, watch time and revenue with their change; views per day; views per hour for the last 48 hours, which keep moving; the top videos. Numbers use lakh and crore.
+- **Shows:** the connected channel's subscribers, views, watch time and revenue with their change; views per day; the latest public uploads with live view counts; the top videos. Until the channel is connected: sample data, labelled on the screen, which also has views per hour for the last 48 hours. Numbers use lakh and crore.
+- **States:** not connected (sample data and a Connect YouTube button, which opens Settings); sign-in expired (the reason and a link to Settings); a YouTube error (the reason and a retry). An error never falls back to the sample.
 - **Actions:** read a day on the chart by pointing or with the arrow keys; show the chart as a table.
 - **Layout:** the sidebar starts as icons on this screen. Opening it here does not change the choice for other screens.
 - **Motion:** figures count up and the line draws once. With reduced motion, both appear finished.
