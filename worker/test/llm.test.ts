@@ -237,6 +237,25 @@ describe('step 9: structured output', () => {
     const { p } = run([cutOff, cutOff], { cfg: sc });
     await expect(p).rejects.toThrow(/cut off at the agent's max output tokens/);
   });
+  it('retries an answer the SDK itself refused, with its reason, and counts both as billed', async () => {
+    const refused = () => schema.safeParse({ title: 'a', n: 'many' }).error!; // the OpenAI SDK throws this from inside the call
+    const first = run([refused(), reply({ title: 'a', n: 2 })], { cfg: sc });
+    expect((await first.p).parsed).toEqual({ title: 'a', n: 2 });
+    expect(String(first.model.seen[1].at(-1)!.content)).toMatch(/did not match the required schema.*expected number/s);
+    expect(first.records).toMatchObject([{ status: 'error', errorClass: 'invalid_output' }, { status: 'ok' }]);
+    expect(first.records[0].costUsd).toBeGreaterThan(0);
+    const twice = run([refused(), refused(), reply({ title: 'a', n: 2 })], { cfg: sc });
+    await expect(twice.p).rejects.toMatchObject({ errorClass: 'invalid_output', message: expect.stringMatching(/after one retry \(n: /) });
+    expect(twice.model.calls).toBe(2);
+  });
+  it('retries an answer that arrived as broken JSON, without repeating its text', async () => {
+    const broken = () => { try { return JSON.parse('{"title": "private words'); } catch (e) { return e as Error; } };
+    const once = run([broken(), reply({ title: 'a', n: 2 })], { cfg: sc });
+    expect((await once.p).parsed).toEqual({ title: 'a', n: 2 });
+    const err = await run([broken(), broken()], { cfg: sc }).p.catch((e) => e);
+    expect(err).toMatchObject({ errorClass: 'invalid_output', message: expect.stringMatching(/not complete JSON/) });
+    expect(err.message).not.toContain('private words');
+  });
   it('records a reply the SDK refused at the output limit as billed, and does not retry it', async () => {
     const deepseek = { ...sc, provider: 'openrouter' as const, model: 'deepseek/deepseek-v4.1-flash-1214' };
     const { model, records, p } = run([new Error('Could not parse response content as the length limit was reached'), reply({ title: 'a', n: 1 })], { cfg: deepseek });

@@ -1,8 +1,8 @@
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
-import { AIMessage, HumanMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
+import { AIMessage, HumanMessage, SystemMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
-import type { ZodType } from 'zod';
+import { toJSONSchema, type ZodType } from 'zod';
 import type { ToolCallRecord } from './api.js';
 import { callModel, type CallSink, type ProviderCredentials, type Registry } from './llm/index.js';
 import { SCHEMAS, type SchemaName } from './schemas.js';
@@ -32,7 +32,7 @@ const State = Annotation.Root({
 type S = typeof State.State;
 
 const text = (m: BaseMessage) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content));
-const DEFAULT_TIMEOUT_MS = 120_000;
+const DEFAULT_TIMEOUT_MS = 300_000; // a full script took 87 s for 11,000 tokens, and a timeout is not retried
 const DEFAULT_MAX_TURNS = 5; // a looping agent must not spend without limit
 
 export function schemaFor(cfg: AgentConfig): ZodType | undefined {
@@ -111,7 +111,7 @@ export function buildAgentGraph(cfg: AgentConfig, deps: AgentDeps) {
   if (schema) {
     g.addNode('structure', async (s: S) => {
       await deps.checkCancel();
-      const messages = s.turns > 0 ? [...s.messages, new HumanMessage('Give your final answer now, in the required shape.')] : s.messages;
+      const messages = s.turns > 0 ? [...s.messages, new HumanMessage('Give your final answer now, in the required shape and within every limit.')] : s.messages;
       const r = await call({ ...base, cfg: { ...modelCfg, outputSchema: schema }, messages, remainingBudgetUsd: remaining(s) });
       return { output: r.parsed, costUsd: s.costUsd + r.costUsd };
     });
@@ -133,7 +133,17 @@ export interface AgentResult {
   turns: number;
 }
 
+/** The answer's shape in the prompt. Providers get it with the last call too, but don't enforce its limits on length and count. */
+const shapeNote = (schema: ZodType) =>
+  `Your final answer must match this JSON schema. Keep to every limit on length and count, and stay well under each maxLength:\n${JSON.stringify(toJSONSchema(schema))}`;
+
 export async function runAgent(cfg: AgentConfig, deps: AgentDeps, messages: BaseMessage[]): Promise<AgentResult> {
+  const schema = schemaFor(cfg);
+  if (schema) {
+    // Joined to the agent's own system prompt: some providers take only one.
+    const [first, ...rest] = messages;
+    messages = first?.type === 'system' ? [new SystemMessage(`${text(first)}\n\n${shapeNote(schema)}`), ...rest] : [new SystemMessage(shapeNote(schema)), ...messages];
+  }
   const s = await buildAgentGraph(cfg, deps).invoke({ messages }, { recursionLimit: 50 });
   return { output: s.output ?? text(s.messages.at(-1)!), costUsd: s.costUsd, turns: s.turns };
 }

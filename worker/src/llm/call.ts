@@ -3,6 +3,7 @@ import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { AIMessage, HumanMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { redact } from './credentials.js';
+import { ZodError } from 'zod';
 import { backoffMs, classify, MAX_ATTEMPTS, RETRYABLE } from './errors.js';
 import { createChatModel } from './factory.js';
 import { validateProviderOptions } from './options.js';
@@ -116,17 +117,23 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
         const cost = priceUsd(entry, inTok, outTok);
         inputTokens += inTok; outputTokens += outTok; costUsd += cost;
         await record({ ...common, inputTokens: inTok, outputTokens: outTok, costUsd: cost, latencyMs: Date.now() - t0, status: 'ok' });
-        return { raw, parsed: schema ? out.parsed : undefined };
+        return { raw, parsed: schema ? out.parsed : undefined, refused: undefined };
       } catch (e) {
-        const errorClass = classify(e);
+        // The OpenAI SDK, which OpenRouter calls use, parses and checks the answer itself and throws what it finds.
+        // A parse error can quote the answer, so it is replaced.
+        const refused = !schema ? undefined
+          : e instanceof SyntaxError ? new ZodError([{ code: 'custom', path: [], message: 'the answer was not complete JSON', input: undefined }])
+          : Array.isArray((e as ZodError)?.issues) ? (e as ZodError) : undefined;
+        const errorClass = refused ? 'invalid_output' : classify(e);
         if (errorClass === 'invalid_output') {
-          // Structured output stopped at the output limit. The SDK drops the usage, but the call was billed:
-          // the limit was reached, so record the full ceiling with the input estimated from the prompt.
+          // A refused answer, or one that stopped at the output limit. The SDK drops the usage, but the call was billed:
+          // record the full ceiling, the most it can have cost, with the input estimated from the prompt.
           const ceiling = outputCeiling(entry, cfg.maxOutputTokens);
           const inTok = Math.ceil(promptChars / 4);
           const cost = priceUsd(entry, inTok, ceiling);
           inputTokens += inTok; outputTokens += ceiling; costUsd += cost;
           await record({ ...common, inputTokens: inTok, outputTokens: ceiling, costUsd: cost, latencyMs: Date.now() - t0, status: 'error', errorClass });
+          if (refused) return { raw: new AIMessage(''), parsed: undefined, refused };
           const room = entry.reasoningTokens ? `, ${entry.reasoningTokens} of them for reasoning` : '';
           throw new LlmError(errorClass, `The answer was cut off at the output limit (${ceiling} tokens${room}): raise the agent's max output tokens`);
         }
@@ -139,14 +146,15 @@ export async function callModel(o: CallOptions): Promise<CallResult> {
     }
   }
 
-  let { raw, parsed } = await invokeOnce(o.messages);
+  let { raw, parsed, refused } = await invokeOnce(o.messages);
   if (schema) {
-    let check = schema.safeParse(parsed);
+    const verify = () => (refused ? { success: false as const, error: refused } : schema.safeParse(parsed));
+    let check = verify();
     if (!check.success) {
       // One retry with the validation error. The raw reply is left out so tool-call replies stay valid for every provider.
       const note = `Your last answer did not match the required schema: ${check.error.message.slice(0, 500)}. Answer again, matching the schema exactly.`;
-      ({ raw, parsed } = await invokeOnce([...o.messages, new HumanMessage(note)]));
-      check = schema.safeParse(parsed);
+      ({ raw, parsed, refused } = await invokeOnce([...o.messages, new HumanMessage(note)]));
+      check = verify();
       if (!check.success) {
         // Paths and rule messages only, never the model's text, so the failed step says which rule was broken.
         const why = check.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
