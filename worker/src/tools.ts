@@ -89,7 +89,7 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
           name: 'vidiq_keywords',
           description:
             'Look up what people search for on YouTube, from vidIQ: search volume, competition and related keywords. `research` measures a phrase, `questions` lists questions people ask about it, and `rising` lists growing searches in a niche. ' +
-            'Each run can afford about four vidIQ calls, so ask once or twice.' + UNTRUSTED,
+            'Each run can afford about three vidIQ calls, so ask once.' + UNTRUSTED,
           schema: z.object({ keyword: z.string().min(2).max(150).describe('A phrase, or for `rising` a niche in 2 to 4 words'), mode: z.enum(['research', 'questions', 'rising']).optional() }),
         })
       : undefined,
@@ -99,8 +99,18 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
           name: 'vidiq_outliers',
           description:
             "Find YouTube videos on a topic that got far more views than their channel usually gets, from vidIQ. The breakout score is vidIQ's own estimate. " +
-            'Each run can afford about four vidIQ calls, so ask once.' + UNTRUSTED,
+            'Each run can afford about three vidIQ calls, so ask once.' + UNTRUSTED,
           schema: z.object({ keyword: z.string().min(2).max(150), contentType: z.enum(['long', 'short']).optional() }),
+        })
+      : undefined,
+  vidiq_title_score: (e) =>
+    e.research?.vidiq
+      ? tool(async (input) => JSON.stringify(await e.api.vidiqRead({ runId: e.runId, input: { tool: 'title_score', ...input } })), {
+          name: 'vidiq_title_score',
+          description:
+            "Score one video title from 0 to 100 for how likely people are to click it. The score is vidIQ's own estimate. " +
+            'Each run can afford about three vidIQ calls, so score only your final title.' + UNTRUSTED,
+          schema: z.object({ title: z.string().min(1).max(200), contentType: z.enum(['long', 'short']).optional() }),
         })
       : undefined,
   transcript_read: (e) =>

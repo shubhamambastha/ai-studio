@@ -221,15 +221,17 @@ describe('transcript_read and tool availability', () => {
 
   it('offers the vidIQ tools only with a key, and sends them to the API with the run', async () => {
     const a = api();
-    const names = ['vidiq_keywords', 'vidiq_outliers'];
+    const names = ['vidiq_keywords', 'vidiq_outliers', 'vidiq_title_score'];
     expect(makeTools(names, env(a, { research: { youtube: true, fetchHosts: [] } })).unavailable).toEqual(names);
     const e = env(a, { research: { youtube: false, vidiq: true, fetchHosts: [] } });
     const { tools } = makeTools(names, e);
     expect(JSON.parse(await tools[0].invoke({ keyword: 'home server', mode: 'rising' }))).toMatchObject({ untrusted: true });
     await tools[1].invoke({ keyword: 'home server' });
+    await tools[2].invoke({ title: 'I built a NAS' });
     expect(a.vidiqCalls).toEqual([
       { runId: e.runId, input: { tool: 'keywords', keyword: 'home server', mode: 'rising' } },
       { runId: e.runId, input: { tool: 'outliers', keyword: 'home server' } },
+      { runId: e.runId, input: { tool: 'title_score', title: 'I built a NAS' } },
     ]);
   });
 

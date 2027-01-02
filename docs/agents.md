@@ -43,6 +43,7 @@
 | `video_watch` | read, costs money per minute of video | Have Gemini watch one public YouTube video and take notes | Budget-aware. See [openrouter.md](openrouter.md#watching-youtube-videos) |
 | `vidiq_keywords` | read, costs vidIQ credits | Search volume, competition, questions and rising keywords | Budget per run. See [integrations.md](integrations.md#vidiq) |
 | `vidiq_outliers` | read, costs vidIQ credits | Videos on a topic that beat their channel's usual views | Budget per run. See [integrations.md](integrations.md#vidiq) |
+| `vidiq_title_score` | read, costs vidIQ credits | vidIQ's estimate, 0 to 100, of how clickable a title is | Budget per run. See [integrations.md](integrations.md#vidiq) |
 | `transcript_read` | read | Read a transcript artifact | MVP |
 | `drive_list` | read | List files in the footage folder | MVP. Read-only |
 | `clickup_propose` | proposes an external write | Prepare ClickUp tasks for approval | Never writes directly |
@@ -72,6 +73,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Use `web_search` only to check that a topic is current. Cite what you use.
 - Don't invent statistics. Return the `ideas` shape exactly.
 - With competitor research, build each idea on a gap or pattern in it, name the videos that inspired it, and never reuse a competitor's title, wording or examples.
+- Strongest idea first, titles under 60 characters, and a named hook pattern for each.
 
 ### Competitor Analyst (MVP)
 
@@ -89,15 +91,16 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Every item carries its source URL and retrieval time.
 - Don't compare the owner's channel to competitors unless the input asks you to.
 - When the owner picked videos, watch each one once and describe its hook, structure and key points in your own words.
+- Use the owner's notes to see what they like about a video, and say what probably made it work.
 
 ### Scriptwriter (MVP)
 
 - **Purpose:** write an outline and a full script for the approved idea, using the research and the brand voice.
 - **Inputs:** the approved idea, the research artifact, brand memories, the target length, the owner's notes from any rework.
 - **Output:** `script`.
-- **Tools:** `artifact_read`, `memory_read`.
+- **Tools:** `artifact_read`, `memory_read`, `vidiq_title_score`.
 - **Memory:** brand, feedback, and the approved research.
-- **Model defaults:** Anthropic, the strongest writing model you have, temperature 0.6, 6,000 output tokens.
+- **Model defaults:** Anthropic, the strongest writing model you have, temperature 0.6, 16,000 output tokens (a 10-minute script did not fit in 6,000).
 - **Permissions:** read-only.
 
 **Instructions outline:**
@@ -107,6 +110,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - Cite the research for any factual claim. Put uncited claims in `claimsToVerify`.
 - If there are reviewer notes, address each one and say what changed.
 - Learn from competitor videos, but don't reuse their wording, jokes, examples or order of sections.
+- Draft five hooks and keep the strongest. Start each section with what is on screen, end with one request, and score the final title once.
 
 ### Shot-List Writer (Next)
 

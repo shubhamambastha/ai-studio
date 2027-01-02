@@ -1,4 +1,4 @@
-// The YouTube Data API v3, read-only (docs/integrations.md). Behind the Competitors page and the agents' `youtube_read` tool.
+// The YouTube Data API v3, read-only (docs/integrations.md). Behind the Inspiration page and the agents' `youtube_read` tool.
 // Quota: 10,000 units a day. A channel is read through its uploads playlist (channels.list, playlistItems.list, videos.list:
 // 3 units). `search.list` has its own allowance of 100 calls a day, so only the owner's name search uses it, never an agent.
 // Each run has a unit budget. Answers are cached for a day, and only in memory: YouTube's terms allow 30 days at most.
@@ -46,8 +46,8 @@ export function parseVideoId(s: string): string | null {
   const t = s.trim();
   if (/^[\w-]{11}$/.test(t)) return t;
   try {
-    const u = new URL(t);
-    const host = u.hostname.replace(/^www\.|^m\./, '');
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
     if (host === 'youtu.be') return u.pathname.slice(1).match(/^[\w-]{11}$/)?.[0] ?? null;
     if (host === 'youtube.com') return u.searchParams.get('v')?.match(/^[\w-]{11}$/)?.[0] ?? u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1] ?? null;
   } catch {
@@ -93,6 +93,7 @@ function videoRow(v: Json) {
     id: v.id as string,
     url: `https://www.youtube.com/watch?v=${v.id}`,
     title: v.snippet?.title,
+    channelId: v.snippet?.channelId as string | undefined,
     channelTitle: v.snippet?.channelTitle,
     publishedAt: v.snippet?.publishedAt,
     durationSeconds: v.contentDetails?.duration ? durationSeconds(v.contentDetails.duration) : undefined,
@@ -103,7 +104,8 @@ function videoRow(v: Json) {
   };
 }
 
-async function videosById(e: YouTubeEnv, ids: string[]) {
+/** Up to 50 videos by ID. 1 unit. Deleted and private ones are listed in `unavailable`. */
+export async function videosById(e: YouTubeEnv, ids: string[]) {
   const r = await api(e, 'videos', { part: 'snippet,contentDetails,statistics', id: ids.join(','), maxResults: String(ids.length) });
   const rows = (r.items ?? []).map(videoRow);
   return { videos: rows, unavailable: ids.filter((id) => !rows.some((v: { id: string }) => v.id === id)) };

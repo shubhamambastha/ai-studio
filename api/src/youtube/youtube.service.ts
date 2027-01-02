@@ -1,14 +1,17 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { writeAudit } from '../audit/audit.js';
 import { config } from '../config.js';
 import { InjectPool } from '../db/db.module.js';
 import { withTransaction } from '../db/tx.js';
-import type { AddCompetitor } from './competitors.schema.js';
-import { channelsById, findChannel, parseChannelRef, searchChannels, youtubeRead, type YouTubeEnv, type YouTubeInput } from './youtube.js';
+import { boomOf, byBoom, type BoomVideo } from './boom.js';
+import type { AddCompetitor, AddLikedVideo, EditLikedVideo } from './competitors.schema.js';
+import { channelsById, findChannel, parseChannelRef, parseVideoId, searchChannels, videosById, youtubeRead, type YouTubeEnv, type YouTubeInput } from './youtube.js';
 
 const COLUMNS = `id, channel_id as "channelId", title, handle, created_at as "createdAt"`;
 const MAX_COMPETITORS = 50; // one channels.list call names them all
+const LIKED = `id, video_id as "videoId", note, created_at as "createdAt"`;
+const MAX_LIKED = 100;
 const STALE = `refreshed_at < now() - interval '1 day'`;
 
 @Injectable()
@@ -62,9 +65,7 @@ export class YouTubeService {
     const c = await this.ask((e) => findChannel(e, ref));
     if (!c) throw this.invalid('CHANNEL_NOT_FOUND', 'YouTube has no channel at that address.');
     return withTransaction(this.pool, async (db) => {
-      // The lock makes two adds take turns, so the limit holds.
-      const ws = await db.query(`select id from workspaces where id = $1 and kind = 'youtube' for update`, [workspaceId]);
-      if (!ws.rowCount) throw new BadRequestException({ code: 'WORKSPACE_NOT_FOUND', message: 'The YouTube workspace does not exist.', fields: { workspaceId: 'No such workspace' } });
+      await this.lockWorkspace(db, workspaceId);
       const have = await db.query(`select ${COLUMNS} from competitors where workspace_id = $1`, [workspaceId]);
       const same = have.rows.find((r) => r.channelId === c.id);
       if (same) return same; // adding a channel twice is not an error
@@ -86,16 +87,85 @@ export class YouTubeService {
     });
   }
 
-  /** The latest 50 uploads with YouTube's own numbers, most viewed first. No score of our own: YouTube's terms don't allow one. */
+  /** The latest 50 uploads, biggest boom first. With scores off, YouTube's own numbers only, most viewed first. */
   async videos(id: string, workspaceId: string) {
     const { rows } = await this.pool.query('select channel_id from competitors where id = $1 and workspace_id = $2', [id, workspaceId]);
     if (!rows[0]) throw new NotFoundException('Channel not found');
-    const r = await this.ask((e) => youtubeRead(e, { channel: rows[0].channel_id, maxVideos: 50 })) as { channel?: unknown; videos?: { viewCount?: number }[] };
-    const videos = [...(r.videos ?? [])].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));
-    return { channel: r.channel, videos };
+    const { channel, uploads } = await this.ask((e) => this.uploads(e, rows[0].channel_id));
+    const { scores } = config.youtube;
+    const videos = uploads.map((v) => (scores ? { ...v, ...boomOf(v, uploads, channel?.subscriberCount, Date.now()) } : v)).sort(byBoom);
+    return { channel, scores, videos };
   }
 
-  private invalid(code: string, message: string) {
-    return new BadRequestException({ code, message, fields: { channel: message } });
+  /** A channel and its latest 50 uploads. 3 units, then cached for a day. */
+  private async uploads(e: YouTubeEnv, channelId: string) {
+    const r = await youtubeRead(e, { channel: channelId, maxVideos: 50 }) as { channel?: { subscriberCount?: number }; videos?: BoomVideo[] };
+    return { channel: r.channel, uploads: r.videos ?? [] };
+  }
+
+  /** The videos the owner likes, biggest boom first. One that YouTube no longer shows stays in the list, marked `unavailable`. */
+  async liked(workspaceId: string) {
+    const { scores } = config.youtube;
+    const { rows } = await this.pool.query(`select ${LIKED} from liked_videos where workspace_id = $1 order by created_at desc, id`, [workspaceId]);
+    if (!rows.length) return { scores, videos: [] };
+    return this.ask(async (e) => {
+      const ids = rows.map((r) => r.videoId as string);
+      const facts = new Map<string, BoomVideo & { channelId?: string }>();
+      for (let i = 0; i < ids.length; i += 50) for (const v of (await videosById(e, ids.slice(i, i + 50))).videos) facts.set(v.id, v);
+      const channels = [...new Set([...facts.values()].map((v) => v.channelId).filter((c) => c !== undefined))];
+      const subscribers = new Map<string, number | undefined>();
+      for (let i = 0; i < channels.length; i += 50) for (const c of await channelsById(e, channels.slice(i, i + 50))) subscribers.set(c.id, c.subscriberCount);
+      // A channel that can't be read costs its videos their score, never the whole list.
+      const uploads = new Map(await Promise.all((scores ? channels : []).map(async (c) => [c, (await this.uploads(e, c).catch((err: Error) => void this.log.warn(`No scores for ${c}: ${err.message}`)))?.uploads ?? []] as const)));
+      const videos = rows.map(({ id, videoId, note, createdAt }) => {
+        const v = facts.get(videoId);
+        const saved = { likedId: id as string, note: note as string, likedAt: createdAt };
+        if (!v) return { ...saved, id: videoId as string, url: `https://www.youtube.com/watch?v=${videoId}`, unavailable: true };
+        const subscriberCount = subscribers.get(v.channelId ?? '');
+        return { ...v, ...(scores && boomOf(v, uploads.get(v.channelId ?? '') ?? [], subscriberCount, Date.now())), subscriberCount, ...saved };
+      });
+      return { scores, videos: videos.sort(byBoom) };
+    });
+  }
+
+  async like({ workspaceId, video }: AddLikedVideo) {
+    const videoId = parseVideoId(video);
+    if (!videoId) throw this.invalid('VIDEO_INVALID', 'Give a YouTube video link, such as youtube.com/watch?v=...', 'video');
+    const found = await this.ask((e) => videosById(e, [videoId]));
+    if (!found.videos.length) throw this.invalid('VIDEO_NOT_FOUND', 'YouTube has no public video at that address.', 'video');
+    return withTransaction(this.pool, async (db) => {
+      await this.lockWorkspace(db, workspaceId);
+      const { rows: have } = await db.query(`select ${LIKED} from liked_videos where workspace_id = $1`, [workspaceId]);
+      const same = have.find((r) => r.videoId === videoId);
+      if (same) return same; // liking a video twice is not an error
+      if (have.length >= MAX_LIKED) throw this.invalid('LIKED_LIMIT', `You can save ${MAX_LIKED} videos. Remove one first.`, 'video');
+      const { rows } = await db.query(`insert into liked_videos (workspace_id, video_id) values ($1, $2) returning ${LIKED}`, [workspaceId, videoId]);
+      await writeAudit(db, { actor: 'owner', action: 'liked_video.added', target: rows[0].id, outcome: 'created', detail: { workspaceId, videoId } });
+      return rows[0];
+    });
+  }
+
+  async editLiked(id: string, { workspaceId, note }: EditLikedVideo) {
+    const { rows } = await this.pool.query(`update liked_videos set note = $3 where id = $1 and workspace_id = $2 returning ${LIKED}`, [id, workspaceId, note]);
+    if (!rows[0]) throw new NotFoundException('Video not found');
+    return rows[0];
+  }
+
+  async unlike(id: string, workspaceId: string) {
+    await withTransaction(this.pool, async (db) => {
+      const { rows } = await db.query('delete from liked_videos where id = $1 and workspace_id = $2 returning video_id as "videoId"', [id, workspaceId]);
+      if (!rows[0]) throw new NotFoundException('Video not found');
+      await writeAudit(db, { actor: 'owner', action: 'liked_video.removed', target: id, outcome: 'deleted', detail: { workspaceId, videoId: rows[0].videoId } });
+    });
+  }
+
+  /** The lock makes two adds take turns, so the limits hold. */
+  private async lockWorkspace(db: PoolClient, workspaceId: string) {
+    const ws = await db.query(`select id from workspaces where id = $1 and kind = 'youtube' for update`, [workspaceId]);
+    if (!ws.rowCount) throw new BadRequestException({ code: 'WORKSPACE_NOT_FOUND', message: 'The YouTube workspace does not exist.', fields: { workspaceId: 'No such workspace' } });
+  }
+
+  private invalid(code: string, message: string, field = 'channel') {
+    return new BadRequestException({ code, message, fields: { [field]: message } });
   }
 }

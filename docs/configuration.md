@@ -74,9 +74,10 @@ Required means the service won't start without it.
 | `DRIVE_CREDENTIALS_FILE` | `media-worker`, `api` | No | Path to the encrypted file that holds the OAuth client ID, client secret and refresh token. Written by `npm run drive-auth`. Unset: Drive jobs fail with a clear message |
 | `DRIVE_CREDENTIAL_KEY` | `media-worker`, `api` | Yes | 64 hex characters (`openssl rand -hex 32`). Decrypts that file. Keep it in `.env`, not next to the file |
 | `CLICKUP_LIST_ID` | `api` | No | List that receives product tickets |
-| `YOUTUBE_API_KEY` | `api` | Yes | YouTube Data API key, for the Competitors page and `youtube_read`. Docker Compose tells the worker only that it is set (`YOUTUBE_ENABLED`) |
-| `VIDIQ_API_KEY` | `api` | Yes | vidIQ key for `vidiq_keywords` and `vidiq_outliers`. Empty switches them off. Docker Compose tells the worker only that it is set (`VIDIQ_ENABLED`) |
-| `VIDIQ_RUN_CREDITS` | `api` | No | vidIQ credits one run may spend. Default 20, and a lookup costs 5 |
+| `YOUTUBE_API_KEY` | `api` | Yes | YouTube Data API key, for the Inspiration page and `youtube_read`. Docker Compose tells the worker only that it is set (`YOUTUBE_ENABLED`) |
+| `YOUTUBE_SCORES` | `api` | No | `on` shows the studio's own boom scores. Default `off`. YouTube has to approve it first: [integrations.md](integrations.md#youtube-data-api) |
+| `VIDIQ_API_KEY` | `api` | Yes | vidIQ key for the agents' `vidiq_` tools. Empty switches them off. Docker Compose tells the worker only that it is set (`VIDIQ_ENABLED`) |
+| `VIDIQ_RUN_CREDITS` | `api` | No | vidIQ credits one run may spend. Default 15, and a lookup costs 5 |
 | `NOTIFY_TELEGRAM_CHAT_ID` | your n8n server | No | Chat for notifications. Set in n8n's environment, not in `.env` |
 | `N8N_WEBHOOK_SECRET` | `api`, and your n8n server | Yes | Sent by the API and checked by the workflows on every webhook. The same value in both places |
 | `N8N_WEBHOOK_URL` | `api` | No | Production webhook address of your n8n, such as `https://n8n.example.com/webhook`. Reachable from the api container |
@@ -100,7 +101,7 @@ Required means the service won't start without it.
 | `DEFAULT_RUN_BUDGET_USD` | `api` | No | Default `2.00` for new runs |
 | `MAX_RUN_BUDGET_USD` | `api` | No | Upper limit a run can be given. Default `10.00` |
 | `MAX_TURNS_PER_AGENT_STEP` | `worker` | No | Default `8` |
-| `MODEL_CALL_TIMEOUT_MS` | `worker` | No | Default `120000`. Each agent can override it |
+| `MODEL_CALL_TIMEOUT_MS` | `worker` | No | Default `300000`. Each agent can override it |
 
 ## Files that aren't environment variables
 

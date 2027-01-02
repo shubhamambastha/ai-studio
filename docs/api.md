@@ -295,10 +295,23 @@ The YouTube channels you follow for ideas. Only the channel's ID, name and handl
 | `GET` | `/competitors?workspaceId=` | Saved channels by name: `{ id, channelId, title, handle, createdAt }`. Names older than a day are refreshed first |
 | `GET` | `/competitors/search?q=` | Up to 5 channels for a name: `{ id, title, description }`. Uses one of YouTube's 100 searches a day |
 | `POST` | `/competitors` | Body `{ workspaceId, channel }`. `channel` is an @handle, a channel ID or a youtube.com link. Adding a saved channel returns the saved one. At most 50 |
-| `GET` | `/competitors/:id/videos?workspaceId=` | `{ channel, videos }`: the latest 50 uploads, most viewed first |
+| `GET` | `/competitors/:id/videos?workspaceId=` | `{ channel, scores, videos }`: the latest 50 uploads. `scores` says whether `YOUTUBE_SCORES` is on. If so, each video also has `boomScore`, `usualViews`, `viewsPerSubscriber`, `engagementRate` (each left out when it can't be worked out) and `stillGrowing`, and the biggest boom comes first. If not, the most viewed does |
 | `DELETE` | `/competitors/:id?workspaceId=` | `204` |
 
 `400` with `CHANNEL_INVALID`, `CHANNEL_NOT_FOUND` or `COMPETITOR_LIMIT` is about the channel you gave. `422` `YOUTUBE_NOT_CONFIGURED` means there is no key, and `422` `YOUTUBE_FAILED` carries YouTube's own reason. Adding and removing write `competitor.added` and `competitor.removed` audit events.
+
+## Liked videos
+
+Single videos you want to make ideas from later. Only the video's ID and your note are saved.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/liked-videos?workspaceId=` | `{ scores, videos }`, with the same figures and order as a channel's videos, plus `likedId`, `note`, `likedAt`, `channelTitle` and `subscriberCount`. A video YouTube no longer shows has `unavailable: true` and no figures |
+| `POST` | `/liked-videos` | Body `{ workspaceId, video }`. `video` is a YouTube link or an 11-character ID. Adding a saved video returns the saved one. At most 100 |
+| `PATCH` | `/liked-videos/:id` | Body `{ workspaceId, note }`, at most 200 characters |
+| `DELETE` | `/liked-videos/:id?workspaceId=` | `204` |
+
+`400` with `VIDEO_INVALID`, `VIDEO_NOT_FOUND` or `LIKED_LIMIT` is about the video you gave. Audit events: `liked_video.added` and `liked_video.removed`.
 
 ## Execution history and debugging
 
@@ -414,7 +427,7 @@ These are for the worker and the media worker only. They require `X-Internal-Tok
 | `POST` | `/internal/external-actions` | Create or update an external action record |
 | `POST` | `/internal/clickup/tasks` | `{ runId, stepId?, approvalId?, tasks }`. The ticket plan as ClickUp tasks (`ref`, `name`, `description?`, `parentRef?`, `points?`, `tags?`; refs unique, a parent is a task without a parent). With the `clickup.create_tasks` policy on and no approval given, answers `{ status: 'needs_approval' }` and writes nothing. With an approved `approvalId` for this run it sends once per run, step and batch, and answers `{ status: 'done' \| 'partial', listId, results, error? }`. Calling again sends only the tasks that failed. A policy-off workspace needs no `approvalId`. `403` for an approval that is pending, rejected or another run's. `422` with the reason when n8n or `CLICKUP_LIST_ID` is not set |
 | `POST` | `/internal/youtube/read` | `{ runId, input: { channel?, videos?, maxVideos? } }`, for the agents' `youtube_read`. Counts against the run's `YOUTUBE_RUN_UNITS`. `422` with the reason when YouTube can't be read |
-| `POST` | `/internal/vidiq/read` | `{ runId, input }`, where `input` is `{ tool: 'keywords', keyword, mode? }` or `{ tool: 'outliers', keyword, contentType? }`. Counts against the run's `VIDIQ_RUN_CREDITS`. `422` `VIDIQ_NOT_CONFIGURED` or `VIDIQ_FAILED` with the reason |
+| `POST` | `/internal/vidiq/read` | `{ runId, input }`, where `input` is `{ tool: 'keywords', keyword, mode? }`, `{ tool: 'outliers', keyword, contentType? }` or `{ tool: 'title_score', title, contentType? }`. Counts against the run's `VIDIQ_RUN_CREDITS`. `422` `VIDIQ_NOT_CONFIGURED` or `VIDIQ_FAILED` with the reason |
 | `POST` | `/internal/assets` | `{ source, sourceRef, storageUri, mimeType?, sizeBytes, sha256 }`. Answers `{ id }`. Idempotent on `source` + `sourceRef` + `sha256` (migration 011): a retry returns the same row, and an edited Drive file is a new one |
 | `POST` | `/internal/integrations/google_drive/health` | `{ health: 'healthy' \| 'needs_reauth', reason? }`, from the media worker. Updates `integrations`. Sends one notification through n8n when it turns to `needs_reauth`, and another only after it has been healthy and failed again. `204` |
 

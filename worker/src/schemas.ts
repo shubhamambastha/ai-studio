@@ -52,13 +52,14 @@ export const research = z.object({
       note: z.string().optional(),
     }),
   ),
-  gaps: z.array(z.string()).max(10),
+  gaps: z.array(z.string()).max(10).describe('The 10 clearest at most'),
   summary: z.string().max(1000),
   sources,
 });
 
 export const script = z.object({
   title: z.string().max(100),
+  titleScore: z.object({ title: z.string(), score: z.number().min(0).max(100) }).optional(), // vidIQ's estimate. Holds its title, which may have changed since
   outline: z.array(z.object({ section: z.string(), purpose: z.string().max(200), beats: z.array(z.string()).min(1).max(6) })).min(3).max(10),
   script: z.array(z.object({ section: z.string(), text: z.string(), sourceIds: z.array(z.string()).optional() })),
   wordCount: z.number().int(),

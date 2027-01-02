@@ -35,9 +35,12 @@ test('rising sends a niche, outliers go to their own tool, and no other tool can
   const e = { apiKey: 'k', fetchImpl: s.fetchImpl };
   await vidiqRead(e, 'run-2', vidiqInput.parse({ tool: 'keywords', keyword: 'budget nas', mode: 'rising' }));
   await vidiqRead(e, 'run-2', vidiqInput.parse({ tool: 'outliers', keyword: 'budget nas' }));
+  await vidiqRead(e, 'run-2', vidiqInput.parse({ tool: 'title_score', title: 'I built a NAS for $90' }));
+  await assert.rejects(vidiqRead(e, 'run-2', vidiqInput.parse({ tool: 'title_score', title: 'Another title' })), /15 of 15 credits/); // three lookups a run
   assert.deepEqual(s.calls().map((c) => c.body.params), [
     { name: 'vidiq_keyword_research', arguments: { mode: 'rising', niche: 'budget nas', limit: 20 } },
     { name: 'vidiq_outliers', arguments: { keyword: 'budget nas', contentType: 'long', limit: 10 } },
+    { name: 'vidiq_score_title', arguments: { title: 'I built a NAS for $90', type: 'long' } },
   ]);
   assert.equal(vidiqInput.safeParse({ tool: 'vidiq_social_post_publish', keyword: 'abc' }).success, false);
 });

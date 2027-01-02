@@ -66,12 +66,13 @@ services:
       N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
       CLICKUP_LIST_ID: ${CLICKUP_LIST_ID:-}
-      # Read-only key for public YouTube data: the Competitors page, and youtube_read for the agents.
+      # Read-only key for public YouTube data: the Inspiration page, and youtube_read for the agents.
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       YOUTUBE_RUN_UNITS: ${YOUTUBE_RUN_UNITS:-100}
-      # vidIQ keyword and outlier data, for vidiq_keywords and vidiq_outliers.
+      YOUTUBE_SCORES: ${YOUTUBE_SCORES:-off}
+      # vidIQ keyword, outlier and title data, for the agents' vidiq_ tools.
       VIDIQ_API_KEY: ${VIDIQ_API_KEY:-}
-      VIDIQ_RUN_CREDITS: ${VIDIQ_RUN_CREDITS:-20}
+      VIDIQ_RUN_CREDITS: ${VIDIQ_RUN_CREDITS:-15}
       # Google Drive (part 8): the API writes this encrypted file when you authorize in Settings, and the media worker reads it.
       DRIVE_CREDENTIALS_FILE: /secrets/drive/credentials.enc
       DRIVE_CREDENTIAL_KEY: ${DRIVE_CREDENTIAL_KEY:-}

@@ -77,6 +77,7 @@ Produced by Scriptwriter. Stored with kind `script`.
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `title` | string | yes | Max 100 characters |
+| `titleScore` | object | no | vidIQ's estimate: `{ title, score }`, 0 to 100. `title` is the one that was scored |
 | `outline` | array | yes | 3 to 10 sections |
 | `outline[].section` | string | yes | Name, for example "Hook" or "Demo" |
 | `outline[].purpose` | string | yes | Max 200 characters |

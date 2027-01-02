@@ -1,18 +1,18 @@
-// vidIQ's MCP server, read-only (docs/integrations.md). Behind the agents' `vidiq_keywords` and `vidiq_outliers`, and the test in Settings.
-// Only the three tools named here can be called: vidIQ's server also has paid generation and writes, which no agent may reach.
+// vidIQ's MCP server, read-only (docs/integrations.md). Behind the agents' `vidiq_keywords`, `vidiq_outliers` and `vidiq_title_score`, and the test in Settings.
+// Only the four tools named here can be called: vidIQ's server also has paid generation and writes, which no agent may reach.
 // A research call costs 5 credits of the owner's monthly plan, so each run has a budget and answers are cached for a day, in memory only.
 import { z } from 'zod';
 
 const MCP_URL = 'https://mcp.vidiq.com/mcp';
 const PROTOCOL = '2025-06-18';
 const CALL_CREDITS = 5; // vidIQ's tool descriptions, read 2027-01-01
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = 15;
 const TTL_MS = 24 * 3600 * 1000;
 const MAX_CHARS = 20_000; // what one answer may add to an agent's prompt
 
 export interface VidiqEnv {
   apiKey: string;
-  limitCredits?: number; // per run, default 20
+  limitCredits?: number; // per run, default 15
   fetchImpl?: typeof fetch;
   now?: () => number;
 }
@@ -22,6 +22,7 @@ const keyword = z.string().trim().min(2).max(150);
 export const vidiqInput = z.discriminatedUnion('tool', [
   z.object({ tool: z.literal('keywords'), keyword, mode: z.enum(['research', 'questions', 'rising']).default('research') }),
   z.object({ tool: z.literal('outliers'), keyword, contentType: z.enum(['long', 'short']).default('long') }),
+  z.object({ tool: z.literal('title_score'), title: z.string().trim().min(1).max(200), contentType: z.enum(['long', 'short']).default('long') }),
 ]);
 export type VidiqInput = z.infer<typeof vidiqInput>;
 
@@ -81,6 +82,7 @@ async function callTool(e: VidiqEnv, name: string, args: object): Promise<string
 
 function toolCall(i: VidiqInput): [string, object] {
   if (i.tool === 'outliers') return ['vidiq_outliers', { keyword: i.keyword, contentType: i.contentType, limit: 10 }];
+  if (i.tool === 'title_score') return ['vidiq_score_title', { title: i.title, type: i.contentType }];
   // "rising" takes a niche, not a seed keyword.
   return ['vidiq_keyword_research', { mode: i.mode, [i.mode === 'rising' ? 'niche' : 'keyword']: i.keyword, limit: 20 }];
 }

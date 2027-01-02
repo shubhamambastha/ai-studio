@@ -13,8 +13,8 @@
 | Integration | Used for | Phase | Connects through | Main limit |
 |---|---|---|---|---|
 | Anthropic, OpenAI, Google Gemini | Agent reasoning, embeddings | MVP | Worker, via LangChain.js | Provider spend caps and rate limits |
-| YouTube Data API | Competitor reads, channel and video metadata | MVP | API: the Competitors page, and the worker's `youtube_read` tool | Daily quota per Google Cloud project |
-| vidIQ | Keyword demand and breakout videos for the YouTube agents | MVP | API: the worker's `vidiq_keywords` and `vidiq_outliers` tools | 5 credits a lookup, from your vidIQ plan |
+| YouTube Data API | Competitor reads, channel and video metadata | MVP | API: the Inspiration page, and the worker's `youtube_read` tool | Daily quota per Google Cloud project |
+| vidIQ | Keyword demand and breakout videos for the YouTube agents | MVP | API: the worker's `vidiq_keywords`, `vidiq_outliers` and `vidiq_title_score` tools | 5 credits a lookup, from your vidIQ plan |
 | Web search | Current facts for research agents | MVP | Worker tool | Provider or search API limits. Decided: start with the provider's built-in search |
 | ClickUp | Product tickets | MVP | n8n, with approval | 100 requests per minute per token on lower plans |
 | Telegram | Notifications | MVP | n8n | Per-chat and bulk send limits |
@@ -42,11 +42,18 @@
 - Every call costs at least 1 unit, including invalid ones.
 
 **What this means for the design:**
-- Prefer reading a known channel's uploads (channel and playlist reads, then `videos.list` for details) over search queries. Only the owner's channel search on the Competitors page uses `search.list`. Agents never do.
+- Prefer reading a known channel's uploads (channel and playlist reads, then `videos.list` for details) over search queries. Only the owner's channel search on the Inspiration page uses `search.list`. Agents never do.
 - The API holds the key and caches answers in memory for a day, shared by the page and every run.
 - Each run has a quota budget. The competitor step stops and reports when it would exceed it.
 
-**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data. Two rules shape the Competitors page: data may be kept for at most 30 days without a refresh, so only channel names are saved and videos are read live; and apps may not make new metrics from YouTube's data, so videos are sorted by YouTube's own view count and there is no "outlier score".
+**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data. Data may be kept for at most 30 days without a refresh, so only channel names, video IDs and the owner's notes are saved, and videos are read live.
+
+**Boom scores:** YouTube bans new metrics made from its data, except for analytics tools it has approved under an amendment to the Developer Policies ([derived metrics policy](https://developers.google.com/youtube/terms/derived-metrics-policy), read 2027-01-02). It then allows scores and ratios that are clearly told apart from YouTube's own figures. So the Inspiration page's boom score, views per subscriber and engagement are off by default. To switch them on:
+1. Apply with YouTube's [audit form](https://support.google.com/youtube/contact/yt_api_form), which holds the amendment in section 5 under "Analytics & Reporting". It is a full compliance review, and YouTube decides whether the use qualifies (form read 2027-01-02). It asks for your legal name and address, the Google Cloud project number, an `https://` address for the app, a public privacy policy, and screenshots of both and of the terms of service. An app that isn't public also needs a screencast.
+2. Once YouTube has approved it, set `YOUTUBE_SCORES=on` in `.env`.
+3. Run `docker compose up -d api`.
+
+How each figure is calculated is in `api/src/youtube/boom.ts`.
 
 **Setup:** create a Google Cloud project, enable the YouTube Data API v3, and create an API key restricted to that API. Put the key in `YOUTUBE_API_KEY`. Request a quota extension only if you need one. `YOUTUBE_RUN_UNITS` (default 100) caps what one run may spend. Built 2026-11-29, moved into the API 2026-12-25. Not yet checked with a real key.
 
@@ -58,11 +65,11 @@
 
 **Purpose:** data the YouTube API doesn't give: search volume, competition, rising keywords, and videos that beat their channel's usual views.
 
-**How it connects:** the API calls vidIQ's MCP server (`https://mcp.vidiq.com/mcp`) with an API key. vidIQ also offers sign-in (OAuth), but a key is simpler and can't publish posts or change YouTube videos (vidIQ's MCP page, read 2027-01-01). It can still run paid tools, so the API only ever calls three: `vidiq_keyword_research`, `vidiq_outliers`, and the free `vidiq_balance` behind **Test connection**.
+**How it connects:** the API calls vidIQ's MCP server (`https://mcp.vidiq.com/mcp`) with an API key. vidIQ also offers sign-in (OAuth), but a key is simpler and can't publish posts or change YouTube videos (vidIQ's MCP page, read 2027-01-01). It can still run paid tools, so the API only ever calls four: `vidiq_keyword_research`, `vidiq_outliers`, `vidiq_score_title`, and the free `vidiq_balance` behind **Test connection**.
 
-**Credits:** each lookup costs 5 credits. `VIDIQ_RUN_CREDITS` (default 20) caps one run, and answers are cached in memory for a day.
+**Credits:** each lookup costs 5 credits. `VIDIQ_RUN_CREDITS` (default 15, which is three lookups) caps one run, and answers are cached in memory for a day.
 
-**Terms:** vidIQ's terms (effective 2026-10-19) allow use through its MCP server as documented, and forbid reselling or redistributing the data. YouTube data that comes through it still follows YouTube's terms, including storage limits. Agents may quote figures in an artifact, named as vidIQ's. Raw answers are never saved. The breakout score is vidIQ's own, and the Competitors page still shows none.
+**Terms:** vidIQ's terms (effective 2026-10-19) allow use through its MCP server as documented, and forbid reselling or redistributing the data. YouTube data that comes through it still follows YouTube's terms, including storage limits. Agents may quote figures in an artifact, named as vidIQ's. Raw answers are never saved. The breakout and title scores are vidIQ's own, and only agents use them. The Inspiration page never spends credits.
 
 **Setup:** create a key at `app.vidiq.com/account/settings/mcp`, set `VIDIQ_API_KEY`, run the migrations, and restart the API and the worker. Built 2027-01-01 and checked the same day with a real key: one keyword and one outlier lookup from the worker, 5 credits each.
 

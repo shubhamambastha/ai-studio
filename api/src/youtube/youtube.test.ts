@@ -64,8 +64,8 @@ test('parses channel and video references and durations, and decodes names from 
   for (const s of ['@हिन्दी', `https://youtube.com/${encodeURIComponent('@हिन्दी')}`]) assert.deepEqual(parseChannelRef(s), { forHandle: '@हिन्दी' }, s);
   for (const s of [`https://youtube.com/channel/${UC}`, UC]) assert.deepEqual(parseChannelRef(s), { id: UC }, s);
   for (const s of ['https://evil.test/@homelab', 'https://notyoutube.com/@homelab', 'https://www.youtube.com/c/oldname', 'Home Lab', 'https://youtube.com/%E0%A4%A']) assert.equal(parseChannelRef(s), null, s);
-  for (const v of ['dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', 'https://youtube.com/shorts/dQw4w9WgXcQ']) assert.equal(parseVideoId(v), 'dQw4w9WgXcQ', v);
-  assert.equal(parseVideoId('https://evil.test/watch?v=dQw4w9WgXcQ'), null);
+  for (const v of ['dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', 'https://youtube.com/shorts/dQw4w9WgXcQ', 'youtu.be/dQw4w9WgXcQ?si=x', 'm.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ']) assert.equal(parseVideoId(v), 'dQw4w9WgXcQ', v);
+  for (const v of ['https://evil.test/watch?v=dQw4w9WgXcQ', 'youtube.com/@homelab', 'Home Lab', 'https://youtube.com/watch']) assert.equal(parseVideoId(v), null, v);
   assert.deepEqual([durationSeconds('PT45S'), durationSeconds('PT10M'), durationSeconds('P1DT1H'), durationSeconds('bad')], [45, 600, 90000, undefined]);
   assert.equal((await searchChannels({ apiKey: 'k', fetchImpl: fakeYouTube().fetchImpl }, 'tom'))[0].title, "Tom & Jerry's");
 });
@@ -98,4 +98,51 @@ test('the saved list: a channel is added once, bad ones are explained, videos co
   const r = await service.videos('c1', 'ws');
   assert.deepEqual(r.videos.map((v) => v.viewCount), [9000, 10]);
   await assert.rejects(service.videos('ghost', 'ws'), NotFoundException);
+});
+
+test('liked videos: saved once, scored against their own channel, and one bad channel or deleted video never hides the rest', async (t) => {
+  const good = 'UC' + 'g'.repeat(22), bad = 'UC' + 'b'.repeat(22);
+  const id = (c: string) => c.repeat(11);
+  const gone = new Set<string>();
+  t.mock.method(globalThis, 'fetch', (async (url: string) => {
+    const u = new URL(url);
+    const ok = (items: unknown[]) => new Response(JSON.stringify({ items }));
+    if (u.pathname.endsWith('/channels')) return u.searchParams.get('id') === bad ? new Response('{}', { status: 500 }) : ok([{ id: good, snippet: { title: 'Good' }, statistics: { subscriberCount: '1000' }, contentDetails: { relatedPlaylists: { uploads: 'UUg' } } }]);
+    if (u.pathname.endsWith('/playlistItems')) return ok(['1', '2', '3', '4', '5'].map((c) => ({ contentDetails: { videoId: id(c) } })));
+    return ok(u.searchParams.get('id')!.split(',').filter((v) => !gone.has(v)).map((v) => ({
+      id: v, snippet: { title: v, channelId: v === id('9') ? bad : good, publishedAt: '2026-01-01T00:00:00Z' }, contentDetails: { duration: 'PT10M' },
+      statistics: { viewCount: v === id('1') ? '500' : '100', likeCount: '4', commentCount: '1' },
+    })));
+  }) as unknown as typeof fetch);
+  const saved: any[] = [];
+  const query = async (sql: string, p: any[] = []) => {
+    if (/from workspaces/.test(sql)) return { rowCount: p[0] === 'ws' ? 1 : 0, rows: [] };
+    if (/^insert into liked_videos/.test(sql)) { const r = { id: `l${saved.length}`, videoId: p[1], note: '' }; saved.push(r); return { rows: [r] }; }
+    if (/^update liked_videos/.test(sql)) { const r = saved.find((x) => x.id === p[0]); if (r) r.note = p[2]; return { rows: r ? [r] : [] }; }
+    return { rows: /from liked_videos/.test(sql) ? saved : [], rowCount: saved.length };
+  };
+  const service = new YouTubeService({ query, connect: async () => ({ query, release() {} }) } as never);
+  config.youtube.apiKey = 'k';
+  config.youtube.scores = true;
+  t.after(() => { config.youtube.scores = false; });
+
+  await assert.rejects(service.like({ workspaceId: 'ws', video: 'youtube.com/@homelab' }), /video link/);
+  gone.add(id('0'));
+  await assert.rejects(service.like({ workspaceId: 'ws', video: id('0') }), /no public video/);
+  for (const v of [id('9'), `youtu.be/${id('1')}`, id('1'), id('8')]) await service.like({ workspaceId: 'ws', video: v });
+  assert.equal(saved.length, 3);
+  await service.editLiked('l1', { workspaceId: 'ws', note: 'the opening' });
+  await assert.rejects(service.editLiked('nope', { workspaceId: 'ws', note: '' }), NotFoundException);
+
+  gone.add(id('8'));
+  const r: any = await service.liked('ws');
+  const by = Object.fromEntries(r.videos.map((v: any) => [v.id[0], v]));
+  assert.deepEqual([r.videos[0].id, by[1].boomScore, by[1].viewsPerSubscriber, by[1].engagementRate, by[1].note, by[1].subscriberCount], [id('1'), 5, 0.5, 0.01, 'the opening', 1000]);
+  assert.deepEqual([by[9].viewCount, by[9].boomScore], [100, undefined]);
+  assert.deepEqual([by[8].unavailable, by[8].likedId], [true, 'l2']);
+
+  config.youtube.scores = false; // without the owner's yes, no figure of ours is sent
+  const plain: any = await service.liked('ws');
+  assert.equal(plain.videos.find((v: any) => v.id === id('1')).subscriberCount, 1000);
+  assert.ok(plain.scores === false && plain.videos.every((v: any) => !('boomScore' in v) && !('viewsPerSubscriber' in v)));
 });

@@ -122,9 +122,9 @@ The regression suite (see [testing.md](../testing.md)) includes these scenarios,
 
 ## Ideas from competitor videos
 
-`youtube.competitor_ideas` (version 1) uses the same agents, but studies videos before it proposes ideas. It starts from the Competitors page.
+`youtube.competitor_ideas` (version 1) uses the same agents, but studies videos before it proposes ideas. It starts from the Inspiration page.
 
-**Input:** `videos` (1 to 5 YouTube links, required), `targetMinutes` (1 to 30, default 10), `topic` (optional focus), `notes` (optional).
+**Input:** `videos` (1 to 5 YouTube links, required), `targetMinutes` (1 to 30, default 10), `topic` (optional focus), `notes` (optional, up to 2,000 characters; the page fills in the owner's note on each video and its boom score).
 
 ```mermaid
 flowchart LR

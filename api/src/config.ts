@@ -17,8 +17,9 @@ export const config = {
   defaultRunBudgetUsd: DEFAULT_RUN_BUDGET_USD,
   maxRunBudgetUsd: MAX_RUN_BUDGET_USD,
   configuredProviders: new Set(CONFIGURED_PROVIDERS.split(',').map((p) => p.trim()).filter(Boolean)),
-  // Public YouTube data for the Competitors page and the agents' youtube_read. An empty key switches both off.
-  youtube: { apiKey: (process.env.YOUTUBE_API_KEY ?? '').trim(), runUnits: Number(process.env.YOUTUBE_RUN_UNITS) || undefined },
+  // Public YouTube data for the Inspiration page and the agents' youtube_read. An empty key switches both off.
+  // scores: the studio's own boom scores. Off until YouTube has approved them (docs/integrations.md).
+  youtube: { apiKey: (process.env.YOUTUBE_API_KEY ?? '').trim(), runUnits: Number(process.env.YOUTUBE_RUN_UNITS) || undefined, scores: process.env.YOUTUBE_SCORES?.trim() === 'on' },
   // vidIQ keyword and outlier data for the agents. An empty key switches both tools off. runCredits is what one run may spend.
   vidiq: { apiKey: (process.env.VIDIQ_API_KEY ?? '').trim(), runCredits: Number(process.env.VIDIQ_RUN_CREDITS) || undefined },
   // Webhooks on your own n8n server (part 6). An empty URL or secret makes every call to n8n fail with a clear error.

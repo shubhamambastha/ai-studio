@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const tabs = [{ title: "Overview", href: "/youtube" }, { title: "Analytics", href: "/youtube/analytics" }, { title: "Competitors", href: "/youtube/competitors" }] as const;
+const tabs = [{ title: "Overview", href: "/youtube" }, { title: "Analytics", href: "/youtube/analytics" }, { title: "Inspiration", href: "/youtube/inspiration" }] as const;
 
 /** The parts of the YouTube workspace. Each keeps its own address, so Back and links work. */
 export const YouTubeTabs = ({ current }: { current: (typeof tabs)[number]["href"] }) => (

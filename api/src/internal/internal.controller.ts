@@ -107,7 +107,7 @@ export class InternalController {
     return this.youtube.readForRun(body.runId, body.input);
   }
 
-  /** The agents' `vidiq_keywords` and `vidiq_outliers`. The key, the cache and the run's credit budget are here. */
+  /** The agents' `vidiq_` tools. The key, the cache and the run's credit budget are here. */
   @Post('vidiq/read')
   @HttpCode(200)
   vidiqRead(@Body({ schema: s.vidiqReadBody }) body: s.VidiqRead) {
