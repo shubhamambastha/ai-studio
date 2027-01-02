@@ -17,7 +17,7 @@
 
 ## Navigation
 
-**Desktop:** a left sidebar with Dashboard, the three workspaces (YouTube, Instagram, Products), Approvals with a count badge, Artifacts, Memory, Audit log, and Settings. A top bar shows the current workspace and a bell for new approvals and failures.
+**Desktop:** a left sidebar with Dashboard, the three workspaces (YouTube, Instagram, Products), Approvals with a count badge, Artifacts, Memory, Audit log, and Settings. The button at the left of the top bar (or Cmd/Ctrl+B) slides the sidebar down to icons and back; the choice is remembered on the device. A top bar shows the current workspace and a bell for new approvals and failures.
 
 **Phone:** a bottom bar with Home, Approvals (with a badge), Runs, and More. More holds Artifacts, Memory, Audit log, and Settings.
 
@@ -71,7 +71,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Purpose:** how the channel did in the last 28 days.
 - **Shows:** sample data only, labelled on the screen, until the channel is connected. Subscribers, views, watch time and revenue with their change; views per day; views per hour for the last 48 hours, which keep moving; the top videos. Numbers use lakh and crore.
 - **Actions:** read a day on the chart by pointing or with the arrow keys; show the chart as a table.
-- **Layout:** the sidebar shrinks to icons on this screen.
+- **Layout:** the sidebar starts as icons on this screen. Opening it here does not change the choice for other screens.
 - **Motion:** figures count up and the line draws once. With reduced motion, both appear finished.
 
 ### 4. Agents

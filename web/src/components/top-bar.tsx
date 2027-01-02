@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { workspaceFor } from "@/lib/nav";
 import { useNotices } from "@/lib/notifications";
@@ -12,12 +12,13 @@ import { useNotices } from "@/lib/notifications";
 // Shows the current workspace and a bell for new approvals and failures.
 export function TopBar() {
   const pathname = usePathname();
+  const { isMobile, open, openMobile } = useSidebar();
   const { items: notices, ready, failed } = useNotices();
   const count = notices.length;
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-4 glass border-b px-(--screen-margin)">
-      <SidebarTrigger className="-ml-2 md:hidden" />
+      <SidebarTrigger className="-ml-2 not-hover:aria-expanded:bg-transparent" aria-expanded={isMobile ? openMobile : open} />
       <span className="mr-auto font-semibold">{workspaceFor(pathname)}</span>
       <ThemeToggle />
       <DropdownMenu>

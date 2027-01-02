@@ -24,7 +24,7 @@ export const nav: NavItem[] = [
 // A nav item is active on its own page and on every page under it (for example /agents/ag1 under /agents).
 export const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
-// Screens where the sidebar shrinks to icons, to leave room for charts.
+// Screens where the sidebar starts as icons, to leave room for charts.
 export const isSlim = (pathname: string) => isActive(pathname, "/youtube/analytics");
 
 // The workspace shown in the top bar, from the current page. Nothing on pages that cover them all.

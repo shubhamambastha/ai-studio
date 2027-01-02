@@ -11,17 +11,17 @@ import {
 import { BrandIcon } from "@/components/brand-icon";
 import { ModelStatus } from "@/components/model-status";
 import { logout } from "@/lib/auth";
-import { isActive, isSlim, nav } from "@/lib/nav";
+import { isActive, nav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { usePendingApprovals } from "@/lib/workspaces";
 
-// A 44px square with the icon in the middle
-const iconOnly = "justify-center group-data-[collapsible=icon]:size-11!";
+// A 44px square. The padding matches the open sidebar, so icons stay still while it slides.
+const iconOnly = "group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-2!";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
-  const slim = isSlim(pathname) && !isMobile; // icons only; a phone opens the full menu
+  const { isMobile, open, setOpenMobile } = useSidebar();
+  const slim = !open && !isMobile; // icons only; a phone opens the full menu
   const close = () => setOpenMobile(false);
   const router = useRouter();
   const pending = usePendingApprovals();
@@ -33,10 +33,10 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible={slim ? "icon" : "offcanvas"}>
-      <SidebarHeader className={cn("flex-row items-center gap-2 p-4", slim && "justify-center px-0")}>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="flex-row items-center gap-2 overflow-hidden p-4">
         <Layers className="size-8 shrink-0 text-sidebar-primary" />
-        <div className={slim ? "sr-only" : "text-headline"}>AI Studio</div>
+        <div className={slim ? "sr-only" : "text-headline whitespace-nowrap"}>AI Studio</div>
       </SidebarHeader>
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         <SidebarMenu className="p-2">
@@ -49,7 +49,7 @@ export function AppSidebar() {
                 isActive={isActive(pathname, href)}
                 render={<Link href={href} onClick={close} />}
               >
-                <Icon /> {slim ? <span className="sr-only">{title}</span> : title}
+                <Icon /> <span className={slim ? "sr-only" : undefined}>{title}</span>
               </SidebarMenuButton>
               {href === "/approvals" && pending ? <SidebarMenuBadge className="bg-primary text-primary-foreground group-data-[collapsible=icon]:top-0! group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground">{pending}</SidebarMenuBadge> : null}
               {/* No room for a sub-list in the slim bar, so its places become icons of their own */}
@@ -76,7 +76,7 @@ export function AppSidebar() {
         {!slim && <ModelStatus />}
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Sign out" className={cn("text-sidebar-foreground/70", slim && iconOnly)} onClick={() => void signOut()}><LogOut /> {slim ? <span className="sr-only">Sign out</span> : "Sign out"}</SidebarMenuButton>
+            <SidebarMenuButton tooltip="Sign out" className={cn("text-sidebar-foreground/70", slim && iconOnly)} onClick={() => void signOut()}><LogOut /> <span className={slim ? "sr-only" : undefined}>Sign out</span></SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
