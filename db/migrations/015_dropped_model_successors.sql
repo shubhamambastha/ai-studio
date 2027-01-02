@@ -1,7 +1,7 @@
 -- 014 left six OpenRouter models that models.json no longer offers without a successor. Move whatever still uses one:
 -- the picked model, agents, and the snapshots of past runs (so a run waiting for approval can resume).
 -- Same vendor where the list still has one, otherwise the nearest listed model by price. Direct-provider agents are untouched.
-create function pg_temp.successor(m text) returns text language sql immutable as $$
+create or replace function pg_temp.successor(m text) returns text language sql immutable as $$
   select case m
     when 'anthropic/claude-fable-5.2' then 'anthropic/claude-opus-5.6'
     when 'openai/gpt-6.3-astra' then 'openai/gpt-6.2-sol'
