@@ -83,6 +83,26 @@ const FACTORIES: Record<string, (e: ToolEnv) => StructuredToolInterface | undefi
         'Watch one public YouTube video and get notes on its hook, structure, key points, delivery and gaps. It costs money for every minute of video, so watch only videos the input names, once each.' + UNTRUSTED,
       schema: z.object({ videoId: z.string().regex(/^[\w-]{11}$/).describe('The 11-character ID, as in youtube.com/watch?v=ID') }),
     }),
+  vidiq_keywords: (e) =>
+    e.research?.vidiq
+      ? tool(async (input) => JSON.stringify(await e.api.vidiqRead({ runId: e.runId, input: { tool: 'keywords', ...input } })), {
+          name: 'vidiq_keywords',
+          description:
+            'Look up what people search for on YouTube, from vidIQ: search volume, competition and related keywords. `research` measures a phrase, `questions` lists questions people ask about it, and `rising` lists growing searches in a niche. ' +
+            'Each run can afford about four vidIQ calls, so ask once or twice.' + UNTRUSTED,
+          schema: z.object({ keyword: z.string().min(2).max(150).describe('A phrase, or for `rising` a niche in 2 to 4 words'), mode: z.enum(['research', 'questions', 'rising']).optional() }),
+        })
+      : undefined,
+  vidiq_outliers: (e) =>
+    e.research?.vidiq
+      ? tool(async (input) => JSON.stringify(await e.api.vidiqRead({ runId: e.runId, input: { tool: 'outliers', ...input } })), {
+          name: 'vidiq_outliers',
+          description:
+            "Find YouTube videos on a topic that got far more views than their channel usually gets, from vidIQ. The breakout score is vidIQ's own estimate. " +
+            'Each run can afford about four vidIQ calls, so ask once.' + UNTRUSTED,
+          schema: z.object({ keyword: z.string().min(2).max(150), contentType: z.enum(['long', 'short']).optional() }),
+        })
+      : undefined,
   transcript_read: (e) =>
     tool(
       async ({ artifactId, offset }) => {

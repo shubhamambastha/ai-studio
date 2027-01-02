@@ -69,6 +69,9 @@ services:
       # Read-only key for public YouTube data: the Competitors page, and youtube_read for the agents.
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       YOUTUBE_RUN_UNITS: ${YOUTUBE_RUN_UNITS:-100}
+      # vidIQ keyword and outlier data, for vidiq_keywords and vidiq_outliers.
+      VIDIQ_API_KEY: ${VIDIQ_API_KEY:-}
+      VIDIQ_RUN_CREDITS: ${VIDIQ_RUN_CREDITS:-20}
       # Google Drive (part 8): the API writes this encrypted file when you authorize in Settings, and the media worker reads it.
       DRIVE_CREDENTIALS_FILE: /secrets/drive/credentials.enc
       DRIVE_CREDENTIAL_KEY: ${DRIVE_CREDENTIAL_KEY:-}
@@ -128,6 +131,7 @@ services:
       # Research tools. web_search goes through OpenRouter with the key above. Without them, youtube_read and web_fetch are unavailable to agents.
       # The API holds the YouTube key and reads for the agents. The worker only needs to know whether there is one.
       YOUTUBE_ENABLED: ${YOUTUBE_API_KEY:+1}
+      VIDIQ_ENABLED: ${VIDIQ_API_KEY:+1}
       FETCH_ALLOWED_HOSTS: ${FETCH_ALLOWED_HOSTS:-}
     depends_on:
       db:

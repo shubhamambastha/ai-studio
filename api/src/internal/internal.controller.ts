@@ -107,6 +107,13 @@ export class InternalController {
     return this.youtube.readForRun(body.runId, body.input);
   }
 
+  /** The agents' `vidiq_keywords` and `vidiq_outliers`. The key, the cache and the run's credit budget are here. */
+  @Post('vidiq/read')
+  @HttpCode(200)
+  vidiqRead(@Body({ schema: s.vidiqReadBody }) body: s.VidiqRead) {
+    return this.integrations.readVidiq(body.runId, body.input);
+  }
+
   @Post('assets')
   registerAsset(@Body({ schema: s.registerAsset }) body: s.RegisterAsset) {
     return this.repo.registerAsset(body);

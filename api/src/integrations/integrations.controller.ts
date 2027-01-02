@@ -35,6 +35,7 @@ export class IntegrationsController {
   @HttpCode(200)
   test(@Param('provider') provider: string) {
     if (provider === DRIVE) return this.svc.testDrive();
+    if (provider === 'vidiq') return this.svc.testVidiq();
     if (provider === 'clickup' || provider === 'notifications') return { ok: false, message: 'This one is checked when it is used. The status above shows the last result.' };
     throw new NotFoundException('Integration not found');
   }

@@ -219,6 +219,20 @@ describe('transcript_read and tool availability', () => {
     expect(msgs).toEqual(['Not a transcript in this workspace', 'Not a transcript in this workspace']);
   });
 
+  it('offers the vidIQ tools only with a key, and sends them to the API with the run', async () => {
+    const a = api();
+    const names = ['vidiq_keywords', 'vidiq_outliers'];
+    expect(makeTools(names, env(a, { research: { youtube: true, fetchHosts: [] } })).unavailable).toEqual(names);
+    const e = env(a, { research: { youtube: false, vidiq: true, fetchHosts: [] } });
+    const { tools } = makeTools(names, e);
+    expect(JSON.parse(await tools[0].invoke({ keyword: 'home server', mode: 'rising' }))).toMatchObject({ untrusted: true });
+    await tools[1].invoke({ keyword: 'home server' });
+    expect(a.vidiqCalls).toEqual([
+      { runId: e.runId, input: { tool: 'keywords', keyword: 'home server', mode: 'rising' } },
+      { runId: e.runId, input: { tool: 'outliers', keyword: 'home server' } },
+    ]);
+  });
+
   it('gives an agent a tool only when it is set up, and only when the agent lists it', () => {
     const a = api();
     const all = ['web_search', 'web_fetch', 'youtube_read', 'video_watch', 'transcript_read'];

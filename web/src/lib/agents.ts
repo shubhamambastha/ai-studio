@@ -16,6 +16,8 @@ export const tools = [
   { id: "web_fetch", label: "Fetch a web page", effect: "Reads one page from an allowed site." },
   { id: "youtube_read", label: "Read YouTube", effect: "Reads channel and video details from YouTube." },
   { id: "video_watch", label: "Watch YouTube videos", effect: "Has Gemini watch a public video. Costs money for every minute of video." },
+  { id: "vidiq_keywords", label: "Research keywords (vidIQ)", effect: "Looks up YouTube search demand. Costs 5 vidIQ credits each time." },
+  { id: "vidiq_outliers", label: "Find breakout videos (vidIQ)", effect: "Finds videos that beat their channel's usual views. Costs 5 vidIQ credits each time." },
   { id: "transcript_read", label: "Read transcripts", effect: "Reads a transcript saved in this run." },
   { id: "drive_list", label: "List Drive footage", effect: "Lists files in the footage folder. Read-only." },
   { id: "clickup_propose", label: "Propose ClickUp tasks", effect: "Prepares tasks. They are created only after you approve.", external: true },

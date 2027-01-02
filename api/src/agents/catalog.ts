@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 // Keep in sync with the tool catalog in docs/agents.md. Names the worker has not built yet are still allowed here.
 export const TOOLS = [
-  'memory_read', 'artifact_read', 'web_search', 'web_fetch', 'youtube_read', 'video_watch', 'transcript_read',
+  'memory_read', 'artifact_read', 'web_search', 'web_fetch', 'youtube_read', 'video_watch', 'vidiq_keywords', 'vidiq_outliers', 'transcript_read',
   'drive_list', 'clickup_propose', 'drive_propose_upload', 'notify_propose',
 ] as const;
 

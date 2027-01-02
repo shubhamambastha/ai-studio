@@ -105,6 +105,11 @@ export class FakeApi implements InternalApi {
   async youtubeRead(a: { input: { videos?: string[] } }) {
     return { videos: this.youtube.videos.filter((v) => a.input.videos?.some((x) => x.includes(v.id))) };
   }
+  vidiqCalls: unknown[] = [];
+  async vidiqRead(a: unknown) {
+    this.vidiqCalls.push(a);
+    return { source: 'vidIQ', untrusted: true, data: '' };
+  }
   async recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }) {
     this.modelCalls.push(r);
   }

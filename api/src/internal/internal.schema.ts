@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PROVIDERS } from '../agents/catalog.js';
 import { STATUSES } from '../runs/runs.schema.js';
+import { vidiqInput } from '../vidiq/vidiq.js';
 
 // Bodies from the worker (worker/src/api.ts is the typed source). Unknown keys are dropped, not rejected,
 // so a newer worker can send an extra field to an older API. `any` is a JSON value the API stores as it is.
@@ -79,6 +80,9 @@ export const youtubeRead = z.object({
     .refine((i) => i.channel || i.videos?.length, { message: 'Give a channel or at least one video' }),
 });
 
+export const vidiqReadBody = z.object({ runId: id, input: vidiqInput });
+
+export type VidiqRead = z.infer<typeof vidiqReadBody>;
 export type YouTubeRead = z.infer<typeof youtubeRead>;
 export type SetRunStatus = z.infer<typeof setRunStatus>;
 export type UpsertStep = z.infer<typeof upsertStep>;

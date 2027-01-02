@@ -3,12 +3,12 @@
 export type IntegrationHealth = "healthy" | "needs_reauth" | "configured" | "error" | "not_set_up" | "unknown";
 
 export interface Integration {
-  id: "google_drive" | "clickup" | "notifications";
+  id: "google_drive" | "clickup" | "notifications" | "vidiq";
   name: string;
   health: IntegrationHealth;
   reason?: string;
-  /** "app": Authorize here. "n8n": the credential is in n8n, so the hint says where. */
-  authorize: "app" | "n8n";
+  /** "app": Authorize here. "n8n": the credential is in n8n, so the hint says where. "env": a key in .env. */
+  authorize: "app" | "n8n" | "env";
   canTest: boolean;
   hint: string;
 }

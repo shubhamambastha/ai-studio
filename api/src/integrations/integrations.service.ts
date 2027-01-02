@@ -7,6 +7,7 @@ import { config } from '../config.js';
 import { InjectPool } from '../db/db.module.js';
 import { withTransaction } from '../db/tx.js';
 import { N8nService } from '../n8n/n8n.service.js';
+import { VidiqAuthError, vidiqBalance, vidiqRead, type VidiqInput } from '../vidiq/vidiq.js';
 import { open, seal, type DriveCredentials } from './credentials.js';
 
 export const DRIVE = 'google_drive';
@@ -20,12 +21,12 @@ export type Health = 'healthy' | 'needs_reauth';
 export type AuthFailure = 'denied' | 'state' | 'exchange' | 'no_refresh_token' | 'config';
 
 export interface IntegrationView {
-  id: 'google_drive' | 'clickup' | 'notifications';
+  id: 'google_drive' | 'clickup' | 'notifications' | 'vidiq';
   name: string;
   health: 'healthy' | 'needs_reauth' | 'configured' | 'error' | 'not_set_up' | 'unknown';
   reason?: string;
-  /** `app`: the Authorize button here. `n8n`: the credential is in n8n, so the button explains where. */
-  authorize: 'app' | 'n8n';
+  /** `app`: the Authorize button here. `n8n`: the credential is in n8n, so the button explains where. `env`: a key in .env. */
+  authorize: 'app' | 'n8n' | 'env';
   canTest: boolean;
   hint: string;
 }
@@ -113,7 +114,43 @@ export class IntegrationsService {
         ...fromAction(n8nSet, await last('n8n')),
         hint: 'The Telegram bot is a credential in n8n ("Telegram bot"), and the chat is NOTIFY_TELEGRAM_CHAT_ID on your n8n server.',
       },
+      {
+        id: 'vidiq', name: 'vidIQ', authorize: 'env', canTest: !!config.vidiq.apiKey,
+        health: config.vidiq.apiKey ? 'unknown' : 'not_set_up',
+        hint: config.vidiq.apiKey
+          ? 'Gives the YouTube agents keyword demand and breakout videos. Each lookup costs 5 vidIQ credits. Testing is free.'
+          : 'Create an API key at app.vidiq.com/account/settings/mcp, set it as VIDIQ_API_KEY in .env, then restart the API and the worker.',
+      },
     ];
+  }
+
+  // ---- vidIQ: an API key in .env ----------------------------------------------------------------------------------
+
+  private vidiqEnv() {
+    const { apiKey, runCredits } = config.vidiq;
+    return { apiKey, limitCredits: runCredits, fetchImpl: this.fetchFn };
+  }
+
+  /** A vidIQ failure is a 422 with its reason, so the agent can say what it could not read, and nothing retries it. */
+  async readVidiq(runId: string, input: VidiqInput) {
+    if (!config.vidiq.apiKey) throw new UnprocessableEntityException({ code: 'VIDIQ_NOT_CONFIGURED', message: 'vidIQ is not set up. Add VIDIQ_API_KEY to .env, then restart the API.' });
+    try {
+      return await vidiqRead(this.vidiqEnv(), runId, input);
+    } catch (e) {
+      throw new UnprocessableEntityException({ code: 'VIDIQ_FAILED', message: e instanceof Error ? e.message : 'vidIQ could not be read.' });
+    }
+  }
+
+  async testVidiq(): Promise<{ ok: boolean; message: string; health?: IntegrationView['health'] }> {
+    if (!config.vidiq.apiKey) return { ok: false, message: 'Not set up yet. Set VIDIQ_API_KEY, then restart the API.' };
+    try {
+      const left = await vidiqBalance(this.vidiqEnv());
+      return { ok: true, message: left === 'unlimited' ? 'vidIQ accepted the key.' : `vidIQ accepted the key. ${left} credits left.`, health: 'healthy' };
+    } catch (e) {
+      // An outage says nothing about the key, so only a refusal changes the status.
+      if (e instanceof VidiqAuthError) return { ok: false, message: `${e.message}.`, health: 'error' };
+      return { ok: false, message: "Couldn't check vidIQ. Try again in a moment." };
+    }
   }
 
   // ---- Google Drive: authorize in the app -------------------------------------------------------------------------

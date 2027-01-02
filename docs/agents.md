@@ -41,6 +41,8 @@
 | `web_fetch` | read | Fetch one page | Allowlisted hosts only, with no private addresses. See [security.md](security.md) |
 | `youtube_read` | read | Read channel and video metadata through the YouTube Data API | Quota-aware. See [integrations.md](integrations.md) |
 | `video_watch` | read, costs money per minute of video | Have Gemini watch one public YouTube video and take notes | Budget-aware. See [openrouter.md](openrouter.md#watching-youtube-videos) |
+| `vidiq_keywords` | read, costs vidIQ credits | Search volume, competition, questions and rising keywords | Budget per run. See [integrations.md](integrations.md#vidiq) |
+| `vidiq_outliers` | read, costs vidIQ credits | Videos on a topic that beat their channel's usual views | Budget per run. See [integrations.md](integrations.md#vidiq) |
 | `transcript_read` | read | Read a transcript artifact | MVP |
 | `drive_list` | read | List files in the footage folder | MVP. Read-only |
 | `clickup_propose` | proposes an external write | Prepare ClickUp tasks for approval | Never writes directly |
@@ -58,7 +60,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - **Purpose:** turn a topic and the brand profile into a short list of video ideas.
 - **Inputs:** topic, target length, brand memories, feedback memories, the owner's constraints.
 - **Output:** `ideas`.
-- **Tools:** `memory_read`, `web_search`.
+- **Tools:** `memory_read`, `web_search`, `vidiq_keywords`.
 - **Memory:** brand and feedback.
 - **Model defaults:** Anthropic, a mid-size model, temperature 0.7, 4,000 output tokens (search results make the answer longer, and thinking counts against the limit).
 - **Permissions:** no external writes, no direct network.
@@ -76,7 +78,7 @@ Tools that propose writes create an `external_actions` row in `awaiting_approval
 - **Purpose:** read the owner's list of competitor channels and videos and report what they cover, with sources.
 - **Inputs:** the competitor list and the chosen idea, or up to 5 videos the owner picked.
 - **Output:** `research`.
-- **Tools:** `youtube_read`, `video_watch`, `web_fetch` (for allowlisted pages only), `memory_read`.
+- **Tools:** `youtube_read`, `video_watch`, `vidiq_outliers`, `web_fetch` (for allowlisted pages only), `memory_read`.
 - **Memory:** brand (for relevance only).
 - **Model defaults:** Anthropic, a mid-size model, temperature 0.2, 6,000 output tokens.
 - **Permissions:** read-only.

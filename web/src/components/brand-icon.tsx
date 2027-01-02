@@ -1,4 +1,4 @@
-import { Bell, Boxes } from "lucide-react";
+import { Bell, Boxes, ChartNoAxesCombined } from "lucide-react";
 import type { Integration } from "@/lib/integrations";
 import { cn } from "@/lib/utils";
 import type { WorkspaceSummary } from "@/lib/workspaces";
@@ -15,6 +15,7 @@ const logos = {
 export function BrandIcon({ id, className }: { id: WorkspaceSummary["kind"] | Integration["id"]; className?: string }) {
   if (id === "product") return <Boxes aria-hidden className={cn("size-5 shrink-0", className)} />;
   if (id === "notifications") return <Bell aria-hidden className={cn("size-5 shrink-0", className)} />;
+  if (id === "vidiq") return <ChartNoAxesCombined aria-hidden className={cn("size-5 shrink-0", className)} />;
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("size-5 shrink-0", className)}>
       {logos[id].map(([fill, d]) => <path key={fill} className={fill} fillRule="evenodd" d={d} />)}

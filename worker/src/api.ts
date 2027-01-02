@@ -28,6 +28,8 @@ export interface InternalApi {
   createClickUpTasks(a: { runId: string; stepId?: string; tasks: ClickUpTask[]; approvalId?: string }): Promise<ClickUpOutcome>;
   /** Reads YouTube through the API, which holds the key, the cache and the run's quota budget. */
   youtubeRead(a: { runId: string; input: { channel?: string; videos?: string[]; maxVideos?: number } }): Promise<{ videos?: { id: string; durationSeconds?: number }[] }>;
+  /** Reads vidIQ through the API, which holds the key, the cache and the run's credit budget. */
+  vidiqRead(a: { runId: string; input: { tool: 'keywords'; keyword: string; mode?: string } | { tool: 'outliers'; keyword: string; contentType?: string } }): Promise<unknown>;
   recordModelCall(r: ModelCallRecord & { runId: string; stepId?: string }): Promise<void>;
   recordToolCall(r: ToolCallRecord & { runId: string; stepId?: string }): Promise<void>;
   postEvent(e: { runId: string; type: EventType; stepId?: string; data?: unknown }): Promise<void>;
@@ -100,6 +102,7 @@ export class HttpApi implements InternalApi {
   openApproval = (a: Parameters<InternalApi['openApproval']>[0]) => this.call<{ id: string; created: boolean }>('POST', '/internal/approvals', a);
   createClickUpTasks = (a: Parameters<InternalApi['createClickUpTasks']>[0]) => this.call<ClickUpOutcome>('POST', '/internal/clickup/tasks', a);
   youtubeRead = (a: Parameters<InternalApi['youtubeRead']>[0]) => this.call<Awaited<ReturnType<InternalApi['youtubeRead']>>>('POST', '/internal/youtube/read', a);
+  vidiqRead = (a: Parameters<InternalApi['vidiqRead']>[0]) => this.call<unknown>('POST', '/internal/vidiq/read', a);
   recordModelCall = (r: Parameters<InternalApi['recordModelCall']>[0]) => this.call<void>('POST', '/internal/model-calls', r);
   recordToolCall = (r: Parameters<InternalApi['recordToolCall']>[0]) => this.call<void>('POST', '/internal/tool-calls', r);
   postEvent = (e: Parameters<InternalApi['postEvent']>[0]) => this.call<void>('POST', '/internal/events', e);

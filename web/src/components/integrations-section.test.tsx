@@ -90,6 +90,18 @@ describe("IntegrationsSection", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("shows a key-based integration with a test but no Authorize button, and the result of the test", async () => {
+    answers["GET /integrations"] = [{ id: "vidiq", name: "vidIQ", health: "unknown", authorize: "env", canTest: true, hint: "Keyword demand." }];
+    answers["POST /integrations/vidiq/test"] = { ok: true, message: "vidIQ accepted the key. 164 credits left.", health: "healthy" };
+    const user = userEvent.setup();
+    render(<IntegrationsSection />);
+    expect(await screen.findByText("Saved, not checked yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /authorize/i })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /test connection/i }));
+    expect(await screen.findByText(/164 credits left/)).toBeTruthy();
+    expect(screen.getByText("Healthy")).toBeTruthy();
+  });
+
   it("offers a retry when the list can't load", async () => {
     answers["GET /integrations"] = new ApiError(500, {});
     render(<IntegrationsSection />);

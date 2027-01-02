@@ -14,6 +14,7 @@
 |---|---|---|---|---|
 | Anthropic, OpenAI, Google Gemini | Agent reasoning, embeddings | MVP | Worker, via LangChain.js | Provider spend caps and rate limits |
 | YouTube Data API | Competitor reads, channel and video metadata | MVP | API: the Competitors page, and the worker's `youtube_read` tool | Daily quota per Google Cloud project |
+| vidIQ | Keyword demand and breakout videos for the YouTube agents | MVP | API: the worker's `vidiq_keywords` and `vidiq_outliers` tools | 5 credits a lookup, from your vidIQ plan |
 | Web search | Current facts for research agents | MVP | Worker tool | Provider or search API limits. Decided: start with the provider's built-in search |
 | ClickUp | Product tickets | MVP | n8n, with approval | 100 requests per minute per token on lower plans |
 | Telegram | Notifications | MVP | n8n | Per-chat and bulk send limits |
@@ -52,6 +53,18 @@
 **Your own channel's analytics (not connected):** the Analytics tab shows sample data. Views by day, watch time and revenue come from the YouTube Analytics API, which needs Google sign-in (OAuth) instead of the API key, and revenue needs a monetised channel. No YouTube API gives the 48-hour realtime chart. Decided 2027-01-01: once connected, estimate it by reading the channel's public view count regularly, and label it an estimate. Check the terms on derived metrics and the 30-day limit first.
 
 **What competitors say in a video:** YouTube gives captions only to people who can edit the video. Agents use `video_watch` instead, where Gemini watches the public video ([openrouter.md](openrouter.md#watching-youtube-videos)).
+
+## vidIQ
+
+**Purpose:** data the YouTube API doesn't give: search volume, competition, rising keywords, and videos that beat their channel's usual views.
+
+**How it connects:** the API calls vidIQ's MCP server (`https://mcp.vidiq.com/mcp`) with an API key. vidIQ also offers sign-in (OAuth), but a key is simpler and can't publish posts or change YouTube videos (vidIQ's MCP page, read 2027-01-01). It can still run paid tools, so the API only ever calls three: `vidiq_keyword_research`, `vidiq_outliers`, and the free `vidiq_balance` behind **Test connection**.
+
+**Credits:** each lookup costs 5 credits. `VIDIQ_RUN_CREDITS` (default 20) caps one run, and answers are cached in memory for a day.
+
+**Terms:** vidIQ's terms (effective 2026-10-19) allow use through its MCP server as documented, and forbid reselling or redistributing the data. YouTube data that comes through it still follows YouTube's terms, including storage limits. Agents may quote figures in an artifact, named as vidIQ's. Raw answers are never saved. The breakout score is vidIQ's own, and the Competitors page still shows none.
+
+**Setup:** create a key at `app.vidiq.com/account/settings/mcp`, set `VIDIQ_API_KEY`, run the migrations, and restart the API and the worker. Built 2027-01-01 and checked the same day with a real key: one keyword and one outlier lookup from the worker, 5 credits each.
 
 ## Web search
 
