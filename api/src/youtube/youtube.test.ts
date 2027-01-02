@@ -11,6 +11,10 @@ const { YouTubeService } = await import('./youtube.service.js');
 const { config } = await import('../config.js');
 
 const UC = 'UC' + 'a'.repeat(22);
+const memory = (now = Date.now) => {
+  const m = new Map<string, { at: number; value: any }>();
+  return { m, get: async (r: string) => m.get(r), set: async (r: string, value: any) => void m.set(r, { at: now(), value }) };
+};
 const fakeYouTube = (fail?: number) => {
   const calls: string[] = [];
   const fetchImpl = (async (url: string) => {
@@ -30,9 +34,10 @@ const fakeYouTube = (fail?: number) => {
   return { calls, fetchImpl };
 };
 
-test('reads a channel and its uploads in 3 units, and answers the same question again from the cache', async () => {
+test('reads a channel and its uploads in 3 units, and answers the same question again from what was saved', async () => {
   const { calls, fetchImpl } = fakeYouTube();
-  const e = { apiKey: 'SECRET-KEY', runId: 'yt-1', fetchImpl };
+  const store = memory();
+  const e = { apiKey: 'SECRET-KEY', runId: 'yt-1', fetchImpl, store };
   const r: any = await youtubeRead(e, { channel: '@homelab', maxVideos: 2 });
   assert.deepEqual([r.channel.id, r.channel.title, r.channel.subscriberCount], [UC, 'Home Lab', 1200]);
   assert.equal(r.videos.length, 2);
@@ -41,7 +46,30 @@ test('reads a channel and its uploads in 3 units, and answers the same question 
   assert.deepEqual([calls.length, r.quotaUnitsUsedThisRun, unitsUsed('yt-1')], [3, 3, 3]);
   await youtubeRead(e, { channel: '@homelab', maxVideos: 2 });
   assert.deepEqual([calls.length, unitsUsed('yt-1')], [3, 3]);
+  assert.ok([...store.m.keys()].every((k) => !k.includes('SECRET-KEY')));
   assert.ok(calls.every((c) => !/search/.test(new URL(c).pathname))); // an agent never searches
+});
+
+test('a saved answer is used for a day, Refresh always asks, and an old one is better than none', async () => {
+  const day = 24 * 3600_000;
+  let now = Date.parse('2027-01-01T00:00:00Z');
+  const store = memory(() => now);
+  const { calls, fetchImpl } = fakeYouTube();
+  const read = (o = {}): Promise<any> => youtubeRead({ apiKey: 'k', fetchImpl, store, now: () => now, ...o }, { videos: ['eeeeeeeeeee'] });
+  await read();
+  now += day - 1;
+  assert.equal((await read()).retrievedAt, '2027-01-01T00:00:00.000Z'); // says when YouTube gave it, not when it was read
+  assert.equal(calls.length, 1);
+  await read({ fresh: true });
+  assert.equal(calls.length, 2);
+  now += day;
+  await read();
+  assert.equal(calls.length, 3);
+  const last = new Date(now).toISOString();
+  now += 2 * day;
+  const down = { fetchImpl: fakeYouTube(500).fetchImpl };
+  assert.equal((await read(down)).retrievedAt, last);
+  await assert.rejects(read({ ...down, fresh: true }), /YouTube API 500/);
 });
 
 test('reports videos it could not find, and stops when the run quota is used up', async () => {
@@ -97,7 +125,12 @@ test('the saved list: a channel is added once, bad ones are explained, videos co
 
   const r = await service.videos('c1', 'ws');
   assert.deepEqual(r.videos.map((v) => v.viewCount), [9000, 10]);
+  assert.ok(Date.now() - Date.parse(r.savedAt!) < 5000);
   await assert.rejects(service.videos('ghost', 'ws'), NotFoundException);
+
+  await service.refreshAll('ws');
+  t.mock.method(globalThis, 'fetch', fakeYouTube(403).fetchImpl);
+  await assert.rejects(service.refreshAll('ws'), /Could not refresh Home Lab\. YouTube API 403/);
 });
 
 test('liked videos: saved once, scored against their own channel, and one bad channel or deleted video never hides the rest', async (t) => {

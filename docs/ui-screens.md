@@ -63,7 +63,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 
 - **Purpose:** keep the channels and videos you like, see which videos took off, and turn them into your own ideas.
 - **Shows:** two lists. "Channels I follow" has the open channel's latest 50 uploads, filtered by length. "Videos I like" has single videos, each with your note. Every video shows its thumbnail, views, length and date, and with scores on, its boom score ("Booming" from 2 times the channel's usual views), views per subscriber and engagement, labelled as the studio's estimates. A video under 7 days old says "Still growing".
-- **Actions:** add a video by link, or a channel by name, @handle or link, in one box; save a channel's video; write a note; remove one; pick up to 5 videos across both lists, or a channel's top 3; start "Ideas from competitor videos" with the notes filled in.
+- **Actions:** add a video by link, or a channel by name, @handle or link, in one box; save a channel's video; write a note; remove one; pick up to 5 videos across both lists, or a channel's 3 biggest; show a channel's newest or biggest first, of any length, over 3 minutes or up to 3 minutes; refresh every channel and liked video from YouTube, instead of using the numbers saved in the last day (the page says when they were updated); start "Ideas from competitor videos" with the notes filled in.
 - **States:** nothing saved (a hint); scores off (how to switch them on); a deleted video (says so, can only be removed); no key or a YouTube error (the reason).
 
 ### 3b. Analytics (a tab of the YouTube workspace)

@@ -54,9 +54,11 @@ erDiagram
 
 **`pipelines`:** pipeline metadata for the UI. Columns: `id`, `workspace_id`, `name`, `version`, `definition` (jsonb), `created_at`. A built-in pipeline's graph lives in the worker. One built in the app also keeps `inputs`, `steps` and the compiled `items` in `definition`, and each edit is a new row with the next `version`.
 
-**`competitors`:** YouTube channels the owner follows (migration 016). Columns: `id`, `workspace_id`, `channel_id` (unique in a workspace), `title`, `handle`, `created_at`, `refreshed_at` (when the name was last read from YouTube). Videos and their numbers are never stored.
+**`competitors`:** YouTube channels the owner follows (migration 016). Columns: `id`, `workspace_id`, `channel_id` (unique in a workspace), `title`, `handle`, `created_at`, `refreshed_at` (when the name was last read from YouTube).
 
-**`liked_videos`:** single videos the owner saved for later (migration 018). Columns: `id`, `workspace_id`, `video_id` (unique in a workspace), `note` (the owner's words), `created_at`. Titles and numbers are never stored.
+**`liked_videos`:** single videos the owner saved for later (migration 018). Columns: `id`, `workspace_id`, `video_id` (unique in a workspace), `note` (the owner's words), `created_at`.
+
+**`youtube_answers`:** what the YouTube Data API answered, read by the Inspiration page and the agents (migration 020). Columns: `request` (the path and parameters, without the key), `answer` (jsonb), `fetched_at`. An answer is used for a day, then YouTube is asked again. An older one is used only when YouTube can't be read.
 
 **`integrations`:** third-party connections. Columns: `id`, `provider`, `credential_ref` (a pointer to a secret, never the secret), `scopes` (text array), `health` (default `unknown`), `health_reason`, `health_changed_at`, `notified_at` (when the owner was told it needs reauthorization; cleared when healthy again), `created_at`. One row per provider (migration 011).
 
@@ -110,6 +112,7 @@ erDiagram
 |---|---|---|
 | Runs, steps, artifacts, approvals | Indefinitely | Owner action only |
 | Model calls, tool calls, audit events | Indefinitely | Never by the application. Archive yearly if the database grows |
+| YouTube answers | Until you delete them (YouTube's limit is 30 days without a refresh). Left out of backups | You, with `db/delete-old-youtube.sh` |
 | Memories | Until edited or deleted, or until `expires_at` | Owner action, or the expiry job |
 | Assets (footage) | Until approved deletion | Approval for `footage.delete` |
 | Scratch files | 24 hours after the job finishes | Retention job |

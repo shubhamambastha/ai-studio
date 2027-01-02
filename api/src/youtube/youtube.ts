@@ -1,12 +1,15 @@
 // The YouTube Data API v3, read-only (docs/integrations.md). Behind the Inspiration page and the agents' `youtube_read` tool.
 // Quota: 10,000 units a day. A channel is read through its uploads playlist (channels.list, playlistItems.list, videos.list:
 // 3 units). `search.list` has its own allowance of 100 calls a day, so only the owner's name search uses it, never an agent.
-// Each run has a unit budget. Answers are cached for a day, and only in memory: YouTube's terms allow 30 days at most.
+// Each run has a unit budget. Answers are kept in youtube_answers (migration 020) and used for a day before YouTube is asked again.
 
 export interface YouTubeEnv {
   apiKey: string;
   runId?: string; // set for an agent's read, which has a budget. The owner's own reads have none
   limitUnits?: number; // per run, default 100
+  store?: AnswerStore;
+  fresh?: boolean; // ask YouTube whatever is saved, and fail rather than use an old answer
+  oldest?: number; // set by each read: when the oldest answer it used came from YouTube
   fetchImpl?: typeof fetch;
   now?: () => number;
 }
@@ -14,11 +17,16 @@ export interface YouTubeEnv {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Google's replies, read field by field with fallbacks
 type Json = any;
 
+type Saved = { at: number; value: Json };
+export interface AnswerStore {
+  get(request: string): Promise<Saved | undefined>;
+  set(request: string, value: Json): Promise<void>;
+}
+
 const DEFAULT_LIMIT = 100;
 const TTL_MS = 24 * 3600 * 1000;
-// ponytail: in-memory, so an API restart forgets both. Move to Redis if restarts make the quota hard to hold.
+// ponytail: in-memory, so an API restart forgets what a run has spent. Move to Redis if restarts make the quota hard to hold.
 const used = new Map<string, number>();
-const cache = new Map<string, { at: number; value: Json }>();
 
 // Handles can use any alphabet, for example @हिन्दी.
 const HANDLE = /^@[\p{L}\p{M}\p{N}_.·-]{3,100}$/u;
@@ -64,13 +72,25 @@ export function durationSeconds(iso: string): number | undefined {
 
 export const unitsUsed = (runId?: string) => (runId ? used.get(runId) ?? 0 : 0);
 
+/** The saved answer while it is under a day old, otherwise YouTube's. When YouTube can't be read, an older saved one will do. */
 async function api(e: YouTubeEnv, path: string, params: Record<string, string>): Promise<Json> {
   const qs = new URLSearchParams(params).toString();
-  const key = `${path}?${qs}`;
+  const request = `${path}?${qs}`;
   const now = (e.now ?? Date.now)();
-  const hit = cache.get(key);
-  if (hit && now - hit.at < TTL_MS) return hit.value;
+  const use = (a: Saved) => { e.oldest = Math.min(e.oldest ?? a.at, a.at); return a.value; };
+  const saved = e.fresh ? undefined : await e.store?.get(request);
+  if (saved && now - saved.at < TTL_MS) return use(saved);
+  try {
+    const value = await ask(e, path, qs);
+    await e.store?.set(request, value);
+    return use({ at: now, value });
+  } catch (err) {
+    if (saved) return use(saved);
+    throw err;
+  }
+}
 
+async function ask(e: YouTubeEnv, path: string, qs: string): Promise<Json> {
   const spent = unitsUsed(e.runId);
   const limit = e.limitUnits ?? DEFAULT_LIMIT;
   if (e.runId && spent + 1 > limit) throw new Error(`The YouTube quota budget for this run is used up (${spent} of ${limit} units). Report what you could not read as a gap`);
@@ -81,8 +101,6 @@ async function api(e: YouTubeEnv, path: string, params: Record<string, string>):
   const res = await (e.fetchImpl ?? fetch)(`https://www.googleapis.com/youtube/v3/${path}?${qs}&key=${encodeURIComponent(e.apiKey)}`, { signal: AbortSignal.timeout(15_000) });
   const body: Json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`YouTube API ${res.status}: ${String(body?.error?.message ?? 'request failed').slice(0, 200)}`);
-  if (cache.size > 500) cache.delete(cache.keys().next().value!);
-  cache.set(key, { at: now, value: body });
   return body;
 }
 
@@ -104,14 +122,20 @@ function videoRow(v: Json) {
   };
 }
 
+// Only what is used below is asked for, so only that is saved.
+const VIDEO_FIELDS = 'items(id,snippet(title,channelId,channelTitle,publishedAt,description),contentDetails/duration,statistics)';
+
 /** Up to 50 videos by ID. 1 unit. Deleted and private ones are listed in `unavailable`. */
 export async function videosById(e: YouTubeEnv, ids: string[]) {
-  const r = await api(e, 'videos', { part: 'snippet,contentDetails,statistics', id: ids.join(','), maxResults: String(ids.length) });
+  const r = await api(e, 'videos', { part: 'snippet,contentDetails,statistics', id: ids.join(','), maxResults: String(ids.length), fields: VIDEO_FIELDS });
   const rows = (r.items ?? []).map(videoRow);
   return { videos: rows, unavailable: ids.filter((id) => !rows.some((v: { id: string }) => v.id === id)) };
 }
 
-const CHANNEL_PARTS = 'snippet,statistics,contentDetails';
+const CHANNEL = {
+  part: 'snippet,statistics,contentDetails',
+  fields: 'items(id,snippet(title,customUrl),statistics,contentDetails/relatedPlaylists/uploads)',
+};
 
 function channelRow(ch: Json) {
   return {
@@ -126,18 +150,18 @@ function channelRow(ch: Json) {
 
 /** One channel by handle, link or ID, or null when YouTube has none. 1 unit. */
 export async function findChannel(e: YouTubeEnv, ref: ChannelRef) {
-  const ch = (await api(e, 'channels', { part: CHANNEL_PARTS, ...ref })).items?.[0];
+  const ch = (await api(e, 'channels', { ...CHANNEL, ...ref })).items?.[0];
   return ch ? channelRow(ch) : null;
 }
 
 /** Up to 50 channels by ID. 1 unit. A deleted channel is missing from the answer. */
 export async function channelsById(e: YouTubeEnv, ids: string[]) {
-  return ((await api(e, 'channels', { part: CHANNEL_PARTS, id: ids.join(','), maxResults: '50' })).items ?? []).map(channelRow);
+  return ((await api(e, 'channels', { ...CHANNEL, id: ids.join(','), maxResults: '50' })).items ?? []).map(channelRow);
 }
 
 /** The best five channels for a name. Uses one of the 100 searches a day. */
 export async function searchChannels(e: YouTubeEnv, q: string) {
-  const r = await api(e, 'search', { part: 'snippet', type: 'channel', q, maxResults: '5' });
+  const r = await api(e, 'search', { part: 'snippet', type: 'channel', q, maxResults: '5', fields: 'items(id/channelId,snippet(title,description))' });
   return (r.items ?? []).flatMap((i: Json) => (i.id?.channelId
     ? [{ id: i.id.channelId as string, title: decodeEntities(String(i.snippet?.title ?? '')), description: decodeEntities(String(i.snippet?.description ?? '')).slice(0, 200) }] : []));
 }
@@ -157,13 +181,13 @@ export async function youtubeRead(e: YouTubeEnv, input: YouTubeInput) {
   if (input.channel) {
     const ref = parseChannelRef(input.channel);
     if (!ref) throw new Error('Give the channel as an @handle, a channel ID (UC...) or a youtube.com/@handle or /channel/ address. A name alone is not enough');
-    const ch = (await api(e, 'channels', { part: CHANNEL_PARTS, ...ref })).items?.[0];
+    const ch = (await api(e, 'channels', { ...CHANNEL, ...ref })).items?.[0];
     if (!ch) throw new Error('No channel found for that reference');
     out.channel = channelRow(ch);
     const uploads = ch.contentDetails?.relatedPlaylists?.uploads;
     const max = Math.min(Math.max(input.maxVideos ?? 10, 1), 50);
     if (uploads) {
-      const list = await api(e, 'playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max) });
+      const list = await api(e, 'playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max), fields: 'items/contentDetails/videoId' });
       const ids = (list.items ?? []).map((i: Json) => i.contentDetails?.videoId).filter(Boolean) as string[];
       if (ids.length) Object.assign(out, await videosById(e, ids));
     }
@@ -175,5 +199,5 @@ export async function youtubeRead(e: YouTubeEnv, input: YouTubeInput) {
     out.videos = [...((out.videos as unknown[]) ?? []), ...r.videos];
     if (r.unavailable.length) out.unavailable = r.unavailable;
   }
-  return { ...out, retrievedAt: new Date((e.now ?? Date.now)()).toISOString(), quotaUnitsUsedThisRun: unitsUsed(e.runId), quotaLimit: e.limitUnits ?? DEFAULT_LIMIT };
+  return { ...out, retrievedAt: new Date(e.oldest ?? (e.now ?? Date.now)()).toISOString(), quotaUnitsUsedThisRun: unitsUsed(e.runId), quotaLimit: e.limitUnits ?? DEFAULT_LIMIT };
 }

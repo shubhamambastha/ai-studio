@@ -6,7 +6,7 @@ import { InjectPool } from '../db/db.module.js';
 import { withTransaction } from '../db/tx.js';
 import { boomOf, byBoom, type BoomVideo } from './boom.js';
 import type { AddCompetitor, AddLikedVideo, EditLikedVideo } from './competitors.schema.js';
-import { channelsById, findChannel, parseChannelRef, parseVideoId, searchChannels, videosById, youtubeRead, type YouTubeEnv, type YouTubeInput } from './youtube.js';
+import { channelsById, findChannel, parseChannelRef, parseVideoId, searchChannels, videosById, youtubeRead, type AnswerStore, type YouTubeEnv, type YouTubeInput } from './youtube.js';
 
 const COLUMNS = `id, channel_id as "channelId", title, handle, created_at as "createdAt"`;
 const MAX_COMPETITORS = 50; // one channels.list call names them all
@@ -14,25 +14,38 @@ const LIKED = `id, video_id as "videoId", note, created_at as "createdAt"`;
 const MAX_LIKED = 100;
 const STALE = `refreshed_at < now() - interval '1 day'`;
 
+const savedAtOf = (e: YouTubeEnv) => e.oldest === undefined ? undefined : new Date(e.oldest).toISOString();
+
 @Injectable()
 export class YouTubeService {
   private readonly log = new Logger('YouTube');
 
   constructor(@InjectPool() private readonly pool: Pool) {}
 
+  private readonly store: AnswerStore = {
+    get: async (request) => {
+      const { rows } = await this.pool.query('select answer, fetched_at from youtube_answers where request = $1', [request]);
+      return rows[0] && { at: rows[0].fetched_at.getTime(), value: rows[0].answer };
+    },
+    set: async (request, value) => {
+      await this.pool.query('insert into youtube_answers (request, answer) values ($1, $2) on conflict (request) do update set answer = excluded.answer, fetched_at = now()', [request, JSON.stringify(value)])
+        .catch((e: Error) => this.log.warn(`A YouTube answer was not saved: ${e.message}`)); // it can still be shown
+    },
+  };
+
   /** A YouTube failure is a 422 with its reason, so the page and the agent can say what went wrong, and nothing retries it. */
-  private async ask<T>(work: (e: YouTubeEnv) => Promise<T>, runId?: string): Promise<T> {
+  private async ask<T>(work: (e: YouTubeEnv) => Promise<T>, how: Pick<YouTubeEnv, 'runId' | 'fresh'> = {}): Promise<T> {
     const { apiKey, runUnits } = config.youtube;
     if (!apiKey) throw new UnprocessableEntityException({ code: 'YOUTUBE_NOT_CONFIGURED', message: 'YouTube is not set up. Add YOUTUBE_API_KEY to .env, then restart the API.' });
     try {
-      return await work({ apiKey, runId, limitUnits: runUnits });
+      return await work({ apiKey, limitUnits: runUnits, store: this.store, ...how });
     } catch (e) {
       throw new UnprocessableEntityException({ code: 'YOUTUBE_FAILED', message: e instanceof Error ? e.message : 'YouTube could not be read.' });
     }
   }
 
   readForRun(runId: string, input: YouTubeInput) {
-    return this.ask((e) => youtubeRead(e, input), runId);
+    return this.ask((e) => youtubeRead(e, input), { runId });
   }
 
   search(q: string) {
@@ -51,7 +64,7 @@ export class YouTubeService {
     const { rows } = await this.pool.query(`select channel_id from competitors where workspace_id = $1 and ${STALE} order by channel_id`, [workspaceId]);
     if (!rows.length) return;
     try {
-      for (const c of await this.ask((e) => channelsById(e, rows.map((r) => r.channel_id)))) {
+      for (const c of await this.ask((e) => channelsById(e, rows.map((r) => r.channel_id)), { fresh: true })) {
         await this.pool.query('update competitors set title = $3, handle = $4, refreshed_at = now() where workspace_id = $1 and channel_id = $2', [workspaceId, c.id, c.title, c.handle ?? null]);
       }
     } catch (e) {
@@ -91,20 +104,30 @@ export class YouTubeService {
   async videos(id: string, workspaceId: string) {
     const { rows } = await this.pool.query('select channel_id from competitors where id = $1 and workspace_id = $2', [id, workspaceId]);
     if (!rows[0]) throw new NotFoundException('Channel not found');
-    const { channel, uploads } = await this.ask((e) => this.uploads(e, rows[0].channel_id));
+    const { channel, uploads, savedAt } = await this.ask(async (e) => ({ ...(await this.uploads(e, rows[0].channel_id)), savedAt: savedAtOf(e) }));
     const { scores } = config.youtube;
     const videos = uploads.map((v) => (scores ? { ...v, ...boomOf(v, uploads, channel?.subscriberCount, Date.now()) } : v)).sort(byBoom);
-    return { channel, scores, videos };
+    return { channel, scores, savedAt, videos };
   }
 
-  /** A channel and its latest 50 uploads. 3 units, then cached for a day. */
+  /** For the page's Refresh button: asks YouTube about everything in both lists. What can't be read keeps its saved answer and is named. */
+  async refreshAll(workspaceId: string) {
+    const { rows } = await this.pool.query('select channel_id, title from competitors where workspace_id = $1 order by lower(title)', [workspaceId]);
+    await this.ask(async (e) => {
+      const results = await Promise.allSettled([...rows.map((r) => this.uploads({ ...e }, r.channel_id)), this.liked(workspaceId, true)]);
+      const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [{ what: rows[i]?.title ?? 'the videos you like', why: (r.reason as Error).message }] : []));
+      if (failed.length) throw new Error(`Could not refresh ${failed.map((f) => f.what).join(', ')}. ${failed[0].why}`);
+    }, { fresh: true });
+  }
+
+  /** A channel and its latest 50 uploads. 3 units when YouTube is asked. */
   private async uploads(e: YouTubeEnv, channelId: string) {
     const r = await youtubeRead(e, { channel: channelId, maxVideos: 50 }) as { channel?: { subscriberCount?: number }; videos?: BoomVideo[] };
     return { channel: r.channel, uploads: r.videos ?? [] };
   }
 
   /** The videos the owner likes, biggest boom first. One that YouTube no longer shows stays in the list, marked `unavailable`. */
-  async liked(workspaceId: string) {
+  async liked(workspaceId: string, fresh = false) {
     const { scores } = config.youtube;
     const { rows } = await this.pool.query(`select ${LIKED} from liked_videos where workspace_id = $1 order by created_at desc, id`, [workspaceId]);
     if (!rows.length) return { scores, videos: [] };
@@ -116,7 +139,7 @@ export class YouTubeService {
       const subscribers = new Map<string, number | undefined>();
       for (let i = 0; i < channels.length; i += 50) for (const c of await channelsById(e, channels.slice(i, i + 50))) subscribers.set(c.id, c.subscriberCount);
       // A channel that can't be read costs its videos their score, never the whole list.
-      const uploads = new Map(await Promise.all((scores ? channels : []).map(async (c) => [c, (await this.uploads(e, c).catch((err: Error) => void this.log.warn(`No scores for ${c}: ${err.message}`)))?.uploads ?? []] as const)));
+      const uploads = new Map(await Promise.all((scores ? channels : []).map(async (c) => [c, (await this.uploads({ ...e, fresh: false }, c).catch((err: Error) => void this.log.warn(`No scores for ${c}: ${err.message}`)))?.uploads ?? []] as const)));
       const videos = rows.map(({ id, videoId, note, createdAt }) => {
         const v = facts.get(videoId);
         const saved = { likedId: id as string, note: note as string, likedAt: createdAt };
@@ -124,8 +147,8 @@ export class YouTubeService {
         const subscriberCount = subscribers.get(v.channelId ?? '');
         return { ...v, ...(scores && boomOf(v, uploads.get(v.channelId ?? '') ?? [], subscriberCount, Date.now())), subscriberCount, ...saved };
       });
-      return { scores, videos: videos.sort(byBoom) };
-    });
+      return { scores, savedAt: savedAtOf(e), videos: videos.sort(byBoom) };
+    }, { fresh });
   }
 
   async like({ workspaceId, video }: AddLikedVideo) {

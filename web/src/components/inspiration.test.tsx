@@ -11,8 +11,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const calls: { path: string; method: string; body?: unknown }[] = [];
 let saved: { id: string; channelId: string; title: string; handle: string | null }[];
 let likes: Record<string, unknown>[];
+let uploads: ReturnType<typeof video>[];
 let scores: boolean;
 let searchError: ApiError | null;
+let refreshError: ApiError | null;
 const video = (n: number, seconds: number) => ({ id: `video${n}`, url: `https://www.youtube.com/watch?v=video${n}`, title: `Video ${n}`, publishedAt: "2026-11-01T00:00:00Z", durationSeconds: seconds, viewCount: 1000 * (10 - n) });
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
@@ -30,14 +32,15 @@ vi.mock("@/lib/api", async (orig) => ({
       if (method === "DELETE") { likes = []; return undefined; }
       return { scores, videos: likes };
     }
-    if (path.includes("/videos")) return { scores, channel: { title: "Rival", url: "https://www.youtube.com/channel/UCx" }, videos: [1, 2, 3, 4, 5, 6].map((n) => video(n, 600)).concat(video(7, 40)) };
+    if (path.includes("/videos")) return { scores, savedAt: "2026-12-30T15:00:00Z", channel: { title: "Rival", url: "https://www.youtube.com/channel/UCx" }, videos: uploads };
+    if (path === "/competitors/refresh") { if (refreshError) throw refreshError; return undefined; }
     if (method === "POST") { const c = { id: "c1", channelId: "UCx", title: "Rival", handle: "@rival" }; saved = [c]; return c; }
     if (method === "DELETE") { saved = []; return undefined; }
     return saved;
   }),
 }));
 
-beforeEach(() => { calls.length = 0; saved = []; likes = []; scores = true; searchError = null; push.mockClear(); });
+beforeEach(() => { uploads = [1, 2, 3, 4, 5, 6].map((n) => video(n, 600)).concat(video(7, 40)); calls.length = 0; saved = []; likes = []; scores = true; searchError = null; refreshError = null; push.mockClear(); });
 afterEach(cleanup);
 
 it("finds a channel by name, adds it, and turns picked videos into a run", async () => {
@@ -49,7 +52,9 @@ it("finds a channel by name, adds it, and turns picked videos into a run", async
   expect(calls).toContainEqual({ path: "/competitors", method: "POST", body: { workspaceId: "w1", channel: "UCx" } });
 
   await screen.findByText("Video 1");
-  expect(screen.queryByText("Video 7")).toBeNull(); // 40 seconds long: hidden until asked for
+  expect(screen.getByText("Video 7")).toBeTruthy(); // 40 seconds long: shown until only long ones are asked for
+  await user.selectOptions(screen.getByLabelText("Show"), "Over 3 minutes");
+  expect(screen.queryByText("Video 7")).toBeNull();
   for (const n of [1, 2, 3, 4, 5]) await user.click(screen.getByRole("checkbox", { name: new RegExp(`Video ${n}`) }));
   expect((screen.getByRole("checkbox", { name: /Video 6/ }) as HTMLInputElement).disabled).toBe(true); // five is the limit
   for (const n of [3, 4, 5]) await user.click(screen.getByRole("checkbox", { name: new RegExp(`Video ${n}`) }));
@@ -92,17 +97,37 @@ it("saves a video link with a note, shows its numbers, and hands the note to the
   expect(calls.at(-1)!.body).toEqual({ pipelineId: "p1", input: { videos: ["https://www.youtube.com/watch?v=video2"], targetMinutes: 10, notes: "\"Video 2\": 6.2 times its channel's usual views (this studio's estimate). I like: the opening" } });
 });
 
-it("picks a channel's top 3, saves one of its videos, and says when scores are off", async () => {
+it("picks a channel's 3 biggest, saves one of its videos, and says when scores are off", async () => {
   const user = userEvent.setup();
   saved = [{ id: "c1", channelId: "UCx", title: "Rival", handle: null }];
   scores = false;
   render(<Inspiration />);
-  await user.click(await screen.findByRole("button", { name: "Pick its top 3" }));
+  await user.click(await screen.findByRole("button", { name: "Pick its 3 biggest" }));
   expect(screen.getByText("3 of 5 picked")).toBeTruthy();
   expect((screen.getByRole("checkbox", { name: /Video 3/ }) as HTMLInputElement).checked).toBe(true);
   expect(screen.getByText(/Boom scores are off/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Save Video 4" }));
   expect(await screen.findByRole("button", { name: "Video 4 is saved" })).toBeTruthy();
+});
+
+it("shows the newest upload first, and Refresh asks YouTube again", async () => {
+  const user = userEvent.setup();
+  saved = [{ id: "c1", channelId: "UCx", title: "Rival", handle: null }];
+  render(<Inspiration />);
+  await screen.findByText("Video 1");
+  const first = () => screen.getAllByRole("checkbox")[0].closest("label")!.textContent;
+  uploads = [...uploads, { ...video(8, 60), publishedAt: "2026-12-30T14:00:11Z" }]; // new on YouTube, and the least viewed
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(await screen.findByText("Video 8")).toBeTruthy();
+  expect(calls).toContainEqual({ path: "/competitors/refresh", method: "POST", body: { workspaceId: "w1" } });
+  expect(screen.getByText(/^Updated Dec 3/)).toBeTruthy();
+  expect(first()).toContain("Video 8");
+  await user.selectOptions(screen.getByLabelText("Order"), "Biggest boom first");
+  expect(first()).toContain("Video 1");
+  refreshError = new ApiError(422, { message: "YouTube is down." });
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("YouTube is down.");
+  expect(screen.getByText("Video 8")).toBeTruthy(); // the list stays
 });
 
 it("keeps a deleted video in the list, without a checkbox, and removes it after asking", async () => {

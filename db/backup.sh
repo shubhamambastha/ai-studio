@@ -7,8 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 out="$BACKUP_DIR/aistudio-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+# Saved YouTube answers are left out, so a backup doesn't keep what db/delete-old-youtube.sh deletes. The API reads them again.
 # pipefail: a failed pg_dump or age fails the script, and the .tmp file is never promoted.
-docker compose exec -T db pg_dump -U aistudio -d aistudio -Fc | age -r "$AGE_RECIPIENT" > "$out.tmp"
+docker compose exec -T db pg_dump -U aistudio -d aistudio -Fc --exclude-table-data=youtube_answers | age -r "$AGE_RECIPIENT" > "$out.tmp"
 mv "$out.tmp" "$out"
 echo "wrote $out ($(wc -c < "$out") bytes)"
 

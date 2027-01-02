@@ -23,6 +23,12 @@ export class CompetitorsController {
     return this.youtube.add(body);
   }
 
+  @Post('refresh')
+  @HttpCode(204)
+  refresh(@Body({ schema: scopeQuery }) body: { workspaceId: string }) {
+    return this.youtube.refreshAll(body.workspaceId);
+  }
+
   @Get(':id/videos')
   videos(@Param('id', UuidPipe) id: string, @Query({ schema: scopeQuery }) q: { workspaceId: string }) {
     return this.youtube.videos(id, q.workspaceId);

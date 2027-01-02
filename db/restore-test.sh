@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restore check (part 1, step 11): decrypt a dump into a throwaway container and compare
-# row counts of every public table with the live database.
+# row counts of every public table with the live database, except youtube_answers, which a backup leaves empty.
 #   db/restore-test.sh <dump.age> <age identity file>
 set -euo pipefail
 dump=${1:?dump file}; identity=${2:?age identity file}
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 counts() { # table, row count; $@ = command that runs psql
   "$@" -Atc "select table_name || ' ' || (xpath('/row/c/text()', query_to_xml('select count(*) as c from public.' || quote_ident(table_name), false, true, '')))[1]::text
-             from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
+             from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'youtube_answers' order by 1"
 }
 
 c=$(docker run -d --rm -e POSTGRES_PASSWORD=throwaway pgvector/pgvector:pg16)   # keep the tag in step with docker-compose.yml

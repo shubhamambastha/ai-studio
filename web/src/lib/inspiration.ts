@@ -2,16 +2,16 @@
 
 import { useApi } from "@/lib/use-api";
 
-// Matches /competitors and /liked-videos (docs/api.md). Titles and numbers are read from YouTube each time and never saved.
+// Matches /competitors and /liked-videos (docs/api.md). Titles and numbers are YouTube's, saved in the database and a day old at most unless YouTube can't be read.
 export type Competitor = { id: string; channelId: string; title: string; handle: string | null; createdAt: string };
 export type ChannelMatch = { id: string; title: string; description: string };
 /** The studio's own figures. Missing when scores are switched off, or when there is too little to go on. */
 type Boom = { boomScore?: number; viewsPerSubscriber?: number; engagementRate?: number; stillGrowing?: boolean };
 export type Video = Boom & { id: string; url: string; title: string; publishedAt: string; durationSeconds?: number; viewCount?: number; channelTitle?: string };
-export type ChannelVideos = { channel: { title: string; url: string; subscriberCount?: number }; scores: boolean; videos: Video[] };
+export type ChannelVideos = { savedAt?: string; channel: { title: string; url: string; subscriberCount?: number }; scores: boolean; videos: Video[] };
 type Saved = { likedId: string; note: string };
 export type LikedVideo = Saved & ((Video & { subscriberCount?: number; unavailable?: undefined }) | { id: string; url: string; unavailable: true });
-export type LikedVideos = { scores: boolean; videos: LikedVideo[] };
+export type LikedVideos = { savedAt?: string; scores: boolean; videos: LikedVideo[] };
 
 export const MAX_PICKS = 5; // the pipeline's own limit (api/seed/pipelines/youtube-competitor-ideas.json)
 export const IDEAS_PIPELINE = "youtube.competitor_ideas";

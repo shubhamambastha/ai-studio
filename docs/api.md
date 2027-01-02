@@ -288,25 +288,26 @@ Create, edit and delete each write an audit event (`memory.created`, `memory.upd
 
 ## Competitors
 
-The YouTube channels you follow for ideas. Only the channel's ID, name and handle are saved. Videos are read from YouTube, cached in memory for a day, and never stored.
+The YouTube channels you follow for ideas. Videos and their numbers are read from the database, where YouTube's answers are saved. YouTube is asked when an answer is missing, a day old, or refreshed.
 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/competitors?workspaceId=` | Saved channels by name: `{ id, channelId, title, handle, createdAt }`. Names older than a day are refreshed first |
 | `GET` | `/competitors/search?q=` | Up to 5 channels for a name: `{ id, title, description }`. Uses one of YouTube's 100 searches a day |
 | `POST` | `/competitors` | Body `{ workspaceId, channel }`. `channel` is an @handle, a channel ID or a youtube.com link. Adding a saved channel returns the saved one. At most 50 |
-| `GET` | `/competitors/:id/videos?workspaceId=` | `{ channel, scores, videos }`: the latest 50 uploads. `scores` says whether `YOUTUBE_SCORES` is on. If so, each video also has `boomScore`, `usualViews`, `viewsPerSubscriber`, `engagementRate` (each left out when it can't be worked out) and `stillGrowing`, and the biggest boom comes first. If not, the most viewed does |
+| `GET` | `/competitors/:id/videos?workspaceId=` | `{ channel, scores, savedAt, videos }`: the latest 50 uploads, and when they came from YouTube. `scores` says whether `YOUTUBE_SCORES` is on. If so, each video also has `boomScore`, `usualViews`, `viewsPerSubscriber`, `engagementRate` (each left out when it can't be worked out) and `stillGrowing`, and the biggest boom comes first. If not, the most viewed does |
+| `POST` | `/competitors/refresh` | Body `{ workspaceId }`. Asks YouTube about every saved channel and liked video, and saves the answers. `204`, or `422` naming what could not be read: that keeps its saved answer |
 | `DELETE` | `/competitors/:id?workspaceId=` | `204` |
 
 `400` with `CHANNEL_INVALID`, `CHANNEL_NOT_FOUND` or `COMPETITOR_LIMIT` is about the channel you gave. `422` `YOUTUBE_NOT_CONFIGURED` means there is no key, and `422` `YOUTUBE_FAILED` carries YouTube's own reason. Adding and removing write `competitor.added` and `competitor.removed` audit events.
 
 ## Liked videos
 
-Single videos you want to make ideas from later. Only the video's ID and your note are saved.
+Single videos you want to make ideas from later. Their titles and numbers are kept the same way as a channel's.
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/liked-videos?workspaceId=` | `{ scores, videos }`, with the same figures and order as a channel's videos, plus `likedId`, `note`, `likedAt`, `channelTitle` and `subscriberCount`. A video YouTube no longer shows has `unavailable: true` and no figures |
+| `GET` | `/liked-videos?workspaceId=` | `{ scores, savedAt, videos }`, with the same figures and order as a channel's videos, plus `likedId`, `note`, `likedAt`, `channelTitle` and `subscriberCount`. A video YouTube no longer shows has `unavailable: true` and no figures |
 | `POST` | `/liked-videos` | Body `{ workspaceId, video }`. `video` is a YouTube link or an 11-character ID. Adding a saved video returns the saved one. At most 100 |
 | `PATCH` | `/liked-videos/:id` | Body `{ workspaceId, note }`, at most 200 characters |
 | `DELETE` | `/liked-videos/:id?workspaceId=` | `204` |

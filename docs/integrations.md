@@ -43,10 +43,10 @@
 
 **What this means for the design:**
 - Prefer reading a known channel's uploads (channel and playlist reads, then `videos.list` for details) over search queries. Only the owner's channel search on the Inspiration page uses `search.list`. Agents never do.
-- The API holds the key and caches answers in memory for a day, shared by the page and every run.
+- The API holds the key and saves answers in the database (`youtube_answers`) and uses each for a day, shared by the page and every run. Refresh on the page asks again at once.
 - Each run has a quota budget. The competitor step stops and reports when it would exceed it.
 
-**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data. Data may be kept for at most 30 days without a refresh, so only channel names, video IDs and the owner's notes are saved, and videos are read live.
+**Terms:** follow the YouTube API Services terms. Store only the fields the pipeline needs, and don't republish the data. Data may be kept for at most 30 days without a refresh, and nothing deletes it for you (decided 2027-01-02): run `db/delete-old-youtube.sh` at least monthly to stay inside that. Answers for saved channels and videos are replaced whenever they are refreshed. Backups leave the answers out. Run results can mention titles and view counts too, and the script does not touch those.
 
 **Boom scores:** YouTube bans new metrics made from its data, except for analytics tools it has approved under an amendment to the Developer Policies ([derived metrics policy](https://developers.google.com/youtube/terms/derived-metrics-policy), read 2027-01-02). It then allows scores and ratios that are clearly told apart from YouTube's own figures. So the Inspiration page's boom score, views per subscriber and engagement are off by default. To switch them on:
 1. Apply with YouTube's [audit form](https://support.google.com/youtube/contact/yt_api_form), which holds the amendment in section 5 under "Analytics & Reporting". It is a full compliance review, and YouTube decides whether the use qualifies (form read 2027-01-02). It asks for your legal name and address, the Google Cloud project number, an `https://` address for the app, a public privacy policy, and screenshots of both and of the terms of service. An app that isn't public also needs a screencast.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, Loader2, Plus, Search, Trash2, Users } from "lucide-react";
+import { Heart, Loader2, Plus, RefreshCw, Search, Trash2, Users } from "lucide-react";
 import { Empty, Meter } from "@/components/accents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,10 +74,11 @@ function AddBox({ workspaceId, quiet, onChannel, onVideo }: { workspaceId: strin
 }
 
 /** The studio's own scores need saying so, next to YouTube's numbers (docs/integrations.md). */
-const ScoreNote = ({ scores }: { scores: boolean }) => (
+const ScoreNote = ({ scores, newest }: { scores: boolean; newest?: boolean }) => (
   <p className="basis-full text-body text-muted-foreground">
-    {scores ? "Biggest boom first. The boom score, views per subscriber and engagement are this studio's own estimates, not YouTube's. The score compares a video with its channel's usual views."
-      : "Most viewed first. Boom scores are off, because YouTube has to approve them first. The steps are in docs/integrations.md."}
+    {newest ? "Newest first. " : scores ? "Biggest boom first. " : "Most viewed first. "}
+    {scores ? "The boom score, views per subscriber and engagement are this studio's own estimates, not YouTube's. The score compares a video with its channel's usual views."
+      : "Boom scores are off, because YouTube has to approve them first. The steps are in docs/integrations.md."}
   </p>
 );
 
@@ -122,14 +123,16 @@ function shares(videos: Video[]) {
 
 type Show = "videos" | "shorts" | "all";
 
-function ChannelVideos({ c, workspaceId, picks, toggle, addPicks, liked, like }: Picking & {
-  c: Competitor; workspaceId: string; addPicks: (v: Video[]) => void; liked: LikedVideo[]; like: (v: Video) => void;
+function ChannelVideos({ list, picks, toggle, addPicks, liked, like }: Picking & {
+  list: ReturnType<typeof useChannelVideos>; addPicks: (v: Video[]) => void; liked: LikedVideo[]; like: (v: Video) => void;
 }) {
-  const { data, error, reload } = useChannelVideos(c.id, workspaceId);
-  const [show, setShow] = useState<Show>("videos");
+  const { data, error, reload } = list;
+  const [show, setShow] = useState<Show>("all");
+  const [newest, setNewest] = useState(true);
   if (error) return <LoadError what="videos" error={error} reload={reload} />;
   if (!data) return <Loading what="videos" className="h-96" />;
   const shown = data.videos.filter((v) => show === "all" || isShort(v) === (show === "shorts"));
+  const sorted = newest ? shown.toSorted((a, b) => b.publishedAt.localeCompare(a.publishedAt)) : shown;
   const top = shown.slice(0, 3).filter((v) => !picks.some((p) => p.id === v.id));
   const share = shares(shown);
   return (
@@ -137,16 +140,19 @@ function ChannelVideos({ c, workspaceId, picks, toggle, addPicks, liked, like }:
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="videos-h" className="text-headline"><a href={data.channel.url} target="_blank" rel="noopener noreferrer" className="tap inline-block hover:underline">{data.channel.title}</a></h2>
         <span className="text-body text-muted-foreground">{count(data.channel.subscriberCount)} subscribers</span>
-        <select aria-label="Show" className="ml-auto h-11 rounded-lg border border-input bg-card px-2 text-body" value={show} onChange={(e) => setShow(e.target.value as Show)}>
-          <option value="videos">Over 3 minutes</option><option value="shorts">3 minutes or less</option><option value="all">Every length</option>
+        <select aria-label="Order" className="h-11 sm:ml-auto rounded-lg border border-input bg-card px-2 text-body" value={newest ? "new" : "big"} onChange={(e) => setNewest(e.target.value === "new")}>
+          <option value="new">Newest first</option><option value="big">{data.scores ? "Biggest boom first" : "Most viewed first"}</option>
         </select>
-        <Button variant="outline" disabled={!top.length || picks.length >= MAX_PICKS} onClick={() => addPicks(top)}><Plus /> Pick its top 3</Button>
+        <select aria-label="Show" className="h-11 rounded-lg border border-input bg-card px-2 text-body" value={show} onChange={(e) => setShow(e.target.value as Show)}>
+          <option value="all">Every length</option><option value="videos">Over 3 minutes</option><option value="shorts">3 minutes or less</option>
+        </select>
+        <Button variant="outline" disabled={!top.length || picks.length >= MAX_PICKS} onClick={() => addPicks(top)}><Plus /> Pick its 3 biggest</Button>
         <p className="basis-full text-body text-muted-foreground">From the latest {data.videos.length} uploads on YouTube.</p>
-        <ScoreNote scores={data.scores} />
+        <ScoreNote scores={data.scores} newest={newest} />
       </div>
       {shown.length ? (
         <ul className={grid}>
-          {shown.map((v) => {
+          {sorted.map((v) => {
             const saved = liked.some((l) => l.id === v.id);
             return (
               <VideoCard key={v.id} v={v} share={share(v)} picks={picks} toggle={toggle}>
@@ -223,9 +229,12 @@ export function Inspiration() {
   const workspaceId = workspaces.data?.find((w) => w.kind === "youtube")?.id;
   const list = useCompetitors(workspaceId);
   const liked = useLikedVideos(workspaceId);
+  const [openId, setOpenId] = useState<string>();
+  const open = list.data?.find((c) => c.id === openId) ?? list.data?.[0];
+  const videos = useChannelVideos(open?.id, workspaceId);
   const pipeline = usePipelines().data?.find((p) => p.name === IDEAS_PIPELINE);
   const [view, setView] = useState<"channels" | "videos">("channels");
-  const [openId, setOpenId] = useState<string>();
+  const [refreshing, setRefreshing] = useState(false);
   const [picks, setPicks] = useState<Video[]>([]);
   const [removing, setRemoving] = useState<Removing | null>(null);
   const [failure, setFailure] = useState("");
@@ -234,13 +243,20 @@ export function Inspiration() {
   if (failed) return <LoadError what="channels" error={failed.error!} reload={failed.reload} />;
   if (!list.data || !workspaceId) return <Loading what="channels" className="h-64" />;
   const channels = list.data;
-  const open = channels.find((c) => c.id === openId) ?? channels[0];
+  const savedAt = (view === "videos" ? liked : videos).data?.savedAt;
   const addPicks = (more: Video[]) => setPicks((p) => [...p, ...more].slice(0, MAX_PICKS));
   const toggle = (v: Video) => (picks.some((x) => x.id === v.id) ? setPicks(picks.filter((x) => x.id !== v.id)) : addPicks([v]));
 
   async function change(path: string, method: "POST" | "DELETE", body?: unknown) {
     setFailure("");
     try { await api(path, { method, body }); list.reload(); liked.reload(); } catch (e) { setFailure(describe(e)); }
+  }
+
+  async function refresh() {
+    setFailure(""); setRefreshing(true);
+    try { await api("/competitors/refresh", { method: "POST", body: { workspaceId } }); } catch (e) { setFailure(describe(e)); }
+    list.reload(); liked.reload(); videos.reload(); // after a failure too: some channels may have been refreshed
+    setRefreshing(false);
   }
 
   return (
@@ -251,10 +267,14 @@ export function Inspiration() {
         </CardContent>
       </Card>
 
-      <div role="group" aria-label="Lists" className="flex flex-wrap gap-2">
-        {([["channels", "Channels I follow", channels.length], ["videos", "Videos I like", liked.data?.videos.length]] as const).map(([key, label, n]) => (
-          <Button key={key} variant={view === key ? "secondary" : "ghost"} aria-pressed={view === key} onClick={() => setView(key)}>{label}{n ? ` (${n})` : ""}</Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Lists" className="flex flex-wrap gap-2">
+          {([["channels", "Channels I follow", channels.length], ["videos", "Videos I like", liked.data?.videos.length]] as const).map(([key, label, n]) => (
+            <Button key={key} variant={view === key ? "secondary" : "ghost"} aria-pressed={view === key} onClick={() => setView(key)}>{label}{n ? ` (${n})` : ""}</Button>
+          ))}
+        </div>
+        <p role="status" className="ml-auto text-body text-muted-foreground">{refreshing ? "Checking YouTube…" : savedAt && `Updated ${new Date(savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}</p>
+        <Button variant="outline" disabled={refreshing} onClick={() => void refresh()}><RefreshCw className={refreshing ? "animate-spin" : undefined} /> Refresh</Button>
       </div>
       {failure && <p role="alert" className="text-body text-destructive">{failure}</p>}
 
@@ -278,7 +298,7 @@ export function Inspiration() {
                 </ul>
               </CardContent>
             </Card>
-            <ChannelVideos key={open.id} c={open} workspaceId={workspaceId} picks={picks} toggle={toggle} addPicks={addPicks} liked={liked.data?.videos ?? []}
+            <ChannelVideos key={open.id} list={videos} picks={picks} toggle={toggle} addPicks={addPicks} liked={liked.data?.videos ?? []}
               like={(v) => void change("/liked-videos", "POST", { workspaceId, video: v.id })} />
           </div>
         )}
