@@ -43,6 +43,23 @@ export function fieldsOf(schema: InputSchema): Field[] {
   }).sort((a, b) => Number(b.required) - Number(a.required)); // the database doesn't keep the schema's order, so what must be filled in comes first
 }
 
+const step = (agent: string, approve = false): PipelineStep => ({ agent, approve });
+/** The agents and gates of each built-in pipeline, mirrored from worker/src/pipelines (pipelines.test.ts compares them). */
+export const BUILT_IN_STEPS: Record<string, PipelineStep[]> = {
+  "youtube.ideas_to_script": [step("Idea Researcher", true), step("Competitor Analyst"), step("Scriptwriter", true)],
+  "youtube.competitor_ideas": [step("Competitor Analyst"), step("Idea Researcher", true), step("Scriptwriter", true)],
+  "instagram.script_to_drafts": [step("Repurposer", true)],
+  "product.idea_to_tickets": [step("Market Researcher"), step("Stack Advisor", true), step("Product Manager", true), step("Story Writer"), step("Ticket Planner", true)],
+};
+
+/** A built-in pipeline as the editor's own fields and steps, to save as a new pipeline. */
+export const copyOf = (p: Pipeline): Pipeline => ({
+  ...p,
+  title: `${p.title ?? p.name} (copy)`,
+  inputs: fieldsOf(p.inputSchema).map(({ label, kind, required, artifactKind }) => ({ label, kind, required, artifactKind })),
+  steps: BUILT_IN_STEPS[p.name] ?? [],
+});
+
 /** The run's input from what was typed. Blanks are left out so the schema's defaults apply. Lists are one item per line. */
 export function readInput(fields: Field[], value: (name: string) => string) {
   const input: Record<string, unknown> = {};

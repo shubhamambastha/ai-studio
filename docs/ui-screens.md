@@ -98,7 +98,7 @@ The label is always shown with the colour, so the status doesn't depend on colou
 - **Shows:** pipelines grouped by workspace, each group with its logo and name. A card per pipeline, with its description and the steps in plain language (for example "Ideas, then your pick, then research, then the script, then your approval").
 - **Start form:** built from the pipeline's input schema. Each field has help text. The budget field shows the default and the maximum.
 - **Actions:** start the run. Starting goes straight to the run's page.
-- **Builder** (`/pipelines/new`, `/pipelines/:id/edit`): name and workspace, the start form's fields, and the steps. Drag agents in and reorder them, or use the Add and arrow buttons (keyboard and touch). Built-in pipelines can't be edited.
+- **Builder** (`/pipelines/new`, `/pipelines/:id/edit`): name and workspace, the start form's fields, and the steps. Drag agents in and reorder them, or use the Add and arrow buttons (keyboard and touch). Every pipeline's card and page has an Edit button. A built-in pipeline can't be changed, so its button is **Edit a copy**: the builder opens filled in with its fields and steps, and saves a new pipeline. A copy of Idea to tickets ends at the approved plan and creates nothing in ClickUp.
 - **States:** a pipeline that needs a key the owner hasn't set shows a clear message and a link to Settings.
 
 ### 7. Run detail

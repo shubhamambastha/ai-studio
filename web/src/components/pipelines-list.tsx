@@ -29,6 +29,11 @@ function LoadError({ error, reload }: { error: ApiError; reload: () => void }) {
   );
 }
 
+/** A built-in pipeline can't be changed, so its Edit opens a copy. */
+const EditButton = ({ p }: { p: Pipeline }) => (
+  <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} aria-label={`${p.steps ? "Edit" : "Edit a copy of"} ${p.title ?? p.name}`} />}>{p.steps ? "Edit" : "Edit a copy"}</Button>
+);
+
 function Cards({ items, kind }: { items: Pipeline[]; kind?: WorkspaceSummary["kind"] }) {
   return (
     <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -38,7 +43,7 @@ function Cards({ items, kind }: { items: Pipeline[]; kind?: WorkspaceSummary["ki
             <CardContent className="flex h-full flex-col gap-4">
               <h3 className="text-headline"><Link href={`/pipelines/${p.id}`} className="tap inline-block underline-offset-4 hover:underline">{p.title ?? p.name}</Link></h3>
               {p.description && <p className="text-body text-muted-foreground">{p.description}</p>}
-              <div className="mt-auto flex justify-end pt-2"><StartRunButton p={p} /></div>
+              <div className="mt-auto flex flex-wrap justify-end gap-2 pt-2"><EditButton p={p} /><StartRunButton p={p} /></div>
             </CardContent>
           </Card>
         </li>
@@ -126,7 +131,7 @@ export function PipelineDetail({ id }: { id: string }) {
           <h1 className="text-title">{p.title ?? p.name}</h1>
           {ws && <Badge className="bg-secondary text-secondary-foreground">{ws.title}</Badge>}
           <span className="ml-auto flex gap-2">
-            {p.steps && <Button variant="outline" nativeButton={false} render={<Link href={`/pipelines/${p.id}/edit`} />}>Edit</Button>}
+            <EditButton p={p} />
             <StartRunButton p={p} />
           </span>
         </div>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { PipelineEditor } from "@/components/pipeline-editor";
+import { PipelineEdit, PipelineEditor } from "@/components/pipeline-editor";
 import { ApiError } from "@/lib/api";
 import { place } from "@/lib/pipelines";
 
@@ -15,6 +15,7 @@ vi.mock("@/lib/api", async (orig) => ({
   api: vi.fn(async (path: string, o: { method?: string; body?: unknown } = {}) => {
     if (path === "/workspaces") return [{ id: "w1", kind: "youtube", title: "YouTube", runningRuns: 0, pendingApprovals: 0 }];
     if (path.startsWith("/agents")) return ["Researcher", "Writer", "Off"].map((name) => ({ id: name, workspaceId: "w1", name, purpose: "p", provider: "openrouter", model: "m", enabled: name !== "Off" }));
+    if (path === "/pipelines/b1") return { id: "b1", workspaceId: "w1", name: "youtube.ideas_to_script", title: "Ideas", version: 1, description: null, steps: null, inputSchema: { required: ["topic"], properties: { topic: { type: "string" } } } };
     writes.push({ path, ...o });
     if (answer instanceof Error) throw answer;
     return answer;
@@ -68,6 +69,19 @@ it("shows the API's error on the step it names, and keeps the form", async () =>
   expect(await screen.findByText("Writer is disabled.")).toBeTruthy();
   expect(steps()).toEqual(["1. Writer"]);
   expect(push).not.toHaveBeenCalled();
+});
+
+it("editing a built-in pipeline saves a filled-in copy as a new one", async () => {
+  const user = userEvent.setup();
+  render(<PipelineEdit id="b1" />);
+  await user.click(await screen.findByRole("button", { name: "Create pipeline" }));
+  expect(JSON.parse(JSON.stringify(writes))).toMatchObject([{
+    path: "/pipelines", method: "POST",
+    body: {
+      workspaceId: "w1", title: "Ideas (copy)", inputs: [{ label: "Topic", kind: "text", required: true }],
+      steps: [{ agent: "Idea Researcher", approve: true }, { agent: "Competitor Analyst", approve: false }, { agent: "Scriptwriter", approve: true }],
+    },
+  }]);
 });
 
 it("place moves a row down, up and nowhere, and inserts a new one", () => {

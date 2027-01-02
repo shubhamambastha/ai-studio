@@ -18,7 +18,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { outputSchemas, type AgentSummary } from "@/lib/agents";
 import { api, ApiError, describe } from "@/lib/api";
 import { kindLabel } from "@/lib/artifacts";
-import { fieldKindLabel, place, type Pipeline, type PipelineInput, type PipelineStep } from "@/lib/pipelines";
+import { copyOf, fieldKindLabel, place, type Pipeline, type PipelineInput, type PipelineStep } from "@/lib/pipelines";
 import { useApi } from "@/lib/use-api";
 import { useWorkspaces } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
@@ -38,11 +38,11 @@ const bodyOf = (f: Form) => ({ title: f.title.trim(), description: f.description
 
 const selectCls = "h-11 rounded-lg border border-input bg-card px-2 text-body";
 
-/** Builds a pipeline (POST /pipelines), or saves the next version of one (PUT /pipelines/:id). */
-export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
+/** Builds a pipeline (POST /pipelines), filled in from `copy` if given, or saves the next version of one (PUT /pipelines/:id). */
+export function PipelineEditor({ pipeline, copy }: { pipeline?: Pipeline; copy?: Pipeline }) {
   const router = useRouter();
   const workspaces = useWorkspaces().data ?? [];
-  const [initial] = useState(() => formOf(pipeline));
+  const [initial] = useState(() => formOf(pipeline ?? copy));
   const [f, setF] = useState(initial);
   const agents = useApi<AgentSummary[]>(f.workspaceId ? `/agents?workspaceId=${f.workspaceId}` : null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,7 +51,8 @@ export function PipelineEditor({ pipeline }: { pipeline?: Pipeline }) {
   const [drag, setDrag] = useState<number | string | null>(null); // a step's index, or an agent's name from the list
   const [over, setOver] = useState<number | null>(null); // where a drop would land
   const dirty = JSON.stringify({ w: f.workspaceId, ...bodyOf(f) }) !== JSON.stringify({ w: initial.workspaceId, ...bodyOf(initial) });
-  const done = pipeline ? `/pipelines/${pipeline.id}` : "/pipelines";
+  const from = pipeline ?? copy;
+  const done = from ? `/pipelines/${from.id}` : "/pipelines";
   const usable = (agents.data ?? []).filter((a) => a.enabled);
 
   useEffect(() => {
@@ -237,8 +238,16 @@ export function PipelineEdit({ id }: { id: string }) {
   if (!p) return <PageSkeleton variant="detail" />;
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader at="/pipelines" title={<>Edit {p.title ?? p.name}</>} />
-      {p.steps ? <PipelineEditor pipeline={p} /> : <p>This pipeline is built in, so it can&apos;t be edited here. <Link href="/pipelines/new" className="underline">Create your own</Link></p>}
+      <PageHeader at="/pipelines" title={<>Edit {p.steps ? "" : "a copy of "}{p.title ?? p.name}</>} />
+      {p.steps ? <PipelineEditor pipeline={p} /> : (
+        <>
+          <p className="rounded-lg bg-muted px-4 py-2 text-body">
+            This pipeline is built in, so your changes are saved as a new pipeline and the original stays as it is.
+            {p.name === "product.idea_to_tickets" && " The copy stops at the approved ticket plan: only the original creates the tasks in ClickUp."}
+          </p>
+          <PipelineEditor copy={copyOf(p)} />
+        </>
+      )}
     </div>
   );
 }
